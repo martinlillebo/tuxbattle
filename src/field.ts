@@ -1,0 +1,240 @@
+/** The battlefield: Arena, platforms, Combatants, status boxes, floating text and the Outcome banner. */
+import { ALARM_TINT, ARENAS, type Arena, FIELD_HEIGHT, FIELD_WIDTH } from "./arenas";
+import {
+  drawBox,
+  drawHpBar,
+  drawMusicNote,
+  drawSpeaker,
+  drawStartIcon,
+  drawStatusBox,
+  drawUptimeBar,
+  hpLevel,
+  ICON_SIZE,
+  STATUS_BOX,
+  TAIL,
+} from "./chrome";
+import { blit, drawText, drawTiny, fillRect, hex, textWidth, tintRect, tinyWidth } from "./draw";
+import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
+import type { Rect } from "./input";
+import type { Combatant, Side } from "./model";
+import { frame, type Sheet, type Sheets } from "./sprites";
+import { statusTags } from "./text";
+
+export interface ActorView {
+  sheet: Sheet;
+  /** Where its anchor (the middle of its feet) stands at rest. */
+  home: { x: number; y: number };
+  /** Animation offsets from home. */
+  dx: number;
+  dy: number;
+  visible: boolean;
+  /** Draw every pixel in this colour: a hit flash, or the intro's silhouette. */
+  solid?: Color;
+  /** Move its colours towards this one by `tintAmount`. */
+  tint?: Color;
+  tintAmount: number;
+  /** Pixels sunk into the ground (fainting). */
+  sink: number;
+}
+
+export interface BoxView {
+  visible: boolean;
+  /** Slide offset while it comes in. */
+  dx: number;
+  /** The HP the bar shows, which drains smoothly towards the snapshot's. */
+  hp: number;
+}
+
+export interface Floater {
+  text: string;
+  x: number;
+  y: number;
+  color: Color;
+  age: number;
+}
+
+export interface Banner {
+  title: string;
+  subtitle: string;
+  color: Color;
+  over: Side;
+}
+
+const BOX_WIDTH = 112;
+const BOXES: Record<Side, { x: number; y: number; h: number; tail: "left" | "right" }> = {
+  OPPONENT: { x: 4, y: 6, h: 36, tail: "right" },
+  TUX: { x: 124, y: 68, h: 40, tail: "left" },
+};
+const PLATFORMS: Record<Side, { x: number; y: number; rx: number; ry: number }> = {
+  OPPONENT: { x: 176, y: 62, rx: 46, ry: 9 },
+  TUX: { x: 64, y: 106, rx: 56, ry: 10 },
+};
+const NAME = hex("#404040");
+const NAME_SHADOW = hex("#d0d0b8");
+const TAG = hex("#7060a0");
+const FLOAT_SECONDS = 0.9;
+export const ICONS: Record<"music" | "sound" | "start", Rect> = {
+  music: { x: 184, y: 2, w: ICON_SIZE.w, h: ICON_SIZE.h },
+  sound: { x: 199, y: 2, w: ICON_SIZE.w, h: ICON_SIZE.h },
+  start: { x: 214, y: 2, w: 24, h: 8 },
+};
+
+export class Field {
+  arena: Arena = ARENAS[0] as Arena;
+  readonly actors: Record<Side, ActorView>;
+  readonly tracker: ActorView;
+  readonly boxes: Record<Side, BoxView> = {
+    TUX: { visible: false, dx: 0, hp: 0 },
+    OPPONENT: { visible: false, dx: 0, hp: 0 },
+  };
+  /** The Combatants as the latest replayed Event left them. */
+  shown: Record<Side, Combatant>;
+  /** Platforms' slide offsets during the intro. */
+  platformDx: Record<Side, number> = { TUX: 0, OPPONENT: 0 };
+  /** Black blinds over the field during the intro: 1 closed, 0 open. */
+  blinds = 0;
+  /** A white flash over everything (critical hits). */
+  flash = 0;
+  shake = { x: 0, y: 0 };
+  alarm = false;
+  floaters: Floater[] = [];
+  banner: Banner | null = null;
+  musicLevel = 0;
+  soundOn = true;
+
+  constructor(sheets: Sheets, tux: Combatant, opponent: Combatant, opponentSheet: keyof Sheets) {
+    const actor = (sheet: Sheet, side: Side): ActorView => ({
+      sheet,
+      home: { x: PLATFORMS[side].x, y: PLATFORMS[side].y + 2 },
+      dx: 0,
+      dy: 0,
+      visible: false,
+      tintAmount: 0,
+      sink: 0,
+    });
+    this.actors = { TUX: actor(sheets.tux, "TUX"), OPPONENT: actor(sheets[opponentSheet], "OPPONENT") };
+    this.tracker = { ...actor(sheets.tracker, "OPPONENT"), home: { x: 176, y: 62 } };
+    this.shown = { TUX: tux, OPPONENT: opponent };
+    this.boxes.TUX.hp = tux.hp;
+    this.boxes.OPPONENT.hp = opponent.hp;
+  }
+
+  /** Where a side's sprite is drawn now, as a rectangle. */
+  bounds(side: Side): Rect {
+    const a = this.actors[side];
+    return {
+      x: Math.round(a.home.x + a.dx - a.sheet.anchor[0]),
+      y: Math.round(a.home.y + a.dy - a.sheet.anchor[1]),
+      w: a.sheet.width,
+      h: a.sheet.height,
+    };
+  }
+
+  /** The frame for an idle time `t`: Tux bobs, blinks and flaps; the Opponent bobs, blinks and wiggles. */
+  private pose(side: Side, t: number): { name: string; bob: number } {
+    const mine = this.shown[side];
+    const worried = hpLevel(this.boxes[side].hp / mine.maxHp) === "low";
+    if (side === "TUX") {
+      const blink = t % 4.3 < 0.15;
+      const flap = !worried && (t % 6.7 < 0.2 || (t % 6.7 >= 0.4 && t % 6.7 < 0.6));
+      const pose = worried
+        ? `worried-${blink ? "blink" : "rest"}`
+        : [blink && "blink", flap && "flap"].filter(Boolean).join("-") || "rest";
+      return { name: pose, bob: t % 1.2 < 0.6 ? -1 : 0 };
+    }
+    const tuxLow = hpLevel(this.boxes.TUX.hp / this.shown.TUX.maxHp) === "low";
+    const mood = worried ? "worried-" : tuxLow ? "gloat-" : "";
+    const pose = t % 3.1 < 0.2 ? "blink" : Math.floor(t / 0.3) % 2 ? "wiggle" : "rest";
+    return { name: mood + pose, bob: (t + 0.4) % 0.9 < 0.45 ? -1 : 0 };
+  }
+
+  draw(fb: Framebuffer, t: number, frozen: boolean): void {
+    const pulse = this.alarm && (this.banner !== null || t % 0.5 < 0.25);
+    this.arena.draw(fb, { t, alarm: this.alarm && pulse });
+    for (const side of ["OPPONENT", "TUX"] as const) {
+      const p = PLATFORMS[side];
+      this.arena.platform(fb, p.x + this.platformDx[side], p.y, p.rx, p.ry);
+    }
+    this.drawActor(fb, "OPPONENT", t, frozen);
+    if (this.tracker.visible) {
+      const a = this.tracker;
+      blit(fb, frame(a.sheet, "rest"), a.home.x + a.dx - a.sheet.anchor[0], a.home.y + a.dy - a.sheet.anchor[1]);
+    }
+    this.drawActor(fb, "TUX", t, frozen);
+    if (pulse) tintRect(fb, 0, 0, FIELD_WIDTH, FIELD_HEIGHT, ALARM_TINT, this.banner ? 0.28 : 0.18);
+    for (const side of ["OPPONENT", "TUX"] as const) this.drawStatus(fb, side);
+    for (const f of this.floaters) {
+      const rise = Math.min(1, f.age / 0.3) * 8;
+      const x = Math.round(f.x - tinyWidth(f.text) / 2);
+      drawTiny(fb, f.text, x, Math.round(f.y - rise), f.color, hex("#101018"));
+    }
+    if (this.banner) this.drawBanner(fb, this.banner);
+    this.drawIcons(fb);
+    if (this.blinds > 0) {
+      const half = Math.round((FIELD_HEIGHT / 2) * this.blinds);
+      fillRect(fb, 0, 0, WIDTH, half, 0xff000000);
+      fillRect(fb, 0, FIELD_HEIGHT - half, WIDTH, half, 0xff000000);
+    }
+  }
+
+  private drawActor(fb: Framebuffer, side: Side, t: number, frozen: boolean): void {
+    const a = this.actors[side];
+    if (!a.visible) return;
+    const { name, bob } = this.pose(side, t);
+    const r = this.bounds(side);
+    const pic = frame(a.sheet, frozen ? "rest" : name);
+    blit(fb, pic, r.x, r.y + (frozen ? 0 : bob) + a.sink, {
+      solid: a.solid,
+      tint: a.tint,
+      tintAmount: a.tintAmount,
+      clipBottom: a.sheet.height - a.sink,
+    });
+  }
+
+  private drawStatus(fb: Framebuffer, side: Side): void {
+    const view = this.boxes[side];
+    if (!view.visible) return;
+    const c = this.shown[side];
+    const b = BOXES[side];
+    const x = Math.round(b.x + view.dx);
+    drawStatusBox(fb, x, b.y, BOX_WIDTH, b.h, b.tail);
+    drawText(fb, c.name.toUpperCase(), x + 7, b.y + 5, NAME, NAME_SHADOW);
+    drawText(fb, c.level, x + BOX_WIDTH - 7 - textWidth(c.level), b.y + 5, NAME, NAME_SHADOW);
+    drawHpBar(fb, x + BOX_WIDTH - 7 - 80, b.y + 16, 64, Math.max(0, view.hp) / c.maxHp);
+    const numbers = `${Math.max(0, Math.round(view.hp))}/${c.maxHp}`;
+    drawText(fb, numbers, x + BOX_WIDTH - 7 - textWidth(numbers), b.y + 25, NAME, NAME_SHADOW);
+    drawTiny(fb, statusTags(c, 12), x + 7, b.y + 27, TAG);
+    if (side === "TUX") drawUptimeBar(fb, x + BOX_WIDTH - 7 - 64, b.y + 35, 64);
+  }
+
+  private drawBanner(fb: Framebuffer, banner: Banner): void {
+    const w = Math.max(textWidth(banner.title), textWidth(banner.subtitle)) + 20;
+    const h = 30;
+    const center = banner.over === "OPPONENT" ? PLATFORMS.OPPONENT.x : PLATFORMS.TUX.x + 20;
+    const x = Math.max(2, Math.min(WIDTH - w - 2, Math.round(center - w / 2)));
+    const y = banner.over === "OPPONENT" ? 26 : 50;
+    drawBox(fb, x, y, w, h, { ...STATUS_BOX, fill: hex("#202830") }, 1);
+    drawText(fb, banner.title, x + (w - textWidth(banner.title)) / 2, y + 5, banner.color, hex("#000000"));
+    drawText(fb, banner.subtitle, x + (w - textWidth(banner.subtitle)) / 2, y + 17, hex("#e8eef8"), hex("#000000"));
+  }
+
+  private drawIcons(fb: Framebuffer): void {
+    drawMusicNote(fb, ICONS.music.x, ICONS.music.y, this.musicLevel);
+    drawSpeaker(fb, ICONS.sound.x, ICONS.sound.y, this.soundOn);
+    drawStartIcon(fb, ICONS.start.x, ICONS.start.y, false);
+  }
+
+  /** Float text over a side, on the edge facing the other side. */
+  float(side: Side, text: string, color: Color): void {
+    const r = this.bounds(side);
+    const x = side === "OPPONENT" ? r.x - 6 : r.x + r.w + 4;
+    this.floaters.push({ text, x, y: r.y + r.h * 0.35, color, age: 0 });
+  }
+
+  update(dt: number): void {
+    for (const f of this.floaters) f.age += dt;
+    this.floaters = this.floaters.filter((f) => f.age < FLOAT_SECONDS);
+  }
+}
+
+export { BOX_WIDTH, BOXES, PLATFORMS, TAIL };

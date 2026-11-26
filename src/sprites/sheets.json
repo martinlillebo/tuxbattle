@@ -1,0 +1,48 @@
+{
+  "tux": {
+    "frames": [
+      "rest",
+      "blink",
+      "flap",
+      "blink-flap",
+      "worried-rest",
+      "worried-blink"
+    ],
+    "width": 71,
+    "height": 63,
+    "anchor": [
+      30,
+      61
+    ]
+  },
+  "bug": {
+    "frames": [
+      "rest",
+      "blink",
+      "wiggle",
+      "worried-rest",
+      "worried-blink",
+      "worried-wiggle",
+      "gloat-rest",
+      "gloat-blink",
+      "gloat-wiggle"
+    ],
+    "width": 64,
+    "height": 52,
+    "anchor": [
+      32,
+      48
+    ]
+  },
+  "tracker": {
+    "frames": [
+      "rest"
+    ],
+    "width": 14,
+    "height": 14,
+    "anchor": [
+      7,
+      14
+    ]
+  }
+}

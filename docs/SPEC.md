@@ -230,23 +230,25 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 - `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build. A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, standing in for CI because there's no remote.
 - `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves a screenshot. Run `bun run build` first.
 - `bun tools/balance.ts [battles] [opponent-id …]`: win rates per Opponent and strategy, for the balance targets.
+- `bun tools/sprites.ts`: regenerates the placeholder sprite sheets and `src/sprites/sheets.json`.
 - Planned in the slice: `bun tools/preview.ts OUT.png [--keys …] [--opponent ID]`, which renders the framebuffer to a PNG headless, without a browser.
 - Tests to carry over as behaviour: the reference's `test_battle.py` (rules), `test_content.py`, the pure parts of `test_sound.py` and `test_graphics.py`, and the flows in `test_app.py`.
 
 ## Status
 
-Updated with every change. Last updated 2026-11-26, at the end of session 1.
+Updated with every change. Last updated 2026-11-26, at the end of session 2.
 
 | Area | Status |
 |---|---|
 | Decisions for the rebuild (Next up), glossary, ADRs 0001–0004, spec | Done |
 | Toolchain: Bun, `tsc`, Biome, `bun test`, build, pre-commit hook, browser smoke test; a 240×160 framebuffer on a scaled canvas | Done |
 | **Slice:** rules and content for all Combatants, seeded random numbers, balance tool | Done |
-| **Slice:** drawing primitives, monogram and the 3×5 font, headless preview tool | Planned |
-| **Slice:** game loop, Title screen, intro, menus, typed text with ▼, Turn replay, Outcome banner, `r` | Planned |
-| **Slice:** keyboard, mouse and touch input; ♪ and speaker icons | Planned |
-| **Slice:** placeholder sprite sheets for Tux and the Bug; the Server room | Planned |
-| **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | Planned |
+| **Slice:** drawing primitives, monogram and the 3×5 font, PNG decode/encode | Done |
+| **Slice:** headless preview tool | Planned |
+| **Slice:** game loop, Title screen, intro, menus, typed text with ▼, Turn replay, Outcome banner, `r` | In progress: building blocks only (see Next up) |
+| **Slice:** keyboard, mouse and touch input; ♪ and speaker icons | In progress: key map and icons drawn, not wired |
+| **Slice:** placeholder sprite sheets for Tux and the Bug; the Server room | Done (not yet on screen) |
+| **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | In progress: boxes and bars drawn; no animations |
 | **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Planned |
 | Art direction: try the three approaches on Tux, then redo all sheets | Planned, after the slice |
 | Parity: the other four Opponents (looks, idle animations, sounds) | Planned |
@@ -260,7 +262,24 @@ Updated with every change. Last updated 2026-11-26, at the end of session 1.
 
 ### Next up
 
-Nothing is half-done: everything above is committed and the check is green. **Next: build the slice**, in the order of the Status table. Start a fresh session, read this spec, and work from it.
+Session 2 ended mid-slice on the user's request. Everything is committed and the check is green; nothing is wired into `main.ts` yet, so the page still shows the session 1 test card.
+
+**Done in session 2:**
+
+- Rules and content: `src/model.ts`, `src/content.ts`, `src/battle.ts`, `src/rng.ts` (sfc32), `src/text.ts`; tests ported from the reference's `test_battle.py` and `test_content.py`; `tools/balance.ts` (numbers under Balance targets).
+- Drawing: `src/draw.ts` (rects, ellipses, blit with flip/solid/tint/clip, monogram text with Gen 3 shadow, word wrap, our 3×5 font), monogram in `src/fonts/` (from gitlab.com/datagoblin/monogram, CC0), `src/png.ts` (decoder, browser and Bun) and `tools/png.ts` (encoders).
+- Placeholder sprites: `bun tools/sprites.ts` ports the reference's Tux, Bug and Bug Tracker drawings and writes `src/sprites/{tux,bug,tracker}.png` plus `sheets.json` (frame names, size, anchor). Frame names are `[mood-]pose`: Tux `rest blink flap blink-flap worried-rest worried-blink`; Bug `rest blink wiggle`, each also with `worried-` and `gloat-`. `src/sprites.ts` loads them through an injected `ReadBytes` (fetch in the browser, `Bun.file` in tools/tests).
+- Untested-on-screen building blocks: `src/script.ts` (generator scripts: `yield n` sleeps, `yield () => cond` waits, stepping with `Infinity` = instant mode; tested), `src/input.ts` (Commands and key map), `src/audio.ts` (`AudioOutput`, `SilentAudio` recording effect names), `src/chrome.ts` (dialog/menu/prompt/status boxes, HP and UPTIME bars, pill buttons, ♪/speaker/START icons), `src/arenas.ts` (Server room with LEDs and alarm), `src/field.ts` (view state and drawing of platforms, actors with idle poses and Moods, status boxes, floaters, banner, icons, intro blinds).
+
+**Remaining, in order:**
+
+1. `src/menu.ts`: bottom panel. Proposed layout (judge it on a render): message mode = full-width teal box, 3 lines at y 118/131/144, 36 columns, pages of 3 lines, red ▼ blinking 0.5 s on / 0.3 s off, about 90 chars/s; actions = prompt box x 0–120 ("What will" / "TUX do?") and 2×2 pill buttons 56×20 at x 122/181, y 115/137; lists = lavender popup box over Tux (x 2–118, y 58–110, 4 rows at 12 px, ▶ cursor that nudges after 0.55 s) and the full-width teal panel showing the info line (yellow) and flavour (light blue, wrapped). Reason: item flavour lines (up to 47 chars) don't fit beside a list in 48 px.
+2. `src/scenes/battle.ts` and `src/scenes/title.ts`, `src/game.ts`: the flow as scripts (intro, Turn replay per Event with headline + flavour typed together then one ▼, HP drain, outcome banner using the reference's `BANNERS` in `app.py`); instant mode auto-acknowledges. Add ✔ and ✖ to `EXTRA_GLYPHS` in `draw.ts` for the banners.
+3. `src/main.ts`: rAF loop (clamp dt), load sheets with `fetch`, keyboard/pointer mapping to 240×160, contextmenu suppressed, rotate hint in portrait.
+4. `tools/preview.ts` (fake clock, `--keys`, `--opponent`, writes PNG via `tools/png.ts`), then look at renders; flow tests from the reference's `test_app.py`.
+5. Event animations (lunge, hit flash, hit-stop, faint), then the synthesiser row.
+
+**Open call for the user:** after the Outcome, the plan lets Enter/tap also start a new Battle (touch players have no `r` until the START menu exists in parity). Confirm or reject when playing the slice.
 
 Settled with the user in session 1, so don't ask again:
 
@@ -288,7 +307,7 @@ Calls made without the user's sign-off; confirm when the user plays the slice:
 - `Tab` opens the START menu.
 - The Title screen shows only once per visit, not after each Battle.
 
-Getting monogram: the files are on <https://datagoblin.itch.io/monogram> (free download behind a "name your own price" dialog, which may need the user's browser). `monogram-bitmap.png` with `monogram-bitmap.json` fits a framebuffer best. Keep the CC0 note beside the font in the repo.
+Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin/monogram>, with its CC0 note).
 
 ### Backlog
 
@@ -304,3 +323,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 ## History
 
 - **Session 1 (2026-11-26):** grilled the rebuild (the decisions under Next up), finished and committed the reference's press-to-continue change and froze it at `95582d5`, scaffolded the toolchain and a scaled 240×160 canvas, and wrote this spec, the glossary, ADRs 0001–0004, `AGENTS.md` and `README.md`.
+- **Session 2 (2026-11-26):** ported the rules, content and balance tool; added drawing, fonts, PNG handling, placeholder sprite sheets, and the first UI building blocks (scripts, input map, chrome, Server room, field). Stopped before the menus and scenes; see Next up.

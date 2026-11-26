@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!**/*.md", "!src/fonts/*.json"]
+    "includes": ["**", "!**/*.md", "!src/fonts/*.json", "!src/sprites/*.json"]
   },
   "formatter": {
     "enabled": true,

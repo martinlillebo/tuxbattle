@@ -99,6 +99,8 @@ Every Opponent must be a fight (spamming one attack wins about half the time at 
 
 The reference measured (bisect / hotfix / careful / + Items): Bug 39 / 45 / 84 / 92, Heisenbug 37 / 44 / 84 / 93, Fork Bomb 40 / 51 / 76 / 89, Expired Cert 14 / 40 / 61 / 92, DNS 35 / 49 / 87 / 94. A different random number generator moves these by up to about ±2 points, so Bug's Friday hotfix (45%) may land just outside its range.
 
+Measured in the rebuild (seeds 0–2999, sfc32): Bug 39.1 / 46.5 / 82.6 / 91.9, Heisenbug 36.2 / 45.4 / 81.7 / 93.8, Fork Bomb 40.6 / 50.6 / 76.4 / 88.3, Expired Cert 15.0 / 40.3 / 61.3 / 92.7, DNS 34.4 / 50.4 / 86.5 / 93.9. Bug's and the Heisenbug's Friday hotfix land just above 45%: that's sampling noise around the true rates (30,000 Battles give 45.9% and 44.7%), not a rules difference, so the content stays as it is.
+
 ## Presentation
 
 ### Screen
@@ -227,7 +229,8 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 - `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build. A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, standing in for CI because there's no remote.
 - `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves a screenshot. Run `bun run build` first.
-- Planned in the slice: `bun tools/preview.ts OUT.png [--keys …] [--opponent ID]`, which renders the framebuffer to a PNG headless, without a browser; and `bun tools/balance.ts`.
+- `bun tools/balance.ts [battles] [opponent-id …]`: win rates per Opponent and strategy, for the balance targets.
+- Planned in the slice: `bun tools/preview.ts OUT.png [--keys …] [--opponent ID]`, which renders the framebuffer to a PNG headless, without a browser.
 - Tests to carry over as behaviour: the reference's `test_battle.py` (rules), `test_content.py`, the pure parts of `test_sound.py` and `test_graphics.py`, and the flows in `test_app.py`.
 
 ## Status
@@ -238,7 +241,7 @@ Updated with every change. Last updated 2026-11-26, at the end of session 1.
 |---|---|
 | Decisions for the rebuild (Next up), glossary, ADRs 0001–0004, spec | Done |
 | Toolchain: Bun, `tsc`, Biome, `bun test`, build, pre-commit hook, browser smoke test; a 240×160 framebuffer on a scaled canvas | Done |
-| **Slice:** rules and content for all Combatants, seeded random numbers, balance tool | Planned |
+| **Slice:** rules and content for all Combatants, seeded random numbers, balance tool | Done |
 | **Slice:** drawing primitives, monogram and the 3×5 font, headless preview tool | Planned |
 | **Slice:** game loop, Title screen, intro, menus, typed text with ▼, Turn replay, Outcome banner, `r` | Planned |
 | **Slice:** keyboard, mouse and touch input; ♪ and speaker icons | Planned |

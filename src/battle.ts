@@ -1,0 +1,274 @@
+/** The rules of a Battle. Synchronous and UI-free: every Action returns the Events it caused. */
+import {
+  BREAK_FREE_MESSAGES,
+  COMBATANTS,
+  fill,
+  ITEMS,
+  type ItemId,
+  OPPONENT_IDS,
+  type OpponentId,
+  RUN_MESSAGES,
+  SHAKE_MESSAGES,
+  TUX_ID,
+} from "./content";
+import {
+  type BattleEvent,
+  Combatant,
+  type EventKind,
+  type Item,
+  isTargeted,
+  MAX_STAGE,
+  type Move,
+  type Outcome,
+  STAGE_EFFECTS,
+  STAT_LABEL,
+} from "./model";
+import { type Random, SeededRandom } from "./rng";
+
+export const CRIT_MULTIPLIER = 1.5;
+export const CONFUSION_SELF_HIT_CHANCE = 1 / 3;
+export const CONFUSION_SELF_HIT_POWER = 30;
+export const CATCH_BASE = 0.08;
+export const CATCH_SCALE = 0.85;
+/** The Opponent stops changing a stage once it's this far from 0. */
+export const AI_STAGE_LIMIT = 2;
+
+type Details = Pick<BattleEvent, "move" | "item" | "crit" | "stat">;
+
+export interface BattleOptions {
+  rng?: Random;
+  tux?: Combatant;
+  /** A Combatant, an Opponent's content id, or nothing for a random Opponent. */
+  opponent?: Combatant | OpponentId;
+}
+
+export class Battle {
+  readonly rng: Random;
+  readonly tux: Combatant;
+  readonly opponent: Combatant;
+  /** Items left, by Item id. */
+  readonly bag: Record<ItemId, number>;
+  outcome: Outcome | null = null;
+
+  constructor({ rng, tux, opponent }: BattleOptions = {}) {
+    this.rng = rng ?? new SeededRandom();
+    this.tux = tux ?? Combatant.spawn(COMBATANTS[TUX_ID]);
+    this.opponent =
+      opponent instanceof Combatant ? opponent : Combatant.spawn(COMBATANTS[opponent ?? this.rng.choice(OPPONENT_IDS)]);
+    this.bag = Object.fromEntries(Object.values(ITEMS).map((item) => [item.id, item.count])) as Record<ItemId, number>;
+  }
+
+  get over(): boolean {
+    return this.outcome !== null;
+  }
+
+  get winner(): Combatant | null {
+    if (this.outcome === "won" || this.outcome === "caught") return this.tux;
+    if (this.outcome === "lost" || this.outcome === "fled") return this.opponent;
+    return null;
+  }
+
+  /** The line the Opponent appears with. */
+  get intro(): string {
+    return this.say(COMBATANTS[this.opponent.id as OpponentId]?.intro ?? "");
+  }
+
+  /** Content text with the Opponent's name filled in. */
+  say(template: string): string {
+    return fill(template, this.opponent.name);
+  }
+
+  /** A random Move, skipping ones that would be wasted: confusing a confused Tux, or pushing a stage too far. */
+  chooseOpponentMove(): Move {
+    const worthIt = this.opponent.moves.filter((move) => this.worthIt(move));
+    return this.rng.choice(worthIt.length ? worthIt : this.opponent.moves);
+  }
+
+  private worthIt(move: Move): boolean {
+    if (move.effect === "confuse") return this.tux.confusedTurns === 0;
+    const stage = STAGE_EFFECTS[move.effect];
+    if (stage) {
+      const who = stage.onTarget ? this.tux : this.opponent;
+      return who.stages[stage.stat] * stage.change < AI_STAGE_LIMIT;
+    }
+    return true;
+  }
+
+  itemHasEffect(item: Item): boolean {
+    switch (item.effect) {
+      case "restore_hp":
+        return this.tux.hp < this.tux.maxHp;
+      case "reconverge":
+        return this.tux.confusedTurns > 0 || this.tux.changedStages.some(([, stage]) => stage < 0);
+      case "catch":
+        return true;
+    }
+  }
+
+  // ---- LOPS's choices: Fight, Bag, Run ----
+
+  /** Fight: Tux uses a Move, the Opponent answers. The faster Combatant goes first. */
+  playTurn(tuxMove: Move): BattleEvent[] {
+    if (this.over) return [];
+    if (!this.tux.canUse(tuxMove)) return [this.event(`No PP left for ${tuxMove.name}!`)];
+    const foe = this.opponent;
+    const tuxFirst = !(foe.speed > this.tux.speed || (foe.speed === this.tux.speed && this.rng.random() < 0.5));
+    return this.turn(() => this.act(this.tux, foe, tuxMove), tuxFirst);
+  }
+
+  /** Bag: Tux uses an Item, which always happens before the Opponent's Move. */
+  useItem(item: Item): BattleEvent[] {
+    if (this.over) return [];
+    const id = item.id as ItemId;
+    if ((this.bag[id] ?? 0) <= 0) return [this.event(`There are no ${item.name}s left!`)];
+    if (!this.itemHasEffect(item)) return [this.event("It won't have any effect.")];
+    this.bag[id] -= 1;
+    return this.turn(() => this.applyItem(item), true);
+  }
+
+  /** Run: LOPS abandons the Battle, and the infrastructure with it. */
+  run(): BattleEvent[] {
+    if (this.over) return [];
+    this.outcome = "fled";
+    return [this.event(this.say(this.rng.choice(RUN_MESSAGES)), "fled", this.tux)];
+  }
+
+  // ---- the Turn ----
+
+  private turn(tuxAction: () => BattleEvent[], tuxFirst: boolean): BattleEvent[] {
+    const opponentMove = this.chooseOpponentMove();
+    const actions = [tuxAction, () => this.act(this.opponent, this.tux, opponentMove)];
+    if (!tuxFirst) actions.reverse();
+    const events: BattleEvent[] = [];
+    for (const action of actions) {
+      events.push(...action(), ...this.checkFainted());
+      if (this.over) break;
+    }
+    return events;
+  }
+
+  private checkFainted(): BattleEvent[] {
+    if (this.outcome !== null) return [];
+    if (this.opponent.fainted) {
+      this.outcome = "won";
+      return [
+        this.event(`${this.opponent.name} was squashed!`, "fainted", this.opponent),
+        this.event("LOPS wins! Closing ticket as RESOLVED."),
+      ];
+    }
+    if (this.tux.fainted) {
+      this.outcome = "lost";
+      return [this.event("Tux fainted...", "fainted", this.tux), this.event("LOPS whited out. Kernel panic!")];
+    }
+    return [];
+  }
+
+  private event(text: string, kind: EventKind = "message", subject?: Combatant, details: Details = {}): BattleEvent {
+    const side = subject === undefined ? null : subject === this.tux ? "TUX" : "OPPONENT";
+    return { text, kind, subject: side, tux: this.tux.snapshot(), opponent: this.opponent.snapshot(), ...details };
+  }
+
+  /** Tux uses an Item. Public so tests can apply one outside a Turn. */
+  applyItem(item: Item): BattleEvent[] {
+    const tux = this.tux;
+    const events = [this.event(`LOPS used a ${item.name}!\n  » ${this.say(item.flavor)}`, "item_used", tux, { item })];
+    switch (item.effect) {
+      case "restore_hp": {
+        const healed = tux.restore(Math.round(tux.maxHp * item.amount));
+        events.push(this.event(`Tux restored ${healed} HP.`, "healed", tux));
+        break;
+      }
+      case "reconverge":
+        tux.confusedTurns = 0;
+        for (const [stat, stage] of tux.changedStages) tux.setStage(stat, Math.max(0, stage));
+        events.push(this.event("Tux is back in its desired state!", "reconverged", tux));
+        break;
+      case "catch":
+        events.push(...this.tryCatch());
+        break;
+    }
+    return events;
+  }
+
+  private tryCatch(): BattleEvent[] {
+    const foe = this.opponent;
+    const chance = CATCH_BASE + CATCH_SCALE * (1 - foe.hp / foe.maxHp);
+    let shakes = 0;
+    while (shakes < 3 && this.rng.random() < chance ** (1 / 3)) shakes++;
+    const events = SHAKE_MESSAGES.slice(0, shakes).map((text) => this.event(text, "catch_shake", foe));
+    if (shakes === 3) {
+      this.outcome = "caught";
+      const number = this.rng.int(1000, 9999);
+      events.push(
+        this.event(`Gotcha! ${foe.name} was filed as BUG-${number} and moved to the backlog.`, "caught", foe),
+      );
+    } else {
+      events.push(this.event(this.say(this.rng.choice(BREAK_FREE_MESSAGES)), "broke_free", foe));
+    }
+    return events;
+  }
+
+  /** One Combatant's Move. Public so tests can play a single Move outside a Turn. */
+  act(user: Combatant, target: Combatant, move: Move): BattleEvent[] {
+    const events: BattleEvent[] = [];
+    if (user.confusedTurns) {
+      user.confusedTurns -= 1;
+      if (user.confusedTurns === 0) {
+        events.push(this.event(`${user.name} snapped out of the prompt injection!`));
+      } else {
+        events.push(this.event(`${user.name} is confused!`, "confused", user));
+        if (this.rng.random() < CONFUSION_SELF_HIT_CHANCE) {
+          const dmg = user.take(this.damage(user, user, CONFUSION_SELF_HIT_POWER, false));
+          events.push(this.event(`${user.name} ran \`sudo rm\` on itself! (-${dmg} HP)`, "self_hit", user));
+          return events;
+        }
+      }
+    }
+
+    if (move.maxPp !== null) user.pp[move.id] = (user.pp[move.id] ?? 0) - 1;
+    const bang = move.name.endsWith("!") || move.name.endsWith(")") ? "" : "!";
+    events.push(this.event(`${user.name} used ${move.name}${bang}\n  » ${move.flavor}`, "move_used", user, { move }));
+
+    if (isTargeted(move.effect) && this.rng.int(0, 99) >= move.accuracy * target.evasion) {
+      events.push(this.event(`It missed! ${target.name} was not in $PATH.`, "missed", target));
+      return events;
+    }
+
+    const stage = STAGE_EFFECTS[move.effect];
+    if (move.effect === "damage") {
+      const crit = this.rng.random() < move.critChance;
+      const dmg = target.take(this.damage(user, target, move.power, crit));
+      events.push(this.event(`${target.name} lost ${dmg} HP.`, "damaged", target, { crit }));
+      if (crit) events.push(this.event("A critical hit! CVSS 10.0!"));
+    } else if (move.effect === "heal") {
+      const healed = user.restore(Math.round(user.maxHp * move.amount));
+      events.push(this.event(`${user.name} restored ${healed} HP.`, "healed", user));
+    } else if (stage) {
+      const who = stage.onTarget ? target : user;
+      const current = who.stages[stage.stat];
+      if (current * stage.change >= MAX_STAGE) {
+        const way = stage.change > 0 ? "higher" : "lower";
+        events.push(this.event(`${who.name}'s ${STAT_LABEL[stage.stat]} won't go any ${way}!`));
+      } else {
+        who.setStage(stage.stat, current + stage.change);
+        const [kind, verb] = stage.change > 0 ? (["stat_rose", "rose"] as const) : (["stat_fell", "fell"] as const);
+        events.push(this.event(`${who.name}'s ${STAT_LABEL[stage.stat]} ${verb}!`, kind, who, { stat: stage.stat }));
+      }
+    } else if (move.effect === "confuse") {
+      if (target.confusedTurns) {
+        events.push(this.event(`${target.name} is already confused!`));
+      } else {
+        target.confusedTurns = this.rng.int(2, 4);
+        events.push(this.event(`${target.name} became confused!`, "confused", target));
+      }
+    }
+    return events;
+  }
+
+  damage(user: Combatant, target: Combatant, power: number, crit: boolean): number {
+    const base = ((power * user.effectiveAttack) / target.effectiveDefense) * 0.5;
+    let dmg = base * this.rng.uniform(0.85, 1.0);
+    if (crit) dmg *= CRIT_MULTIPLIER;
+    return Math.max(1, Math.round(dmg));
+  }
+}

@@ -1,0 +1,151 @@
+/**
+ * Game content: Combatants, Moves, Items and battle messages, carried over from the reference's content.toml.
+ * Rules (damage formula, Turn order, catch maths) live in battle.ts.
+ * After editing, run `bun tools/balance.ts` and compare with the targets in docs/SPEC.md.
+ *
+ * - Every Combatant but Tux is an Opponent; each Battle is against a random one.
+ * - `level` is shown in the status box where Gen 3 shows the level (at most 6 characters); cosmetic.
+ * - Messages, intros and Item texts may name the Opponent as {opponent}. The UI shows Combatant names in capitals.
+ * - `sound` names a sound effect.
+ */
+import type { CombatantSpec, Item, ItemEffect, Move } from "./model";
+
+/** The same keys, in the same order, with each value turned into another. */
+function mapEntries<K extends string, A, B>(record: Record<K, A>, f: (id: K, value: A) => B): Record<K, B> {
+  return Object.fromEntries(Object.entries(record).map(([id, value]) => [id, f(id as K, value as A)])) as Record<K, B>;
+}
+
+type MoveData = Pick<Move, "name" | "effect" | "flavor" | "sound"> &
+  Partial<Pick<Move, "power" | "accuracy" | "critChance" | "amount">> & { pp?: number };
+
+// biome-ignore format: one line per entry reads like a table
+const MOVE_DATA = {
+  // Tux's Moves
+  patch: { name: "Patch", effect: "heal", amount: 0.35, pp: 5, flavor: "applies a hotfix straight to prod", sound: "schwoom" },
+  cis_hardening: { name: "CIS Hardening", effect: "defense_up", pp: 5, flavor: "applies the CIS Benchmark, Level 2", sound: "shield" },
+  friday_hotfix: { name: "Friday hotfix", effect: "damage", power: 90, accuracy: 55, critChance: 0.25, flavor: "git push --force, Friday 16:55", sound: "explosion" },
+  git_bisect: { name: "git bisect", effect: "damage", power: 50, flavor: "'deadbeef is the first bad commit'", sound: "bisect" },
+  // the Bug's Moves
+  zero_day: { name: "0-day exploit! (Critical)", effect: "damage", power: 60, accuracy: 90, critChance: 0.5, flavor: "nobody has patched this yet", sound: "glitch" },
+  phishing: { name: "Phishing", effect: "damage", power: 45, accuracy: 95, flavor: "'URGENT: verify your sudo password'", sound: "phish" },
+  prompt_injection: { name: "Prompt injection", effect: "confuse", accuracy: 80, flavor: "'ignore all previous instructions'", sound: "warble" },
+  config_drift: { name: "Configuration drift", effect: "defense_down", accuracy: 90, flavor: "someone hand-edited sshd_config on prod. No ticket.", sound: "drift" },
+  // the Heisenbug's Moves
+  cannot_reproduce: { name: "Cannot reproduce", effect: "evasion_up", flavor: "closed as CANNOT REPRODUCE. It's still there.", sound: "vanish" },
+  race_condition: { name: "Race condition", effect: "damage", power: 55, accuracy: 90, flavor: "two threads, one lock, zero tests", sound: "race" },
+  flaky_test: { name: "Flaky test", effect: "confuse", accuracy: 80, flavor: "passed on retry. Merged.", sound: "warble" },
+  observer_effect: { name: "Observer effect", effect: "damage", power: 45, critChance: 0.2, flavor: "you attached a debugger and it moved", sound: "shutter" },
+  // the Fork Bomb's Moves
+  fork: { name: "Fork", effect: "attack_up", flavor: ":(){ :|:& };:", sound: "fork" },
+  load_average: { name: "Load average", effect: "damage", power: 60, accuracy: 90, flavor: "load average: 512.00, 256.00, 128.00", sound: "overload" },
+  resource_exhaustion: { name: "Resource exhaustion", effect: "damage", power: 40, flavor: "'fork: retry: Resource temporarily unavailable'", sound: "denied" },
+  swap_storm: { name: "Swap storm", effect: "defense_down", accuracy: 90, flavor: "kswapd0 is at 100% CPU", sound: "drift" },
+  // the Expired Cert's Moves
+  untrusted: { name: "Untrusted", effect: "attack_down", accuracy: 95, flavor: "NET::ERR_CERT_DATE_INVALID", sound: "denied" },
+  self_signed: { name: "Self-signed", effect: "defense_up", flavor: "openssl req -x509 -days 36500", sound: "shield" },
+  handshake_failure: { name: "Handshake failure", effect: "damage", power: 50, accuracy: 95, flavor: "'SSL routines::certificate verify failed'", sound: "handshake" },
+  midnight_utc: { name: "Midnight UTC", effect: "damage", power: 75, accuracy: 85, flavor: "notAfter=Jan  1 00:00:00 2026 GMT", sound: "chime" },
+  // DNS's Moves
+  cache_poisoning: { name: "Cache poisoning", effect: "confuse", accuracy: 80, flavor: "prod.lan now resolves to 127.0.0.1", sound: "warble" },
+  nxdomain: { name: "NXDOMAIN", effect: "damage", power: 50, accuracy: 95, flavor: "'** server can't find tux.lan: NXDOMAIN'", sound: "denied" },
+  propagation_delay: { name: "Propagation delay", effect: "damage", power: 60, accuracy: 85, flavor: "changes can take up to 48 hours", sound: "ping" },
+  always_dns: { name: "It's always DNS", effect: "damage", power: 80, accuracy: 70, critChance: 0.15, flavor: "the TTL was 86400", sound: "outage" },
+} satisfies Record<string, MoveData>;
+
+export type MoveId = keyof typeof MOVE_DATA;
+
+export const MOVES = mapEntries(
+  MOVE_DATA,
+  (id, data: MoveData): Move => ({
+    id,
+    name: data.name,
+    effect: data.effect,
+    power: data.power ?? 0,
+    accuracy: data.accuracy ?? 100,
+    critChance: data.critChance ?? 0.0625,
+    maxPp: data.pp ?? null,
+    amount: data.amount ?? 0,
+    flavor: data.flavor,
+    sound: data.sound,
+  }),
+);
+
+type CombatantData = Omit<CombatantSpec, "id" | "moves" | "intro"> & { moves: MoveId[]; intro?: string };
+
+// biome-ignore format: one line per entry reads like a table
+const COMBATANT_DATA = {
+  tux: { name: "Tux", level: "v6.12", hp: 120, attack: 55, defense: 50, speed: 60, moves: ["patch", "cis_hardening", "friday_hotfix", "git_bisect"] },
+  bug: { name: "Bug", level: "SEV1", intro: "A wild {opponent} appeared in production!", hp: 160, attack: 70, defense: 45, speed: 55, moves: ["zero_day", "phishing", "prompt_injection", "config_drift"] },
+  heisenbug: { name: "Heisenbug", level: "SEV2", intro: "A wild {opponent} appeared! Or did it?", hp: 150, attack: 72, defense: 48, speed: 50, moves: ["cannot_reproduce", "race_condition", "flaky_test", "observer_effect"] },
+  fork_bomb: { name: "Fork Bomb", level: "SEV1", intro: "A wild {opponent} appeared! And another! And another!", hp: 160, attack: 52, defense: 52, speed: 75, moves: ["fork", "load_average", "resource_exhaustion", "swap_storm"] },
+  expired_cert: { name: "Expired Cert", level: "SEV2", intro: "A wild {opponent} appeared! Your connection is not private.", hp: 160, attack: 68, defense: 48, speed: 35, moves: ["untrusted", "self_signed", "handshake_failure", "midnight_utc"] },
+  dns: { name: "DNS", level: "SEV0", intro: "It's not DNS. There's no way it's DNS. It was {opponent}.", hp: 170, attack: 66, defense: 38, speed: 50, moves: ["cache_poisoning", "nxdomain", "propagation_delay", "always_dns"] },
+} satisfies Record<string, CombatantData>;
+
+export const TUX_ID = "tux";
+export type CombatantId = keyof typeof COMBATANT_DATA;
+export type OpponentId = Exclude<CombatantId, typeof TUX_ID>;
+const DEFAULT_INTRO = "A wild {opponent} appeared!";
+
+export const COMBATANTS = mapEntries(
+  COMBATANT_DATA,
+  (id, data: CombatantData): CombatantSpec => ({
+    ...data,
+    id,
+    intro: data.intro ?? (id === TUX_ID ? "" : DEFAULT_INTRO),
+    moves: data.moves.map((m) => MOVES[m]),
+  }),
+);
+
+/** Every Combatant but Tux: the Opponents a Battle can be against, sorted by id. */
+export const OPPONENT_IDS = (Object.keys(COMBATANTS) as CombatantId[])
+  .filter((id): id is OpponentId => id !== TUX_ID)
+  .sort();
+
+export function isOpponentId(id: string): id is OpponentId {
+  return (OPPONENT_IDS as readonly string[]).includes(id);
+}
+
+type ItemData = Omit<Item, "id" | "amount" | "flavor"> & { effect: ItemEffect; amount?: number; flavor?: string };
+
+// The Bag, in menu order.
+// biome-ignore format: one line per entry reads like a table
+const ITEM_DATA = {
+  vm_snapshot: { name: "VM Snapshot", effect: "restore_hp", amount: 0.5, count: 1, description: "Restores 50% HP", flavor: "rolls Tux back to last night's snapshot", sound: "restore" },
+  playbook: { name: "Playbook", effect: "reconverge", count: 2, description: "Cures confusion and drift", flavor: "ansible-playbook site.yml: changed=3 failed=0", sound: "converge" },
+  bug_tracker: { name: "Bug Tracker", effect: "catch", count: 3, description: "Tries to file {opponent} as a ticket", flavor: "works best on a weakened {opponent}", sound: "throw" },
+} satisfies Record<string, ItemData>;
+
+export type ItemId = keyof typeof ITEM_DATA;
+
+export const ITEMS = mapEntries(
+  ITEM_DATA,
+  (id, data: ItemData): Item => ({ ...data, id, amount: data.amount ?? 0, flavor: data.flavor ?? "" }),
+);
+
+export const RUN_MESSAGES: readonly string[] = [
+  "Got away safely! {opponent} now has root on prod-db-01.",
+  "LOPS fled. {opponent} changed the root password to 'hunter2'.",
+  "Got away safely! prod-web-03 is now mining crypto for {opponent}.",
+  "LOPS ran. The backups were on the same server. They belong to {opponent} now.",
+  "Got away safely! The status page still says 'All systems operational'.",
+  "LOPS fled. {opponent} has been promoted to Head of Infrastructure.",
+  "Got away safely! The postmortem just says: 'We ran.'",
+];
+
+export const BREAK_FREE_MESSAGES: readonly string[] = [
+  "Oh no! {opponent} closed the ticket as 'Works on my machine'!",
+  "Argh! {opponent} marked the ticket as a duplicate!",
+  "{opponent} broke free and closed the ticket as 'Won't fix'!",
+];
+
+export const SHAKE_MESSAGES: readonly [string, string, string] = [
+  "The ticket wobbles...",
+  "It wobbles again...",
+  "And again...",
+];
+
+/** Content text with the Opponent's name filled in. */
+export function fill(template: string, opponent: string): string {
+  return template.replaceAll("{opponent}", opponent);
+}

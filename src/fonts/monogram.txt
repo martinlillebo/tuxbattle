@@ -1,0 +1,5 @@
+monogram, by Vinícius Menézio (datagoblin): https://datagoblin.itch.io/monogram
+Released under Creative Commons Zero (CC0): public domain, no attribution required.
+
+monogram.json is monogram-bitmap.json from https://gitlab.com/datagoblin/monogram (source/bitmap/),
+unchanged: each glyph is 12 rows, each row a bit mask where bit 0 is the leftmost of 5 pixel columns.

@@ -21,7 +21,11 @@ const server = Bun.serve({
   },
 });
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium-browser" });
+// Muted: automated runs stay silent, but the sound code still runs.
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium-browser",
+  args: ["--mute-audio"],
+});
 const errors: string[] = [];
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 640 } });
@@ -36,6 +40,7 @@ try {
   if (size[0] !== 240 || size[1] !== 160) errors.push(`canvas is ${size.join("×")}, not 240×160`);
   await page.screenshot({ path: out });
   await page.keyboard.press("Enter");
+  await page.keyboard.press("m");
   await page.waitForTimeout(3000);
   await page.screenshot({ path: out.replace(/\.png$/, "-battle.png") });
 } finally {

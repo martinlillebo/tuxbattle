@@ -185,7 +185,7 @@ In the slice the sheets are placeholders, drawn by a script from the reference's
 
 ### Sound
 
-Synthesised in the browser at start-up and played through Web Audio; no audio files ([ADR 0003](adr/0003-sound-synthesised-in-the-browser.md)).
+Synthesised in the browser and played through Web Audio; no audio files ([ADR 0003](adr/0003-sound-synthesised-in-the-browser.md)). Each effect renders the first time it plays (milliseconds). The Track renders when the music is first switched on: the intro at once, the loop (about 0.3 s of work) just after the intro starts. The synthesiser, effects and Track live in `src/audio/` and are pure, so tests render them without a browser; `src/audio/webaudio.ts` plays them.
 
 - **Music:** one Track, Battle in Production (A minor, 152 BPM): a 6.3 s intro played once as the Battle opens, then a 1:54 loop of sections (A, the original 16-bar theme; B; A with an echoing second voice; an 8-bar breakdown; B again), each backed differently, with crashes and drum fills between sections. Off by default. The ♪ icon or `m` cycles off → quiet (25%) → medium (50%) → loud (100%) → off; changing level keeps the music's place.
 - **Effects:** one per Move and Item (named in the content; some Opponents' Moves share one), plus hit, critical and miss sounds, a fanfare on a catch, "doom, dooom, doooooom" when somebody faints or LOPS runs, and thunder with lightning. On by default; toggled with the speaker icon or `s`.
@@ -252,10 +252,10 @@ Updated with every change. Last updated 2026-11-26, at the end of session 2.
 | **Slice:** drawing primitives, monogram and the 3×5 font, PNG decode/encode | Done |
 | **Slice:** headless preview tool | Done |
 | **Slice:** game loop, Title screen, intro, menus, typed text with ▼, Turn replay, Outcome banner, `r` | Done |
-| **Slice:** keyboard, mouse and touch input; ♪ and speaker icons | Done (sound itself still silent) |
+| **Slice:** keyboard, mouse and touch input; ♪ and speaker icons | Done |
 | **Slice:** placeholder sprite sheets for Tux and the Bug; the Server room | Done (the other Opponents borrow the Bug's sheet until parity) |
 | **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | Done, plus simple stand-ins for the other Events (pulses, dodge, wobble, throw) |
-| **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Planned |
+| **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Done |
 | Art direction: try the three approaches on Tux, then redo all sheets | Planned, after the slice |
 | Parity: the other four Opponents (looks, idle animations, sounds) | Planned |
 | Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Planned |
@@ -263,7 +263,7 @@ Updated with every change. Last updated 2026-11-26, at the end of session 2.
 | Parity: git bisect and Friday hotfix animations | Planned |
 | Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Planned |
 | Parity: START menu, Help, saved Settings, `?opponent=` | Planned |
-| Parity: all 30 sound effects | Planned |
+| Parity: all 30 sound effects | Done (ported with the slice; thunder waits for The Cloud) |
 | Hosting | Deferred |
 
 ### Next up

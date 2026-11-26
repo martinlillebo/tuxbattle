@@ -1,5 +1,5 @@
 /** The game: the current scene, the Settings, and what every scene shares (sprites, audio, randomness). */
-import type { AudioOutput } from "./audio";
+import type { AudioOutput } from "./audio/output";
 import { Battle } from "./battle";
 import type { OpponentId } from "./content";
 import type { Framebuffer } from "./framebuffer";

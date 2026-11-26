@@ -1,11 +1,11 @@
 /** The browser: load the sprites, run the game loop on a scaled canvas, and turn keys, mouse and touch into Input. */
 
+import { WebAudio } from "./audio/webaudio";
 import { isOpponentId } from "./content";
 import { Framebuffer, HEIGHT, WIDTH } from "./framebuffer";
 import { Game } from "./game";
 import { commandForKey } from "./input";
 import { loadSheets } from "./sprites";
-import { WebAudio } from "./webaudio";
 
 const canvas = document.getElementById("screen") as HTMLCanvasElement;
 const context = canvas.getContext("2d") as CanvasRenderingContext2D;

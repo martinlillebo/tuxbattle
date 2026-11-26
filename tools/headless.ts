@@ -1,5 +1,5 @@
 /** Running the game without a browser, for tools and tests: sprites from disk, silent audio, a hand-stepped clock. */
-import { SilentAudio } from "../src/audio";
+import { SilentAudio } from "../src/audio/output";
 import { Framebuffer } from "../src/framebuffer";
 import { Game, type GameOptions } from "../src/game";
 import { BattleScene } from "../src/scenes/battle";

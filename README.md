@@ -13,7 +13,10 @@ bun install
 bun run dev            # dev server
 bun run check          # lint, format, types, tests, build (also runs on every commit)
 bun run build          # static site in dist/, works from any sub-path and in an iframe
-bun run smoke out.png  # open the build in Chromium, fail on page errors, save a screenshot
+bun run smoke out.png  # open the build in Chromium, fail on page errors, save screenshots
+bun tools/preview.ts out.png --keys "1 4 wait"   # render a frame headless, without a browser
+bun tools/balance.ts   # win rates per Opponent and strategy
+bun tools/sprites.ts   # regenerate the placeholder sprite sheets
 ```
 
 See [`AGENTS.md`](AGENTS.md) for how to work on the project.

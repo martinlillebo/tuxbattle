@@ -259,20 +259,28 @@ Updated with every change. Last updated 2026-11-26, at the end of session 2.
 | Art direction: try the three approaches on Tux, then redo all sheets | Planned, after the slice |
 | Parity: the other four Opponents (looks, idle animations, sounds) | Planned |
 | Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Planned |
-| Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | Planned |
+| Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | In progress: Moods, the low-HP alarm and floating HP/MISS text work; Status marks, sparks and the proper Event animations remain |
 | Parity: git bisect and Friday hotfix animations | Planned |
 | Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Planned |
-| Parity: START menu, Help, saved Settings, `?opponent=` | Planned |
+| Parity: START menu, Help, saved Settings, `?opponent=` | In progress: `?opponent=` works |
 | Parity: all 30 sound effects | Done (ported with the slice; thunder waits for The Cloud) |
 | Hosting | Deferred |
 
 ### Next up
 
-Session 2 is building the slice. Done and committed: every slice row but sound. The game plays in the browser from the Title screen to an Outcome; `r`, Enter or a tap after the Outcome starts a new Battle, and the START icon starts one too until the START menu exists.
+**The slice is done** (session 2): every slice row in the table is committed and the check is green. The game plays in the browser from the Title screen through a whole Battle to its Outcome, with sound. Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`.
 
-**Remaining for the slice:** the synthesiser and sound effects (Tux's and the Bug's Moves, hit, critical, miss, doom, pop, the catch sounds), Battle in Production with its levels, all behind `AudioOutput` (`src/audio.ts`); `src/webaudio.ts` is a silent stub so far. Sound names the game asks for: each Move's and Item's `sound`, plus `hit`, `critical`, `whiff`, `wobble`, `gotcha`, `pop`, `doom`, `fled`.
+**Next: the user plays the slice** and settles the open calls below, then the art direction (three approaches on Tux; see Sprites), then the parity rows.
 
-**Open calls for the user** (when playing the slice): the bottom-panel layout under Layout; Enter or a tap after the Outcome starting a new Battle; the START icon starting a new Battle until the START menu exists.
+**Open calls for the user** (from session 2):
+
+- The bottom-panel layout under Layout, especially the lists popping up over Tux.
+- After the Outcome, Enter or a tap also starts a new Battle (touch players have no `r` until the START menu exists).
+- The START icon starts a new Battle until the START menu exists.
+- Until parity, the other four Opponents borrow the Bug's sprite sheet.
+- Each effect and the Track render on first use (see Sound); the loop's render is a one-off hitch of about 0.3 s, during the intro.
+
+**Known rough edges** to pick up during parity: the Event animations besides lunge, hit, faint and hit-stop are simple stand-ins (`animate()` in `src/scenes/battle.ts`); no sparks or Status marks; the Bug Tracker throw is a plain arc.
 
 Settled with the user in session 1, so don't ask again:
 
@@ -316,4 +324,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 ## History
 
 - **Session 1 (2026-11-26):** grilled the rebuild (the decisions under Next up), finished and committed the reference's press-to-continue change and froze it at `95582d5`, scaffolded the toolchain and a scaled 240×160 canvas, and wrote this spec, the glossary, ADRs 0001–0004, `AGENTS.md` and `README.md`.
-- **Session 2 (2026-11-26):** ported the rules, content and balance tool; added drawing, fonts, PNG handling, placeholder sprite sheets, and the first UI building blocks (scripts, input map, chrome, Server room, field). Stopped before the menus and scenes; see Next up.
+- **Session 2 (2026-11-26):** built the vertical slice: rules, content and the balance tool; drawing, fonts and PNG handling; placeholder sprite sheets; the Title screen, intro, menus, typed text, Turn replay with hit-stop, faint and Outcome banner; keyboard, mouse and touch; the headless preview tool and flow tests; the synthesiser with all 30 effects and Battle in Production.

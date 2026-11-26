@@ -207,15 +207,16 @@ export class Field {
     if (side === "TUX") drawUptimeBar(fb, x + BOX_WIDTH - 7 - 64, b.y + 35, 64);
   }
 
+  /** The Outcome banner, over the side it's about, in the strip between the two status boxes. */
   private drawBanner(fb: Framebuffer, banner: Banner): void {
-    const w = Math.max(textWidth(banner.title), textWidth(banner.subtitle)) + 20;
-    const h = 30;
-    const center = banner.over === "OPPONENT" ? PLATFORMS.OPPONENT.x : PLATFORMS.TUX.x + 20;
+    const w = Math.max(textWidth(banner.title), textWidth(banner.subtitle)) + 16;
+    const h = 26;
+    const center = PLATFORMS[banner.over].x;
     const x = Math.max(2, Math.min(WIDTH - w - 2, Math.round(center - w / 2)));
-    const y = banner.over === "OPPONENT" ? 26 : 50;
+    const y = BOXES.OPPONENT.y + BOXES.OPPONENT.h;
     drawBox(fb, x, y, w, h, { ...STATUS_BOX, fill: hex("#202830") }, 1);
-    drawText(fb, banner.title, x + (w - textWidth(banner.title)) / 2, y + 5, banner.color, hex("#000000"));
-    drawText(fb, banner.subtitle, x + (w - textWidth(banner.subtitle)) / 2, y + 17, hex("#e8eef8"), hex("#000000"));
+    drawText(fb, banner.title, x + (w - textWidth(banner.title)) / 2, y + 4, banner.color, hex("#000000"));
+    drawText(fb, banner.subtitle, x + (w - textWidth(banner.subtitle)) / 2, y + 15, hex("#e8eef8"), hex("#000000"));
   }
 
   private drawIcons(fb: Framebuffer): void {

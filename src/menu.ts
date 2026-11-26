@@ -218,8 +218,10 @@ export class Menu {
     if (this.note) lines.push({ text: this.note, color: WHITE });
     else if (entry?.info) lines.push(...wrap(entry.info, COLUMNS).map((text) => ({ text, color: INFO })));
     if (entry?.flavor) lines.push(...wrap(entry.flavor, COLUMNS).map((text) => ({ text, color: FLAVOR })));
-    lines.slice(0, LINES_PER_PAGE).forEach((line, i) => {
-      drawText(fb, line.text, TEXT_X, LINE_YS[i] ?? 0, line.color, TEXT_SHADOW);
+    // four tighter lines when an entry's info and flavour need them
+    const ys = lines.length > LINES_PER_PAGE ? [116, 126, 136, 146] : LINE_YS;
+    lines.slice(0, ys.length).forEach((line, i) => {
+      drawText(fb, line.text, TEXT_X, ys[i] ?? 0, line.color, TEXT_SHADOW);
     });
     drawBox(fb, LIST_BOX.x, LIST_BOX.y, LIST_BOX.w, LIST_BOX.h, MENU_BOX);
     this.entries.forEach((e, i) => {

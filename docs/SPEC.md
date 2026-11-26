@@ -268,24 +268,11 @@ Updated with every change. Last updated 2026-11-26, at the end of session 2.
 
 ### Next up
 
-Session 2 ended mid-slice on the user's request. Everything is committed and the check is green; nothing is wired into `main.ts` yet, so the page still shows the session 1 test card.
+Session 2 is building the slice. Done and committed: every slice row but sound. The game plays in the browser from the Title screen to an Outcome; `r`, Enter or a tap after the Outcome starts a new Battle, and the START icon starts one too until the START menu exists.
 
-**Done in session 2:**
+**Remaining for the slice:** the synthesiser and sound effects (Tux's and the Bug's Moves, hit, critical, miss, doom, pop, the catch sounds), Battle in Production with its levels, all behind `AudioOutput` (`src/audio.ts`); `src/webaudio.ts` is a silent stub so far. Sound names the game asks for: each Move's and Item's `sound`, plus `hit`, `critical`, `whiff`, `wobble`, `gotcha`, `pop`, `doom`, `fled`.
 
-- Rules and content: `src/model.ts`, `src/content.ts`, `src/battle.ts`, `src/rng.ts` (sfc32), `src/text.ts`; tests ported from the reference's `test_battle.py` and `test_content.py`; `tools/balance.ts` (numbers under Balance targets).
-- Drawing: `src/draw.ts` (rects, ellipses, blit with flip/solid/tint/clip, monogram text with Gen 3 shadow, word wrap, our 3×5 font), monogram in `src/fonts/` (from gitlab.com/datagoblin/monogram, CC0), `src/png.ts` (decoder, browser and Bun) and `tools/png.ts` (encoders).
-- Placeholder sprites: `bun tools/sprites.ts` ports the reference's Tux, Bug and Bug Tracker drawings and writes `src/sprites/{tux,bug,tracker}.png` plus `sheets.json` (frame names, size, anchor). Frame names are `[mood-]pose`: Tux `rest blink flap blink-flap worried-rest worried-blink`; Bug `rest blink wiggle`, each also with `worried-` and `gloat-`. `src/sprites.ts` loads them through an injected `ReadBytes` (fetch in the browser, `Bun.file` in tools/tests).
-- Untested-on-screen building blocks: `src/script.ts` (generator scripts: `yield n` sleeps, `yield () => cond` waits, stepping with `Infinity` = instant mode; tested), `src/input.ts` (Commands and key map), `src/audio.ts` (`AudioOutput`, `SilentAudio` recording effect names), `src/chrome.ts` (dialog/menu/prompt/status boxes, HP and UPTIME bars, pill buttons, ♪/speaker/START icons), `src/arenas.ts` (Server room with LEDs and alarm), `src/field.ts` (view state and drawing of platforms, actors with idle poses and Moods, status boxes, floaters, banner, icons, intro blinds).
-
-**Remaining, in order:**
-
-1. `src/menu.ts`: bottom panel. Proposed layout (judge it on a render): message mode = full-width teal box, 3 lines at y 118/131/144, 36 columns, pages of 3 lines, red ▼ blinking 0.5 s on / 0.3 s off, about 90 chars/s; actions = prompt box x 0–120 ("What will" / "TUX do?") and 2×2 pill buttons 56×20 at x 122/181, y 115/137; lists = lavender popup box over Tux (x 2–118, y 58–110, 4 rows at 12 px, ▶ cursor that nudges after 0.55 s) and the full-width teal panel showing the info line (yellow) and flavour (light blue, wrapped). Reason: item flavour lines (up to 47 chars) don't fit beside a list in 48 px.
-2. `src/scenes/battle.ts` and `src/scenes/title.ts`, `src/game.ts`: the flow as scripts (intro, Turn replay per Event with headline + flavour typed together then one ▼, HP drain, outcome banner using the reference's `BANNERS` in `app.py`); instant mode auto-acknowledges. Add ✔ and ✖ to `EXTRA_GLYPHS` in `draw.ts` for the banners.
-3. `src/main.ts`: rAF loop (clamp dt), load sheets with `fetch`, keyboard/pointer mapping to 240×160, contextmenu suppressed, rotate hint in portrait.
-4. `tools/preview.ts` (fake clock, `--keys`, `--opponent`, writes PNG via `tools/png.ts`), then look at renders; flow tests from the reference's `test_app.py`.
-5. Event animations (lunge, hit flash, hit-stop, faint), then the synthesiser row.
-
-**Open call for the user:** after the Outcome, the plan lets Enter/tap also start a new Battle (touch players have no `r` until the START menu exists in parity). Confirm or reject when playing the slice.
+**Open calls for the user** (when playing the slice): the bottom-panel layout under Layout; Enter or a tap after the Outcome starting a new Battle; the START icon starting a new Battle until the START menu exists.
 
 Settled with the user in session 1, so don't ask again:
 

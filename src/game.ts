@@ -1,0 +1,115 @@
+/** The game: the current scene, the Settings, and what every scene shares (sprites, audio, randomness). */
+import type { AudioOutput } from "./audio";
+import { Battle } from "./battle";
+import type { OpponentId } from "./content";
+import type { Framebuffer } from "./framebuffer";
+import type { Input } from "./input";
+import type { Random } from "./rng";
+import { SeededRandom } from "./rng";
+import { BattleScene } from "./scenes/battle";
+import { TitleScene } from "./scenes/title";
+import type { Sheets } from "./sprites";
+
+export interface Scene {
+  update(dt: number): void;
+  draw(fb: Framebuffer): void;
+  input(input: Input): void;
+}
+
+/** What the ♪ icon or `m` cycles through: off, quiet, medium, loud. */
+export const MUSIC_VOLUMES = [0, 0.25, 0.5, 1] as const;
+
+export interface Settings {
+  /** An index into MUSIC_VOLUMES. */
+  musicLevel: number;
+  sound: boolean;
+}
+
+export interface GameOptions {
+  sheets: Sheets;
+  audio: AudioOutput;
+  rng?: Random;
+  /** Fight this Opponent every Battle; by default each Battle picks one at random. */
+  opponent?: OpponentId;
+  /** No waiting: animations and text finish at once and messages don't wait for LOPS (tests and tools). */
+  instant?: boolean;
+  /** Start with the Title screen (the default) or straight in a Battle. */
+  title?: boolean;
+  settings?: Settings;
+}
+
+export class Game {
+  readonly sheets: Sheets;
+  readonly audio: AudioOutput;
+  readonly rng: Random;
+  readonly opponent: OpponentId | undefined;
+  instant: boolean;
+  settings: Settings;
+  scene: Scene;
+
+  constructor(options: GameOptions) {
+    this.sheets = options.sheets;
+    this.audio = options.audio;
+    this.rng = options.rng ?? new SeededRandom();
+    this.opponent = options.opponent;
+    this.instant = options.instant ?? false;
+    this.settings = options.settings ?? { musicLevel: 0, sound: true };
+    this.scene = options.title === false ? this.battleScene() : new TitleScene(this);
+  }
+
+  private battleScene(): BattleScene {
+    return new BattleScene(this, new Battle({ rng: this.rng, opponent: this.opponent }));
+  }
+
+  /** Leave the Title screen: the first key, click or tap also unlocks audio. */
+  start(): void {
+    this.audio.unlock();
+    this.applySound();
+    this.newBattle();
+  }
+
+  newBattle(): void {
+    this.scene = this.battleScene();
+    this.audio.restartMusic();
+  }
+
+  cycleMusic(): void {
+    this.settings.musicLevel = (this.settings.musicLevel + 1) % MUSIC_VOLUMES.length;
+    this.applySound();
+  }
+
+  toggleSound(): void {
+    this.settings.sound = !this.settings.sound;
+    this.applySound();
+  }
+
+  private applySound(): void {
+    this.audio.music(MUSIC_VOLUMES[this.settings.musicLevel] ?? 0);
+    this.audio.effectsOn = this.settings.sound;
+    if (this.scene instanceof BattleScene) this.scene.syncSettings();
+  }
+
+  update(dt: number): void {
+    this.scene.update(dt);
+  }
+
+  draw(fb: Framebuffer): void {
+    this.scene.draw(fb);
+  }
+
+  input(input: Input): void {
+    if (this.scene instanceof BattleScene && "command" in input) {
+      const c = input.command;
+      const global = {
+        music: () => this.cycleMusic(),
+        sound: () => this.toggleSound(),
+        restart: () => this.newBattle(),
+      };
+      if (c in global) {
+        global[c as keyof typeof global]();
+        return;
+      }
+    }
+    this.scene.input(input);
+  }
+}

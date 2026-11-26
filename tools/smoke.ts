@@ -1,6 +1,6 @@
 /**
  * Browser smoke test: serve the build under a sub-path, open it in the installed Chromium, fail on any page error,
- * and save a screenshot of the real page.
+ * and save screenshots of the real page: the Title screen, and (as OUT-battle.png) a Battle after pressing Enter.
  *
  * Usage: bun tools/smoke.ts [OUT.png]   (run `bun run build` first; CHROMIUM overrides the browser path)
  */
@@ -31,10 +31,13 @@ try {
   });
   page.on("requestfailed", (request) => errors.push(`failed to load ${request.url()}`));
   await page.goto(new URL(SUBPATH, server.url).href);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(1000);
   const size = await page.$eval("#screen", (c) => [(c as HTMLCanvasElement).width, (c as HTMLCanvasElement).height]);
   if (size[0] !== 240 || size[1] !== 160) errors.push(`canvas is ${size.join("×")}, not 240×160`);
   await page.screenshot({ path: out });
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(3000);
+  await page.screenshot({ path: out.replace(/\.png$/, "-battle.png") });
 } finally {
   await browser.close();
   server.stop(true);

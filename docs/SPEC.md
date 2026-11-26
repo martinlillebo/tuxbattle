@@ -112,7 +112,13 @@ Measured in the rebuild (seeds 0–2999, sfc32): Bug 39.1 / 46.5 / 82.6 / 91.9, 
 
 ### Layout
 
-Gen 3's battle layout, proposed for the slice to settle: the battlefield on top (about 240×112) and a 48-pixel dialog box at the bottom. The Opponent's status box top left and the Opponent on its platform top right; Tux on his platform bottom left, facing the Opponent; Tux's status box bottom right, above the dialog box. The ♪, speaker and START icons sit in the top right; the Opponent must never cover them.
+Gen 3's battle layout: the battlefield on top (240×112) and a 48-pixel panel at the bottom. The Opponent's status box top left and the Opponent on its platform top right; Tux on his platform bottom left, facing the Opponent; Tux's status box bottom right, above the panel. The ♪, speaker and START icons sit in the top right; the Opponent must never cover them.
+
+The bottom panel (built in the slice; for the user to confirm):
+
+- **Battle text:** one full-width teal box, three lines of 36 characters. A Move's or Item's headline and flavour line type out together; longer text goes in pages of three lines, each waiting for LOPS.
+- **Actions:** "What will / TUX do?" in a white box on the left, the four pill buttons in a 2×2 grid on the right.
+- **Lists** (Moves, Bag, Party): the entries in a lavender box that pops up over Tux, above the panel; the panel shows the highlighted entry's info line (yellow) and flavour (light blue, wrapped). Beside the list there wasn't room: Item flavour lines run to 47 characters.
 
 ### Text
 
@@ -228,10 +234,10 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 ## Quality
 
 - `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build. A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, standing in for CI because there's no remote.
-- `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves a screenshot. Run `bun run build` first.
+- `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves screenshots of the Title screen and (as `OUT-battle.png`) of the Battle after Enter. Run `bun run build` first.
 - `bun tools/balance.ts [battles] [opponent-id …]`: win rates per Opponent and strategy, for the balance targets.
 - `bun tools/sprites.ts`: regenerates the placeholder sprite sheets and `src/sprites/sheets.json`.
-- Planned in the slice: `bun tools/preview.ts OUT.png [--keys …] [--opponent ID]`, which renders the framebuffer to a PNG headless, without a browser.
+- `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title]`: renders the framebuffer to a PNG headless, without a browser. The intro plays first; `wait` plays on until LOPS has to choose, `@0.5` plays on for half a second.
 - Tests to carry over as behaviour: the reference's `test_battle.py` (rules), `test_content.py`, the pure parts of `test_sound.py` and `test_graphics.py`, and the flows in `test_app.py`.
 
 ## Status
@@ -244,11 +250,11 @@ Updated with every change. Last updated 2026-11-26, at the end of session 2.
 | Toolchain: Bun, `tsc`, Biome, `bun test`, build, pre-commit hook, browser smoke test; a 240×160 framebuffer on a scaled canvas | Done |
 | **Slice:** rules and content for all Combatants, seeded random numbers, balance tool | Done |
 | **Slice:** drawing primitives, monogram and the 3×5 font, PNG decode/encode | Done |
-| **Slice:** headless preview tool | Planned |
-| **Slice:** game loop, Title screen, intro, menus, typed text with ▼, Turn replay, Outcome banner, `r` | In progress: building blocks only (see Next up) |
-| **Slice:** keyboard, mouse and touch input; ♪ and speaker icons | In progress: key map and icons drawn, not wired |
-| **Slice:** placeholder sprite sheets for Tux and the Bug; the Server room | Done (not yet on screen) |
-| **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | In progress: boxes and bars drawn; no animations |
+| **Slice:** headless preview tool | Done |
+| **Slice:** game loop, Title screen, intro, menus, typed text with ▼, Turn replay, Outcome banner, `r` | Done |
+| **Slice:** keyboard, mouse and touch input; ♪ and speaker icons | Done (sound itself still silent) |
+| **Slice:** placeholder sprite sheets for Tux and the Bug; the Server room | Done (the other Opponents borrow the Bug's sheet until parity) |
+| **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | Done, plus simple stand-ins for the other Events (pulses, dodge, wobble, throw) |
 | **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Planned |
 | Art direction: try the three approaches on Tux, then redo all sheets | Planned, after the slice |
 | Parity: the other four Opponents (looks, idle animations, sounds) | Planned |

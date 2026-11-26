@@ -106,9 +106,12 @@ export function blit(fb: Framebuffer, pic: Picture, x: number, y: number, option
 const GLYPHS = monogram as Record<string, number[]>;
 /** Our own glyphs, in monogram's format: 12 rows, bit 0 the leftmost column. */
 const EXTRA_GLYPHS: Record<string, number[]> = {
-  "▼": [0, 0, 0, 0, 0, 31, 31, 14, 4, 0, 0, 0],
+  "▼": [0, 0, 0, 0, 0, 0, 31, 14, 4, 0, 0, 0],
   "▶": [0, 0, 0, 1, 3, 7, 15, 7, 3, 1, 0, 0],
   "♪": [0, 0, 0, 12, 20, 4, 4, 7, 7, 3, 0, 0],
+  "·": [0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0],
+  "✔": [0, 0, 0, 0, 16, 16, 8, 9, 6, 4, 0, 0],
+  "✖": [0, 0, 0, 0, 17, 10, 4, 10, 17, 0, 0, 0],
 };
 /** Every character is this many pixels wide, gap included. */
 export const CHAR_WIDTH = 6;
@@ -125,16 +128,20 @@ export function textWidth(text: string): number {
   return [...text].length * CHAR_WIDTH;
 }
 
-function eachPixel(text: string, x: number, y: number, plot: (px: number, py: number) => void): void {
+function eachPixel(text: string, x: number, y: number, plot: (px: number, py: number) => void, scale = 1): void {
   let cx = Math.round(x);
-  const top = Math.round(y) - ASCENT_PAD;
+  const top = Math.round(y) - ASCENT_PAD * scale;
   for (const ch of text) {
     const rows = glyph(ch);
     for (let r = 0; r < rows.length; r++) {
       const bits = rows[r] ?? 0;
-      for (let c = 0; bits >> c; c++) if ((bits >> c) & 1) plot(cx + c, top + r);
+      for (let c = 0; bits >> c; c++) {
+        if (!((bits >> c) & 1)) continue;
+        for (let dy = 0; dy < scale; dy++)
+          for (let dx = 0; dx < scale; dx++) plot(cx + c * scale + dx, top + r * scale + dy);
+      }
     }
-    cx += CHAR_WIDTH;
+    cx += CHAR_WIDTH * scale;
   }
 }
 
@@ -142,15 +149,31 @@ function eachPixel(text: string, x: number, y: number, plot: (px: number, py: nu
  * Text in monogram, (x, y) being the top left of its capitals. With a `shadow`, Gen 3 style: the shadow
  * colour sits right of, below, and below-right of every pixel.
  */
-export function drawText(fb: Framebuffer, text: string, x: number, y: number, color: Color, shadow?: Color): void {
+export function drawText(
+  fb: Framebuffer,
+  text: string,
+  x: number,
+  y: number,
+  color: Color,
+  shadow?: Color,
+  scale = 1,
+): void {
   if (shadow !== undefined) {
-    eachPixel(text, x, y, (px, py) => {
-      fb.set(px + 1, py, shadow);
-      fb.set(px, py + 1, shadow);
-      fb.set(px + 1, py + 1, shadow);
-    });
+    eachPixel(
+      text,
+      x,
+      y,
+      (px, py) => {
+        for (let d = 1; d <= scale; d++) {
+          fb.set(px + d, py, shadow);
+          fb.set(px, py + d, shadow);
+          fb.set(px + d, py + d, shadow);
+        }
+      },
+      scale,
+    );
   }
-  eachPixel(text, x, y, (px, py) => fb.set(px, py, color));
+  eachPixel(text, x, y, (px, py) => fb.set(px, py, color), scale);
 }
 
 /** Words wrapped to lines of at most `columns` characters; "\n" forces a break. Over-long words are cut. */

@@ -21,11 +21,28 @@
       }
       canvas {
         image-rendering: pixelated;
+        touch-action: none;
+      }
+      #rotate {
+        display: none;
+        color: #e8eef8;
+        font: 16px sans-serif;
+        text-align: center;
+        padding: 2em;
+      }
+      @media (orientation: portrait) and (pointer: coarse) {
+        canvas {
+          display: none;
+        }
+        #rotate {
+          display: block;
+        }
       }
     </style>
   </head>
   <body>
     <canvas id="screen" width="240" height="160"></canvas>
+    <p id="rotate">Rotate your phone to play Tuxbattle.</p>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>

@@ -1,0 +1,239 @@
+/** The bottom panel, Gen 3 style: battle text typed into a dialog box, the Action buttons, and the lists. */
+import { BUTTONS, type ButtonStyle, buttonFace, DIALOG_BOX, drawBox, drawButton, MENU_BOX, PROMPT_BOX } from "./chrome";
+import { CHAR_WIDTH, drawText, hex, textWidth, wrap } from "./draw";
+import type { Color, Framebuffer } from "./framebuffer";
+import { contains, type Rect } from "./input";
+
+export const PANEL_Y = 112;
+export const PANEL_HEIGHT = 48;
+/** Characters per line of battle text. */
+export const COLUMNS = 36;
+const LINES_PER_PAGE = 3;
+const LINE_YS = [118, 131, 144];
+const TEXT_X = 10;
+export const CHARS_PER_SECOND = 90;
+const MORE_PERIOD = 0.8;
+const MORE_SHOWN = 0.5;
+const NUDGE_PERIOD = 0.8;
+const NUDGE_AT = 0.55;
+
+const WHITE = hex("#f8f8f8");
+const TEXT_SHADOW = hex("#18303c");
+const DARK_TEXT = hex("#404040");
+const DARK_SHADOW = hex("#d0d0c8");
+const DISABLED = hex("#b8b8b8");
+const MORE = hex("#ff7a6a");
+export const INFO = hex("#ffe08a");
+export const FLAVOR = hex("#9fd0e8");
+
+/** One line of battle text and its colour. */
+export interface Line {
+  text: string;
+  color: Color;
+}
+
+export interface Entry {
+  label: string;
+  enabled: boolean;
+  info: string;
+  flavor: string;
+}
+
+export interface Action {
+  label: string;
+  style: ButtonStyle;
+}
+
+export const ACTIONS: readonly Action[] = [
+  { label: "FIGHT", style: BUTTONS.fight },
+  { label: "BAG", style: BUTTONS.bag },
+  { label: "PARTY", style: BUTTONS.party },
+  { label: "RUN", style: BUTTONS.run },
+];
+
+const PANEL: Rect = { x: 0, y: PANEL_Y, w: 240, h: PANEL_HEIGHT };
+const BUTTON_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({
+  x: 122 + (i % 2) * 59,
+  y: 115 + Math.floor(i / 2) * 22,
+  w: 56,
+  h: 20,
+}));
+const LIST_BOX: Rect = { x: 2, y: 54, w: 116, h: 56 };
+const ENTRY_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({ x: 6, y: 58 + i * 12, w: 108, h: 12 }));
+
+export type Mode = "message" | "actions" | "list";
+
+export class Menu {
+  mode: Mode = "message";
+  clock = 0;
+
+  // ---- battle text ----
+  /** The page being typed: up to three lines. */
+  private page: Line[] = [];
+  /** Characters of the page shown so far. */
+  typed = 0;
+  /** The time the page finished typing, for the ▼ blink. */
+  private finishedAt = 0;
+  /** Whether the ▼ shows: the page is typed and waits for LOPS. */
+  waiting = false;
+
+  // ---- choosing ----
+  entries: Entry[] = [];
+  cursor = 0;
+  private cursorAt = 0;
+  /** The Action button shown pushed in. */
+  pressed: number | null = null;
+  /** A one-off remark replacing the info line ("It won't have any effect."). */
+  note = "";
+
+  /** Battle text split into pages of three lines: each line wrapped, keeping its colour. */
+  static pages(lines: readonly Line[]): Line[][] {
+    const wrapped = lines.flatMap((line) => wrap(line.text, COLUMNS).map((text) => ({ text, color: line.color })));
+    const pages: Line[][] = [];
+    for (let i = 0; i < wrapped.length; i += LINES_PER_PAGE) pages.push(wrapped.slice(i, i + LINES_PER_PAGE));
+    return pages.length ? pages : [[]];
+  }
+
+  /** Start typing a page of battle text. */
+  show(page: Line[]): void {
+    this.mode = "message";
+    this.page = page;
+    this.typed = 0;
+    this.waiting = false;
+  }
+
+  get pageLength(): number {
+    return this.page.reduce((n, line) => n + [...line.text].length, 0);
+  }
+
+  get typing(): boolean {
+    return this.mode === "message" && this.typed < this.pageLength;
+  }
+
+  /** Show the rest of the page at once. */
+  finishTyping(): void {
+    this.typed = this.pageLength;
+  }
+
+  clear(): void {
+    this.show([]);
+  }
+
+  showActions(cursor = 0): void {
+    this.mode = "actions";
+    this.entries = ACTIONS.map((a) => ({ label: a.label, enabled: true, info: "", flavor: "" }));
+    this.pressed = null;
+    this.setCursor(cursor);
+  }
+
+  showList(entries: Entry[], cursor = 0): void {
+    this.mode = "list";
+    this.entries = entries;
+    this.note = "";
+    const first = entries.findIndex((e) => e.enabled);
+    this.setCursor(entries[cursor]?.enabled ? cursor : Math.max(0, first));
+  }
+
+  setCursor(index: number): void {
+    if (index !== this.cursor) this.cursorAt = this.clock;
+    this.cursor = index;
+    this.note = "";
+  }
+
+  /** Move the cursor: a 2×2 grid of buttons, or a column of list entries. */
+  move(dx: number, dy: number): void {
+    if (this.mode === "actions") {
+      const col = Math.max(0, Math.min(1, (this.cursor % 2) + dx));
+      const row = Math.max(0, Math.min(1, Math.floor(this.cursor / 2) + dy));
+      this.setCursor(row * 2 + col);
+    } else if (this.mode === "list" && dy) {
+      this.setCursor(Math.max(0, Math.min(this.entries.length - 1, this.cursor + dy)));
+    }
+  }
+
+  /** What a point hits: an entry's index, "panel" (the dialog box), or "outside". */
+  hit(x: number, y: number): number | "panel" | "outside" {
+    const rects = this.mode === "actions" ? BUTTON_RECTS : this.mode === "list" ? ENTRY_RECTS : [];
+    const index = rects.slice(0, this.entries.length).findIndex((r) => contains(r, x, y));
+    if (index >= 0) return index;
+    if (this.mode === "list" && contains(LIST_BOX, x, y)) return "panel";
+    if (this.mode !== "list" && contains(PANEL, x, y)) return "panel";
+    return "outside";
+  }
+
+  update(dt: number): void {
+    this.clock += dt;
+    if (this.typing) {
+      this.typed = Math.min(this.pageLength, this.typed + dt * CHARS_PER_SECOND);
+      if (!this.typing) this.finishedAt = this.clock;
+    }
+  }
+
+  draw(fb: Framebuffer): void {
+    if (this.mode === "actions") this.drawActions(fb);
+    else if (this.mode === "list") this.drawList(fb);
+    else this.drawMessage(fb);
+  }
+
+  private drawMessage(fb: Framebuffer): void {
+    drawBox(fb, PANEL.x, PANEL.y, PANEL.w, PANEL.h, DIALOG_BOX);
+    let left = Math.floor(this.typed);
+    let end = { x: TEXT_X, y: LINE_YS[0] ?? 0 };
+    this.page.forEach((line, i) => {
+      const chars = [...line.text];
+      const shown = chars.slice(0, Math.max(0, left)).join("");
+      left -= chars.length;
+      const y = LINE_YS[i] ?? 0;
+      drawText(fb, shown, TEXT_X, y, line.color, TEXT_SHADOW);
+      if (shown.length || i === 0) end = { x: TEXT_X + textWidth(shown), y };
+    });
+    const blinkOn = (this.clock - this.finishedAt) % MORE_PERIOD < MORE_SHOWN;
+    if (this.waiting && !this.typing && blinkOn) drawText(fb, "▼", end.x + CHAR_WIDTH / 2, end.y, MORE, TEXT_SHADOW);
+  }
+
+  private nudged(): boolean {
+    return (this.clock - this.cursorAt) % NUDGE_PERIOD >= NUDGE_AT;
+  }
+
+  private drawActions(fb: Framebuffer): void {
+    fillPanel(fb);
+    drawBox(fb, 0, PANEL_Y, 120, PANEL_HEIGHT, PROMPT_BOX);
+    drawText(fb, "What will", 10, 122, DARK_TEXT, DARK_SHADOW);
+    drawText(fb, "TUX do?", 10, 137, DARK_TEXT, DARK_SHADOW);
+    ACTIONS.forEach((action, i) => {
+      const r = BUTTON_RECTS[i] as Rect;
+      const selected = i === this.cursor;
+      const pressed = i === this.pressed;
+      drawButton(fb, r.x, r.y, r.w, r.h, action.style, selected, pressed);
+      const x = r.x + (r.w - textWidth(action.label)) / 2 + (pressed ? 1 : 0);
+      const y = r.y + 7 + (pressed ? 1 : 0);
+      drawText(fb, action.label, x, y, hex("#282828"), buttonFace(action.style, pressed));
+    });
+  }
+
+  private drawList(fb: Framebuffer): void {
+    drawBox(fb, PANEL.x, PANEL.y, PANEL.w, PANEL.h, DIALOG_BOX);
+    const entry = this.entries[this.cursor];
+    const lines: Line[] = [];
+    if (this.note) lines.push({ text: this.note, color: WHITE });
+    else if (entry?.info) lines.push(...wrap(entry.info, COLUMNS).map((text) => ({ text, color: INFO })));
+    if (entry?.flavor) lines.push(...wrap(entry.flavor, COLUMNS).map((text) => ({ text, color: FLAVOR })));
+    lines.slice(0, LINES_PER_PAGE).forEach((line, i) => {
+      drawText(fb, line.text, TEXT_X, LINE_YS[i] ?? 0, line.color, TEXT_SHADOW);
+    });
+    drawBox(fb, LIST_BOX.x, LIST_BOX.y, LIST_BOX.w, LIST_BOX.h, MENU_BOX);
+    this.entries.forEach((e, i) => {
+      const r = ENTRY_RECTS[i] as Rect;
+      const y = r.y + 2;
+      if (i === this.cursor) drawText(fb, "▶", r.x + 2 + (this.nudged() ? 1 : 0), y, DARK_TEXT, DARK_SHADOW);
+      drawText(fb, e.label, r.x + 10, y, e.enabled ? DARK_TEXT : DISABLED, e.enabled ? DARK_SHADOW : undefined);
+    });
+  }
+}
+
+const PANEL_BACKGROUND = hex("#101418");
+
+function fillPanel(fb: Framebuffer): void {
+  for (let y = PANEL_Y; y < PANEL_Y + PANEL_HEIGHT; y++)
+    fb.pixels.fill(PANEL_BACKGROUND, y * fb.width, (y + 1) * fb.width);
+}

@@ -1,9 +1,18 @@
-import { Framebuffer, HEIGHT, rgb, WIDTH } from "./framebuffer";
+/** The browser: load the sprites, run the game loop on a scaled canvas, and turn keys, mouse and touch into Input. */
+
+import { isOpponentId } from "./content";
+import { Framebuffer, HEIGHT, WIDTH } from "./framebuffer";
+import { Game } from "./game";
+import { commandForKey } from "./input";
+import { loadSheets } from "./sprites";
+import { WebAudio } from "./webaudio";
 
 const canvas = document.getElementById("screen") as HTMLCanvasElement;
 const context = canvas.getContext("2d") as CanvasRenderingContext2D;
 const frame = new Framebuffer();
 const image = new ImageData(new Uint8ClampedArray(frame.pixels.buffer), WIDTH, HEIGHT);
+/** Longer gaps (a background tab) don't fast-forward the game. */
+const MAX_STEP = 0.1;
 
 /** Scale the 240×160 canvas by the largest whole number of device pixels that fits the window. */
 function fit(): void {
@@ -13,19 +22,48 @@ function fit(): void {
   canvas.style.height = `${(HEIGHT * scale) / ratio}px`;
 }
 
-function draw(): void {
-  frame.fill(rgb(24, 40, 56));
-  for (let x = 0; x < WIDTH; x++) {
-    frame.set(x, 0, rgb(255, 255, 255));
-    frame.set(x, HEIGHT - 1, rgb(255, 255, 255));
-  }
-  for (let y = 0; y < HEIGHT; y++) {
-    frame.set(0, y, rgb(255, 255, 255));
-    frame.set(WIDTH - 1, y, rgb(255, 255, 255));
-  }
-  context.putImageData(image, 0, 0);
+function toScreen(event: PointerEvent | MouseEvent): { x: number; y: number } {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: Math.floor(((event.clientX - rect.left) / rect.width) * WIDTH),
+    y: Math.floor(((event.clientY - rect.top) / rect.height) * HEIGHT),
+  };
 }
 
-addEventListener("resize", fit);
+async function main(): Promise<void> {
+  const sheets = await loadSheets(async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer()));
+  const wanted = new URLSearchParams(location.search).get("opponent") ?? "";
+  const game = new Game({ sheets, audio: new WebAudio(), opponent: isOpponentId(wanted) ? wanted : undefined });
+
+  window.addEventListener("keydown", (event: KeyboardEvent) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const command = commandForKey(event.key);
+    if (!command) return;
+    event.preventDefault();
+    const arrow = command === "up" || command === "down" || command === "left" || command === "right";
+    if (event.repeat && !arrow) return;
+    game.input({ command });
+  });
+  canvas.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    game.input({ pointer: { kind: event.button === 2 ? "secondary" : "tap", ...toScreen(event) } });
+  });
+  canvas.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "mouse") game.input({ pointer: { kind: "hover", ...toScreen(event) } });
+  });
+  canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+
+  let last = performance.now();
+  const loop = (now: number) => {
+    game.update(Math.min(MAX_STEP, (now - last) / 1000));
+    last = now;
+    game.draw(frame);
+    context.putImageData(image, 0, 0);
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+
+window.addEventListener("resize", fit);
 fit();
-draw();
+main();

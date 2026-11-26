@@ -47,10 +47,13 @@ export class Task {
 export class Runner {
   private tasks: Task[] = [];
 
+  /** In instant mode, scripts run as far as they can as soon as they start. */
+  constructor(private readonly instant = false) {}
+
   start(script: Script): Task {
     const task = new Task(script);
     this.tasks.push(task);
-    task.step(0);
+    task.step(this.instant ? Number.POSITIVE_INFINITY : 0);
     this.tasks = this.tasks.filter((t) => !t.done);
     return task;
   }

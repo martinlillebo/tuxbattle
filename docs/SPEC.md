@@ -1,0 +1,303 @@
+# Tuxbattle: spec and status
+
+A Pokémon-style battle in the browser. LOPS (the player) sends out Tux, the Linux penguin, against trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert or DNS. A hobby project, shared with friends as a link (later on a homepage).
+
+Tuxbattle is a rebuild of a terminal game, **the reference**: `~/repos/pokemon`, frozen at commit `95582d5`. The rebuild carries over the *idea* of the game, not its code. Domain terms are defined in [`GLOSSARY.md`](../GLOSSARY.md); decisions that would surprise a newcomer are in [`docs/adr/`](adr/).
+
+## Scope
+
+- **In scope:** one Battle scene, from the Title screen through the intro to an Outcome and its Finale, then a new Battle. Tux against a random Opponent, turn-based. Pixel-art battlefield, Gen 3-style menus, chiptune music and sound effects. Keyboard, mouse and touch. Settings remembered between visits. A static web build.
+- **Out of scope for now:** overworld, several Battles or progression, switching Combatants (the Party holds only Tux), saving games, desktop builds, choosing a host.
+
+## The rebuild and the reference
+
+- **Kept exactly:** the rules and formulas, the content (names, text, stats, Levels, intro lines, messages), the balance targets, each Opponent's signature, the music note data and the chip sound (pulse, wave and noise voices), and the *concept* of every Arena, Weather, Move animation, Finale, Status mark, Mood and effect.
+- **Free to redesign:** art, layout, animation timing and implementation, code structure. Nothing is translated line by line; the reference is where to look up numbers and see how something looked.
+- **Dropped:** octant and half-block rendering and `--low-res`, the two-colours-per-cell rule, external audio players, the Tracks Five Nines and Major Incident (with the random Track and the toast naming it), the footer, `q`, and the planned `miniaudio` and single-file work.
+
+Where to look things up in the reference (`src/tuxbattle/` unless noted):
+
+| Topic | Reference |
+|---|---|
+| Rules, Events, AI, hard-coded battle text | `battle.py`, `model.py`, `text.py` |
+| Content: Combatants, Moves, Items, messages, sound names | `content.toml` |
+| Synthesiser voices and mixing | `synth.py` |
+| Sound effect recipes (30) | `sfx.py` |
+| Music: Battle in Production only | `music.py` |
+| Opponent looks and idle animations; Tux, Bug Tracker | `opponents.py`, `art.py`, `actors.py` |
+| Arenas and Weather | `arenas.py` |
+| Event and Finale animations, effects, Status marks, Move props | `animation.py`, `effects.py`, `marks.py`, `props.py` |
+| Status boxes, HP bars, buttons, icons; menus | `chrome.py`, `field.py`, `menu.py` |
+| Balance strategies | `tools/balance.py` |
+| Behaviour as tests | `tests/test_battle.py` (rules), `tests/test_app.py` (flows) |
+
+To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it: `uv run tools/preview.py OUT.png --size 120x40 [--keys "1 1 wait"] [--opponent dns]`. A 120×40 terminal is exactly 240×160 octant pixels, the same size as this game's screen.
+
+## Gameplay
+
+### Flow
+
+1. **Title screen**, once per visit: Tux, the TUXBATTLE logo and a blinking PRESS START. Any key, click or tap starts audio (browsers allow sound only after one) and the first Battle.
+2. **Intro**, Gen 3 style: black blinds open on the Arena, and both platforms slide in from opposite sides, the Opponent riding its own as a black silhouette. The Opponent fills in with colour with its own line (the Bug's: "A wild BUG appeared in production!") and its status box slides in. Then Tux pops out in a white flash ("LOPS sent out TUX!") and his box slides in.
+3. Each Turn, the opening menu asks "What will TUX do?" with four Actions:
+   - **FIGHT**: choose one of Tux's four Moves.
+   - **BAG**: choose an Item. An Item that would have no effect is refused, and no Turn passes.
+   - **PARTY**: shows the Party (Tux). Choosing Tux says "TUX is already in battle!"
+   - **RUN**: ends the Battle as Fled, with a random joke about losing the infrastructure.
+4. The Opponent answers with a Move. The Turn plays out as a series of messages and animations.
+5. The Battle ends with an Outcome: Won, Caught, Lost or Fled. A banner shows it, its Finale plays, and `r` (or the START menu) starts a new Battle against a new random Opponent.
+
+Battle text types out letter by letter. Once a message has finished typing, a red ▼ blinks after it and the Battle waits until LOPS presses Enter (or Space, `z`), clicks or taps. Pressing during typing shows the rest of the line at once.
+
+### Rules
+
+- Turn order: Items go first. Otherwise the faster Combatant acts first (Tux is faster than every Opponent but the Fork Bomb).
+- Damage = `power × effective_attack / effective_defense × 0.5 × random(0.85–1.0)`, ×1.5 on a critical hit.
+- Stages: Attack, Defense and Evasion each have one, from -6 to +6, at ±25% each. Negative stages divide the stat. Moves can raise Attack, Defense or Evasion (the user's own) and lower Attack or Defense (the target's).
+- Accuracy: a Move aimed at a target hits with `accuracy / evasion factor`, so a raised Evasion makes every Move miss more often, git bisect included.
+- Confused: 2–4 Turns; each Turn there's a 1/3 chance of hitting itself (power 30).
+- Catch chance: `0.08 + 0.85 × (1 − hp/max_hp)`, rolled as three wobbles.
+- Opponent AI: random choice among its Moves. It skips confusing Tux while he's confused, and any Move that would push a stage beyond ±2 (raising its own Attack at +2, lowering Tux's Defense at -2, and so on).
+- Each Battle is against a random Opponent, all equally likely. The URL parameter `?opponent=ID` (a content id: `bug`, `heisenbug`, `fork_bomb`, `expired_cert`, `dns`) picks one for every Battle.
+- All randomness goes through one seedable random number generator that tests can replace (the reference's tests use `FixedRandom` and `AlwaysLow`).
+
+Details not listed here (PP, ticket numbers, message choice, the exact Event sequence) follow the reference's `battle.py`.
+
+### Opponents
+
+| Opponent | Level | Signature | Moves |
+|---|---|---|---|
+| Bug | SEV1 | The all-rounder: confuses Tux and lowers his Defense | 0-day exploit (likely critical), Phishing, Prompt injection (confuse), Configuration drift (Defense down) |
+| Heisenbug | SEV2 | Raises its Evasion, so even git bisect misses | Cannot reproduce (Evasion up), Race condition, Flaky test (confuse), Observer effect |
+| Fork Bomb | SEV1 | Faster than Tux, and forks to raise its Attack: rushing it works about as well as hardening | Fork (Attack up), Load average, Resource exhaustion, Swap storm (Defense down) |
+| Expired Cert | SEV2 | A wall: lowers Tux's Attack and raises its Defense; git bisect barely scratches it, so it takes Friday hotfix or a Playbook | Untrusted (Attack down), Self-signed (Defense up), Handshake failure, Midnight UTC |
+| DNS | SEV0 | The boss, drawn bigger: big, inaccurate hits and confusion | Cache poisoning (confuse), NXDOMAIN, Propagation delay, It's always DNS |
+
+Tux's Moves: Patch (heals, PP), CIS Hardening (Defense up, PP), Friday hotfix (the gamble) and git bisect (never misses unless the target's Evasion is raised). Items: VM Snapshot, Playbook, Bug Tracker.
+
+### Content
+
+All Combatants, Moves, Items and battle messages live in `src/content.ts`, a typed module the compiler checks, carried over from the reference's `content.toml`. Every Combatant but Tux is an Opponent. Text names the Opponent as `{opponent}`, and the UI shows Combatant names in capitals. Rules live in code; each Combatant's looks live in its sprite sheet.
+
+### Balance targets
+
+Measured with `bun tools/balance.ts` (3,000 seeded Battles per Opponent and strategy). Re-run it after any change to content or rules. The strategies:
+
+- **Spam:** the same attack every Turn (git bisect, or Friday hotfix).
+- **Careful:** CIS Hardening ×2, Patch when below 40% HP, otherwise git bisect.
+- **Careful + Items:** the same, plus a Playbook on any lowered stage or confusion, a VM Snapshot when low and out of Patch, and a Bug Tracker when the Opponent is below 25% HP.
+
+Every Opponent must be a fight (spamming one attack wins about half the time at most) and beatable with good play (careful + Items wins at least 85%). These ranges are the acceptance test. If a rate lands outside, tune the stats (and record why).
+
+| Opponent | Spam git bisect | Spam Friday hotfix | Careful | Careful + Items |
+|---|---|---|---|---|
+| Bug | 35–45% | 35–45% | 80–88% | 88–95% |
+| Heisenbug | 35–45% | 35–45% | 80–88% | 88–95% |
+| Fork Bomb | 35–50% | 40–55% | 65–80% | 85–95% |
+| Expired Cert | 5–25% | 30–45% | 55–70% | 88–95% |
+| DNS | 30–45% | 40–52% | 80–90% | 88–95% |
+
+The reference measured (bisect / hotfix / careful / + Items): Bug 39 / 45 / 84 / 92, Heisenbug 37 / 44 / 84 / 93, Fork Bomb 40 / 51 / 76 / 89, Expired Cert 14 / 40 / 61 / 92, DNS 35 / 49 / 87 / 94. A different random number generator moves these by up to about ±2 points, so Bug's Friday hotfix (45%) may land just outside its range.
+
+## Presentation
+
+### Screen
+
+- A 240×160 framebuffer (the GBA's resolution) drawn by our own code, shown on a canvas scaled up by the largest whole number of device pixels that fits, centred on black ([ADR 0002](adr/0002-browser-game-with-software-framebuffer.md)). Text, boxes and art share that one pixel grid.
+- Works in a page of its own and inside an iframe, from any sub-path.
+- Phones: landscape. In portrait the game shows a "rotate your phone" hint.
+- 60 frames a second. Every animation is timed in seconds, not frames. Tests and tools can run the game in instant mode (no waiting) or step its clock by hand.
+
+### Layout
+
+Gen 3's battle layout, proposed for the slice to settle: the battlefield on top (about 240×112) and a 48-pixel dialog box at the bottom. The Opponent's status box top left and the Opponent on its platform top right; Tux on his platform bottom left, facing the Opponent; Tux's status box bottom right, above the dialog box. The ♪, speaker and START icons sit in the top right; the Opponent must never cover them.
+
+### Text
+
+- All text uses **monogram** (CC0, by datagoblin; monospaced, 5 pixels wide) with a Gen 3-style drop shadow. Floating numbers and tiny labels (FRI 16:55, 03:14, the SLA %) use our own 3×5 pixel font.
+- Combatant names are capitalised (TUX, BUG). Messages wrap to the dialog box; Move and Item flavour lines must fit their list.
+
+### Sprites
+
+Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: one frame per pose and Mood, all frames in a sheet the same size and anchored alike ([ADR 0004](adr/0004-combatant-sprites-are-image-files.md)). About 64×64 per frame (DNS about 1.3× bigger). Arenas, Weather, effects, Status marks and UI chrome are drawn by code.
+
+In the slice the sheets are placeholders, drawn by a script from the reference's designs. The art direction is decided after the slice by trying three approaches on Tux: pixelled by hand as palette-indexed grids, AI-generated then reduced to the palette and cleaned up, or an improved drawing script.
+
+### Battlefield
+
+- **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name, the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage and Confused tags (`ATK+1 DEF-2 CONF`, or `A+1 D-2 ?` where that doesn't fit). Tux's box has a decorative UPTIME bar (always 90% full).
+- **Arenas** (cycled from the START menu or `b`):
+  - Server room: racks with blinking LEDs.
+  - NOC: a wall of monitors graphing prod; every hit spikes the graphs red and drops the SLA panel from 99.9% to 97.3% for a moment.
+  - 3 AM: the on-call engineer's dark bedroom: a moonlit window, a laptop on the floor scrolling a terminal and lighting the floor, a bed; every 6 s the phone on the windowsill buzzes with a page showing 03:14. Tux stands on a rug, the Opponent on a duvet it dragged off the bed.
+  - Route 404: a grass route with swaying tufts.
+  - The Cloud: a sea of clouds, cloud platforms, a passing airliner.
+- **Weather** (a Setting, from the START menu or `w`):
+  - Route 404: packet-loss rain falling slightly left over everything but the status boxes and icons, under an overcast sky; one drop in four is lost mid-fall.
+  - The Cloud: outage storms under a dark sky. Every 7–15 s a forked bolt strikes in open sky, with a 0.2 s flash of the whole backdrop and thunder; then "the cloud is down" for about 1.4 s (backdrop dark, the airliner's beacon off). Never more than one flash per strike.
+- **Opponents' looks**, all facing Tux, each with a worried and a gloating face:
+  - Bug: a shiny green beetle with a fang.
+  - Heisenbug: a violet beetle with a wave function across its shell and a dithered copy of itself beside it.
+  - Fork Bomb: a round black bomb with a lit fuse, angry eyes and a toothy grin, with two smaller forks crowding in behind it.
+  - Expired Cert: a yellowed certificate with a dog-eared corner, a red notAfter line, a wax seal with ribbons and a bored stare.
+  - DNS: a dark wireframe globe with glaring eyes and a jagged grin, wearing the gold crown of the root zone, drawn bigger than the others.
+- **Idle animation:** Tux bobs, blinks now and then, and gives a quick double flap of his near flipper every few seconds. Every Opponent bobs and blinks and moves in its own way: the Bug wiggles its legs, the Heisenbug's copy drifts out and back, the Fork Bomb's spark flickers (and it bobs faster), the Expired Cert's ribbons flutter (and it drifts slowly), DNS spins.
+- **Moods:** a Combatant whose HP bar is red (20% or less) looks worried: frown, raised brows and a sweat drop (Tux stops flapping). While Tux's bar is red, the Opponent gloats with a wide-open grin.
+- **Low-HP alarm:** while Tux's bar is red, the Arena pulses red twice a second, the way Gen 3 beeps at low HP; in the Server room every rack LED flashes red with it. It stops when the Outcome banner goes up.
+- **Status marks** last as long as the status does:
+  - Confused: two `?` circle the top of the head, the far one dimmer and behind it.
+  - Attack raised: two stacked orange chevrons rise beside its back every 2.5 s, half a period after the glint.
+  - Attack lowered: its colours fade towards grey, further down to -3.
+  - Defense raised: a blue-white glint twinkles on the shoulder every 2.5 s.
+  - Defense lowered: the lower half's edges sag below the sprite in grey-purple, deeper down to -3.
+  - Evasion raised: every 1.6 s it shimmers for 0.3 s, drawn as a checkerboard with the Arena showing through.
+
+### Animation and effects
+
+- **Event animations:** every Event has one: lunge, hit flash and shake, dodge, coloured pulses, drift, wobble, throw and catch, faint (sinking), flee. Stages: Attack up pulses orange with rising sparks, Attack down greys and sags, Defense up pulses blue with a shield ring, Defense down drifts, Evasion up blinks in and out beside itself.
+- **Hit-stop:** every hit lands with the target flashing white and the whole scene freezing for 100 ms (150 ms on big hits, 200 ms on critical hits, which also flash the screen white first) before the sparks fly.
+- **Effects:** HP changes float beside the target ("-27", "+42", critical hits "-41!" in yellow); misses float "MISS". Hits throw sparks; big hits (critical, or power ≥ 80) shake the screen. Healing, hardening and reconverging sparkle, and raising Defense adds a shield ring. A catch bursts into stars; fainting or fleeing raises dust. 0-day exploit glitches the Bug's sprite before it lunges.
+- **Move animations**, landing on the hit-stop:
+  - git bisect: a `git log` row of eight commits appears on a dark strip between Tux and the Opponent. Three yellow probes halve it (good commits turn green, bad ones dark red) until the first bad commit glows red, in time with the sound's chime. It waits for the hit, then flies into the Opponent trailing two ghosts as the hit-stop starts.
+  - Friday hotfix: a tear-off desk calendar page drops in beside Tux: a red FRI header over 16:55, its colon ticking. On the hit (or miss) the page drops away and `git push --force` goes off: a ring and sparks at Tux, the explosion sound, and a flaming arrow that flies into the Opponent, or over its head on a miss.
+- **Finales** (after the Outcome banner):
+  - Won: confetti drifts down over the field.
+  - Caught: a red FILED rubber stamp slams onto a cream ticket over the Bug Tracker, in three shrinking frames with a small shake.
+  - Lost: the field fades to black and a Linux text console prints a kernel panic: Tux runs as PID 1 and dies of a segfault (`Attempted to kill init! exitcode=0x0000000b`). Lines wrap hard at about 40 columns and scroll like a real console. A keyboard LED strip blinks Caps Lock and Scroll Lock together, as Linux does on panic. The prompt reads "Press R to reboot".
+  - Fled: the Arena is tinted dark red, and in the Server room every rack LED flashes red in unison.
+
+### Menus
+
+- The opening menu follows Gen 3's "What will TUX do?": a white prompt box and four pill buttons. The Move, Bag and Party lists use the Gen 3 style (teal dialog box with a gold frame, lavender list box with a ▶ cursor).
+- The ▶ cursor rests for 0.55 s, then nudges one pixel column towards its entry and back.
+- A chosen Action button shows pushed in (flipped bevel, darker face) for 0.12 s before the game acts on it.
+- Text types at about 90 characters a second; ▼ blinks 0.5 s on, 0.3 s off.
+- **START menu** (`Tab`, or the START icon): Arena, Weather, Music, Sound, New Battle, Help. Help lists the keys.
+- **Icons**, top right: ♪ (music level, with a level bar), speaker (effects on or off), START.
+
+### Sound
+
+Synthesised in the browser at start-up and played through Web Audio; no audio files ([ADR 0003](adr/0003-sound-synthesised-in-the-browser.md)).
+
+- **Music:** one Track, Battle in Production (A minor, 152 BPM): a 6.3 s intro played once as the Battle opens, then a 1:54 loop of sections (A, the original 16-bar theme; B; A with an echoing second voice; an 8-bar breakdown; B again), each backed differently, with crashes and drum fills between sections. Off by default. The ♪ icon or `m` cycles off → quiet (25%) → medium (50%) → loud (100%) → off; changing level keeps the music's place.
+- **Effects:** one per Move and Item (named in the content; some Opponents' Moves share one), plus hit, critical and miss sounds, a fanfare on a catch, "doom, dooom, doooooom" when somebody faints or LOPS runs, and thunder with lightning. On by default; toggled with the speaker icon or `s`.
+- Most sounds start with their Event. A few are cued at the exact frame: hit and critical sounds on impact (the hit-stop), Friday hotfix's explosion when the push goes off, and thunder when a bolt strikes.
+- Nothing plays before the Title screen is dismissed.
+
+## Controls
+
+| Key | Touch / mouse | Action |
+|---|---|---|
+| `↑↓←→` / `hjkl` | hover (mouse) | Move the selection |
+| `Enter` / `Space` / `z` | tap or click an entry; tap or click the dialog box | Choose; continue past battle text |
+| `Esc` / `Backspace` / `x` | right-click; tap outside the open list | Back to the Actions |
+| `1`–`4` | | Choose an entry directly |
+| `Tab` | START icon | START menu |
+| `m` / `s` | ♪ / speaker icon | Music level / sound effects on and off |
+| `b` / `w` | START menu | Next Arena / Weather on and off |
+| `r` | START menu | New Battle |
+| `?` | START menu → Help | List the keys |
+
+The browser's context menu is suppressed on the game. URL parameter: `?opponent=ID`.
+
+## Settings
+
+Sound effects, music level, Arena and Weather are saved in the browser (`localStorage`) and restored on the next visit.
+
+## Architecture (planned; the slice settles it)
+
+```
+content.ts ─▶ battle.ts ──Events──▶ scenes (title, battle) ─┬─▶ field      Arena, platforms, sprites, boxes, compositing
+ (data)        (rules)                  ▲                   │     ├─ animation   what each Event and Finale looks like
+model.ts: domain types · rng.ts         │                   │     ├─ effects     particles, floating text, shake
+                                     input.ts               │     ├─ marks       Status marks
+                                  (keys, pointer)           │     ├─ props       Move animations (git log, calendar, arrow)
+                                                            │     └─ arenas      backdrops, Weather
+                                                            ├─▶ menu       dialog box, Action buttons, lists, START menu
+                                                            └─▶ audio      synth ─▶ sfx, music ─▶ Web Audio output
+framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ main.ts (game loop, canvas, scaling)
+```
+
+- `battle.ts`: the rules. Synchronous and free of UI. Resolves a whole Turn and returns Events with snapshots ([ADR 0001](adr/0001-battle-emits-event-snapshots.md)). Events name the side (`TUX` or `OPPONENT`), never the Opponent's name.
+- The game loop runs on `requestAnimationFrame` and passes elapsed seconds to the current scene. Scenes can also be stepped by a test or tool with a fake clock, without a browser.
+- Audio sits behind a small output interface; tests and tools use a silent one.
+- Input maps keys, mouse and touch to game actions in 240×160 coordinates.
+
+## Quality
+
+- `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build. A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, standing in for CI because there's no remote.
+- `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves a screenshot. Run `bun run build` first.
+- Planned in the slice: `bun tools/preview.ts OUT.png [--keys …] [--opponent ID]`, which renders the framebuffer to a PNG headless, without a browser; and `bun tools/balance.ts`.
+- Tests to carry over as behaviour: the reference's `test_battle.py` (rules), `test_content.py`, the pure parts of `test_sound.py` and `test_graphics.py`, and the flows in `test_app.py`.
+
+## Status
+
+Updated with every change. Last updated 2026-11-26, at the end of session 1.
+
+| Area | Status |
+|---|---|
+| Decisions for the rebuild (Next up), glossary, ADRs 0001–0004, spec | Done |
+| Toolchain: Bun, `tsc`, Biome, `bun test`, build, pre-commit hook, browser smoke test; a 240×160 framebuffer on a scaled canvas | Done |
+| **Slice:** rules and content for all Combatants, seeded random numbers, balance tool | Planned |
+| **Slice:** drawing primitives, monogram and the 3×5 font, headless preview tool | Planned |
+| **Slice:** game loop, Title screen, intro, menus, typed text with ▼, Turn replay, Outcome banner, `r` | Planned |
+| **Slice:** keyboard, mouse and touch input; ♪ and speaker icons | Planned |
+| **Slice:** placeholder sprite sheets for Tux and the Bug; the Server room | Planned |
+| **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | Planned |
+| **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Planned |
+| Art direction: try the three approaches on Tux, then redo all sheets | Planned, after the slice |
+| Parity: the other four Opponents (looks, idle animations, sounds) | Planned |
+| Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Planned |
+| Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | Planned |
+| Parity: git bisect and Friday hotfix animations | Planned |
+| Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Planned |
+| Parity: START menu, Help, saved Settings, `?opponent=` | Planned |
+| Parity: all 30 sound effects | Planned |
+| Hosting | Deferred |
+
+### Next up
+
+Nothing is half-done: everything above is committed and the check is green. **Next: build the slice**, in the order of the Status table. Start a fresh session, read this spec, and work from it.
+
+Settled with the user in session 1, so don't ask again:
+
+- **Why:** share the game with friends as a link (later on the user's homepage) and get better graphics. Leaving the terminal fixes both; leaving Python was the user's choice.
+- **Medium:** a browser game in TypeScript drawing into a 240×160 software framebuffer, no engine ([ADR 0002](adr/0002-browser-game-with-software-framebuffer.md)). Real pixels with any colour, a real pixel font, integer scaling. Fewer pixels than the zoomed-out terminal, on purpose.
+- **Port the idea, not the code:** rebuild from this spec, not by translating the reference.
+- **Sprites** are image files; everything else is drawn by code ([ADR 0004](adr/0004-combatant-sprites-are-image-files.md)). Slice sprites are placeholders; the art direction comes after the slice.
+- **Sound:** our synthesiser, in the browser ([ADR 0003](adr/0003-sound-synthesised-in-the-browser.md)). Only Battle in Production as it is now; the user found the other two Tracks bad.
+- **Font:** monogram (CC0, confirmed on its itch.io page) with a Gen 3 drop shadow, plus our own 3×5 font.
+- **Timing:** 60 fps, animations in seconds, an instant mode for tests.
+- **Content:** a typed `content.ts`, carried over unchanged, including the session 4–5 calls the user never explicitly signed off (Move names, Levels, per-Opponent targets, short status tags).
+- **Title screen** (it also unlocks audio). Effects on and music off by default.
+- **Phones:** playable by touch, landscape, with a rotate hint in portrait. No other phone-specific layout.
+- **Branding:** the game is Tuxbattle; the menu label is PARTY, never POKéMON; "Pokémon-style" only as a description.
+- **Terminal features:** `--low-res` dropped; `?opponent=ID` replaces `--opponent`; the footer becomes Help; `q` dropped; right-click goes back; toasts and the kernel panic stay; Settings are saved.
+- **START menu** for Arena, Weather, Music, Sound, New Battle and Help; the ♪ and speaker icons stay; the keys stay as shortcuts.
+- **Balance:** seeded random numbers, the target ranges as the acceptance test, tuning if needed, `tools/balance.ts`.
+- **Hosting:** none yet. The build is static and works from any sub-path and in an iframe.
+- **Toolchain:** Bun (installed in `~/.bun`), `tsc`, Biome, Playwright with the system Chromium.
+- **Vertical slice first** (the Status table's slice rows), then the user plays it and picks the art direction, then parity.
+
+Calls made without the user's sign-off; confirm when the user plays the slice:
+
+- On touch, tapping outside an open list goes back to the Actions (there is no right-click).
+- `Tab` opens the START menu.
+- The Title screen shows only once per visit, not after each Battle.
+
+Getting monogram: the files are on <https://datagoblin.itch.io/monogram> (free download behind a "name your own price" dialog, which may need the user's browser). `monogram-bitmap.png` with `monogram-bitmap.json` fits a framebuffer best. Keep the CC0 note beside the font in the repo.
+
+### Backlog
+
+- More Combatants for LOPS: Ferris (Rust), Go Gopher, Puffy (OpenBSD), Beastie (BSD), Moby Dock (Docker), Phippy (Kubernetes).
+- A Tux back sprite (Gen 3 convention; the user's call, since Tux's face is his charm); Move animations for the remaining six Moves.
+- More Opponents: Race Condition, Zombie Process, Technical Debt. Move animations for the Opponents' signature Moves.
+- A smarter Opponent AI; types and effectiveness; a meaningful Speed stat.
+- An "on-call shift" campaign of several Battles.
+- Desktop builds (Tauri), if a link isn't enough.
+
+Known gaps: the reference's Tux, Bug and Arena looks were designed for octant cells; at 240×160 they'll need adjusting.
+
+## History
+
+- **Session 1 (2026-11-26):** grilled the rebuild (the decisions under Next up), finished and committed the reference's press-to-continue change and froze it at `95582d5`, scaffolded the toolchain and a scaled 240×160 canvas, and wrote this spec, the glossary, ADRs 0001–0004, `AGENTS.md` and `README.md`.

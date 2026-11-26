@@ -1,0 +1,69 @@
+# Glossary
+
+Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in production.
+
+**LOPS**: The human player. Commands Tux during a Battle.
+
+**Tux**: LOPS's Combatant, the Linux penguin.
+
+**Opponent**: The Combatant Tux faces in a Battle, picked at random for each Battle. Always computer-controlled. Every Combatant but Tux is an Opponent.
+
+**Bug**: One of the Opponents, a living green software bug. The others: **Heisenbug** (evasive), **Fork Bomb** (fast, grows stronger), **Expired Cert** (a wall that weakens Tux) and **DNS** (the boss, drawn bigger).
+
+**Combatant**: Either side in a Battle (Tux or the Opponent). Has HP, Attack, Defense and Speed.
+
+**Party**: The Combatants LOPS can send out. For now it holds only Tux, so there is no switching.
+
+**Battle**: A one-on-one, turn-based fight between Tux and an Opponent. It ends with an Outcome.
+
+**Title screen**: The PRESS START screen shown once per visit, before the first Battle.
+
+**Action**: What LOPS chooses each Turn: Fight (use a Move), Bag (use an Item), Party (look at the Party) or Run. Only Fight and Bag take a Turn; Run ends the Battle.
+
+**Turn**: LOPS picks an Action and the Opponent picks a Move. Items are used before Moves. Otherwise the faster Combatant acts first.
+
+**Move**: An action a Combatant chooses on its Turn. Moves can deal damage, heal, change a stage, or confuse.
+
+**PP**: The number of uses left for a limited Move. Only Patch and CIS Hardening have PP.
+
+**Item**: A consumable in LOPS's Bag: VM Snapshot (restores HP), Playbook (reconverges Tux: cures Confused and undoes any lowered stage) and Bug Tracker (tries to Catch the Opponent). An Item that would have no effect is refused, and no Turn passes.
+
+**Bag**: LOPS's Items and how many of each are left.
+
+**Catch**: Filing the Opponent as a ticket with a Bug Tracker. The weaker the Opponent, the likelier it sticks. A caught Opponent is out of the Battle.
+
+**Run**: LOPS abandons the Battle. The Opponent keeps the infrastructure.
+
+**Outcome**: How a Battle ended: Won (the Opponent fainted), Caught, Lost (Tux fainted) or Fled (LOPS ran).
+
+**Finale**: What plays after the Outcome banner: confetti (Won), the FILED stamp on the ticket (Caught), the kernel-panic console (Lost), the red alarm (Fled).
+
+**Mood**: A Combatant's face, set by the HP bars. A Combatant whose bar is red is worried; the Opponent gloats while Tux's bar is red. Purely cosmetic.
+
+**Alarm**: The Arena turning red (tint plus red rack LEDs in the Server room). It pulses while Tux's bar is red (the low-HP alarm) and holds once LOPS has run. Purely cosmetic.
+
+**Status mark**: A lasting sign of a Combatant's status on the field: circling `?` while Confused, rising chevrons or greyed colours for a raised or lowered Attack, a glint or a sag for Defense, a shimmer for a raised Evasion. Drawn from the latest snapshot, like the Mood.
+
+**Arena**: The backdrop a Battle takes place in (Server room, NOC, 3 AM, Route 404, The Cloud). A Setting. Purely cosmetic: it never affects the rules.
+
+**Track**: The battle music, Battle in Production: an intro, then a loop of sections. There is only one, and every Battle plays it.
+
+**Weather**: Conditions LOPS switches on and off, shown in the Arenas that have any: packet-loss rain on Route 404, outage storms in The Cloud. A Setting. Purely cosmetic.
+
+**Settings**: Sound effects on or off, music level, Arena and Weather. LOPS changes them at any time; they outlast the Battle and are remembered on the next visit.
+
+**START menu**: The menu LOPS can open at any time, as on a handheld's START button: Arena, Weather, music, sound effects, a new Battle and the list of keys.
+
+**Stage**: A modifier from -6 to +6 on Attack, Defense or Evasion, at 25% a step (an Attack stage, a Defense stage, an Evasion stage). CIS Hardening raises Tux's Defense stage; Configuration drift lowers it.
+
+**Evasion**: How hard a Combatant is to hit. Only its stage exists: each stage up shrinks the accuracy of Moves aimed at it.
+
+**Confused**: A status effect from Prompt injection. A confused Combatant may hit itself instead of using its Move.
+
+**Critical hit**: A hit that deals 1.5× damage. 0-day exploit is much more likely to land one.
+
+**Level**: The tag in a status box where Gen 3 shows the level: Tux's kernel version (`v6.12`) and an Opponent's severity (such as `SEV1`). Purely cosmetic; the rules have no levels.
+
+**UPTIME bar**: The thin bar in Tux's status box where Gen 3 shows EXP. Purely decorative: it never moves.
+
+_Avoid_: "stage" for backdrops (use Arena; a stage modifies a stat), "Pokémon" (use Combatant; the menu label is PARTY), "attack" for non-damaging actions (use Move), "Ability" (no passive traits exist), "Potion" and other game item names (use the Item's own name), "Expired Certificate" (the Opponent is the Expired Cert; the full name doesn't fit a status box), "tuxbattle" in lower case (the game is Tuxbattle).

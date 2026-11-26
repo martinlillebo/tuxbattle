@@ -1,0 +1,4 @@
+#!/bin/sh
+# The single check, on every commit. Bun lives in ~/.bun/bin, which non-interactive shells may not have on PATH.
+PATH="$HOME/.bun/bin:$PATH"
+exec bun run check

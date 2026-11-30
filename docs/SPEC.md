@@ -242,7 +242,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-11-30, during session 3.
+Updated with every change. Last updated 2026-11-30, at the end of session 3.
 
 | Area | Status |
 |---|---|
@@ -278,11 +278,11 @@ The art trial (each candidate is a full Tux sheet with the current frames: `rest
 - B, AI-generated: dropped by the user in session 3 (the only image model failed with "Invalid credential").
 - C, a better drawing script: `art/tux-script.ts` writes `art/tux-script.{png,json}`.
 - Compare with `bun tools/preview.ts OUT.png --sheet tux=art/tux-hand` (and `wait 1` for the list over Tux, `--opponent dns` for size). All three use `writeSheet()` from `tools/sheet.ts`.
-- State: the user picked A, hand-pixelled (ADR 0005). C stays in `art/tux-script.ts` until the trial is wrapped up, then goes.
+- State: the user picked A, hand-pixelled (ADR 0005). Candidate C (script) is deleted; it is in git at `93c8c07` if ever needed.
 
 Art: what's next, in order:
 
-1. Make `art/tux-hand.ts` the real Tux: rename it `art/tux.ts`, have it export its frames and anchor instead of writing files, and have `tools/sprites.ts` write it to `src/sprites/tux.png` and `sheets.json` (the Bug and Bug Tracker stay placeholders there). Delete `art/tux-script.*` and the `art/*.png/json` candidates.
+1. Make the hand-pixelled Tux the real one. **Half done (session 3):** `art/tux.ts` exports `tux: Art` (frames and anchor) using the grid helper in `art/grid.ts` (`frame(base, palette, ...patches)`), and the trial candidates are deleted. **Remaining:** in `tools/sprites.ts`, import `tux` from `../art/tux` and use its frames and anchor for the `tux` sheet instead of the placeholder `tux()` function (delete that function and its colours); run `bun tools/sprites.ts`; render `bun tools/preview.ts OUT.png` and look; update the Quality line for `tools/sprites.ts` (it no longer only draws placeholders); commit.
 2. Fix A's weak spots: the beak is wide and flat like a duck bill; his unlit right side disappears against the dark Server room (needs a rim light); the worried frown is too faint at 1×; the raised flipper is thin.
 3. Redraw the Bug and the Bug Tracker the same way, then the other four Opponents with the parity work.
 
@@ -333,3 +333,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 
 - **Session 1 (2026-11-26):** grilled the rebuild (the decisions under Next up), finished and committed the reference's press-to-continue change and froze it at `95582d5`, scaffolded the toolchain and a scaled 240×160 canvas, and wrote this spec, the glossary, ADRs 0001–0004, `AGENTS.md` and `README.md`.
 - **Session 2 (2026-11-26):** built the vertical slice: rules, content and the balance tool; drawing, fonts and PNG handling; placeholder sprite sheets; the Title screen, intro, menus, typed text, Turn replay with hit-stop, faint and Outcome banner; keyboard, mouse and touch; the headless preview tool and flow tests; the synthesiser with all 30 effects and Battle in Production.
+- **Session 3 (2026-11-30):** the user settled the slice's open calls (`Esc` at the Actions replaces `Tab`); `--sheet` for the preview tool and `tools/sheet.ts`; the art trial (hand-pixelled vs. script; AI dropped) chose hand-pixelling (ADR 0005); started moving the hand-pixelled Tux into the game.

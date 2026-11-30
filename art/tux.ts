@@ -1,6 +1,5 @@
-/** Tux, pixelled by hand: palette-indexed grids → art/tux-hand.png + .json. Run: bun art/tux-hand.ts */
-import { rgb } from "../src/framebuffer";
-import { type Grid, writeSheet } from "../tools/sheet";
+/** Tux, pixelled by hand (ADR 0005). */
+import { type Art, frame, type Patch } from "./grid";
 
 const PALETTE: Record<string, string> = {
   O: "#0c0c14",
@@ -86,8 +85,6 @@ const BASE = [
   "................................................................",
 ];
 
-type Patch = [x: number, y: number, rows: string[]];
-
 const BLINK: Patch = [
   29,
   7,
@@ -134,36 +131,16 @@ const WORRIED: Patch[] = [
   [11, 4, ["  B  ", " BbB ", " BbB ", "BWbbB", "BWbbB", "BbbbB", " BBB "]],
 ];
 
-function frame(...patches: Patch[]): Grid {
-  const rows = BASE.map((row) => [...row]);
-  for (const [x, y, lines] of patches) {
-    lines.forEach((line, dy) => {
-      [...line].forEach((ch, dx) => {
-        if (ch !== " ") (rows[y + dy] as string[])[x + dx] = ch;
-      });
-    });
-  }
-  return rows.map((row) =>
-    row.map((ch) => {
-      if (ch === ".") return null;
-      const hex = PALETTE[ch];
-      if (!hex) throw new Error(`no colour for ${ch}`);
-      return rgb(
-        Number.parseInt(hex.slice(1, 3), 16),
-        Number.parseInt(hex.slice(3, 5), 16),
-        Number.parseInt(hex.slice(5, 7), 16),
-      );
-    }),
-  );
-}
+const tuxFrame = (...patches: Patch[]) => frame(BASE, PALETTE, ...patches);
 
-const frames = {
-  rest: frame(),
-  blink: frame(BLINK),
-  flap: frame(FLAP),
-  "blink-flap": frame(BLINK, FLAP),
-  "worried-rest": frame(...WORRIED),
-  "worried-blink": frame(...WORRIED, BLINK),
+export const tux: Art = {
+  frames: {
+    rest: tuxFrame(),
+    blink: tuxFrame(BLINK),
+    flap: tuxFrame(FLAP),
+    "blink-flap": tuxFrame(BLINK, FLAP),
+    "worried-rest": tuxFrame(...WORRIED),
+    "worried-blink": tuxFrame(...WORRIED, BLINK),
+  },
+  anchor: [33, 61],
 };
-
-await writeSheet(import.meta.dir, "tux-hand", frames, [33, 61], true);

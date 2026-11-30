@@ -1,0 +1,16 @@
+{
+  "frames": [
+    "rest",
+    "blink",
+    "flap",
+    "blink-flap",
+    "worried-rest",
+    "worried-blink"
+  ],
+  "width": 60,
+  "height": 61,
+  "anchor": [
+    29,
+    60
+  ]
+}

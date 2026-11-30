@@ -275,7 +275,7 @@ Updated with every change. Last updated 2026-11-30, during session 3.
 The art trial (each candidate is a full Tux sheet with the current frames: `rest`, `blink`, `flap`, `blink-flap`, `worried-rest`, `worried-blink`; about 64×64, facing right, anchored at the middle of the feet):
 
 - A, pixelled by hand: `art/tux-hand.ts` (frames as character grids with a palette legend) writes `art/tux-hand.{png,json}`.
-- B, AI-generated, reduced to the palette and cleaned up: the generated source in `art/tux-ai-source.png`; `art/tux-ai.ts` reduces it and writes `art/tux-ai.{png,json}`. Blocked in session 3: the only image model (`opencode/grok-imagine-image-2.0`) failed with "Invalid credential".
+- B, AI-generated: dropped by the user in session 3 (the only image model failed with "Invalid credential").
 - C, a better drawing script: `art/tux-script.ts` writes `art/tux-script.{png,json}`.
 - Compare with `bun tools/preview.ts OUT.png --sheet tux=art/tux-hand` (and `wait 1` for the list over Tux, `--opponent dns` for size). All three use `writeSheet()` from `tools/sheet.ts`.
 

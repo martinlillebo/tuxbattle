@@ -237,7 +237,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 - `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves screenshots of the Title screen and (as `OUT-battle.png`) of the Battle after Enter. Run `bun run build` first.
 - `bun tools/balance.ts [battles] [opponent-id …]`: win rates per Opponent and strategy, for the balance targets.
 - `bun tools/sprites.ts`: regenerates the placeholder sprite sheets and `src/sprites/sheets.json`.
-- `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title]`: renders the framebuffer to a PNG headless, without a browser. The intro plays first; `wait` plays on until LOPS has to choose, `@0.5` plays on for half a second.
+- `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title] [--sheet NAME=PATH]`: renders the framebuffer to a PNG headless, without a browser. The intro plays first; `wait` plays on until LOPS has to choose, `@0.5` plays on for half a second. `--sheet tux=art/tux-hand` swaps in a candidate sheet (`PATH.png` plus its layout in `PATH.json`), for comparing art.
 - Tests to carry over as behaviour: the reference's `test_battle.py` (rules), `test_content.py`, the pure parts of `test_sound.py` and `test_graphics.py`, and the flows in `test_app.py`.
 
 ## Status

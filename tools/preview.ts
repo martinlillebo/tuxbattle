@@ -2,8 +2,10 @@
  * Render the game to a PNG without a browser.
  *
  * Usage: bun tools/preview.ts OUT.png [--keys "1 4 wait"] [--opponent ID] [--seed N] [--zoom N] [--title]
+ *        [--sheet NAME=PATH …]
  *
- * The Battle's intro plays first (unless --title). `--keys` is a space-separated list of keys to press: key names
+ * `--sheet tux=art/tux-hand` swaps in a candidate sheet: PATH.png laid out as described by PATH.json (the
+ * `sheets.json` format). The Battle's intro plays first (unless --title). `--keys` is a space-separated list of keys to press: key names
  * as the browser reports them or short ones (enter, esc, up, down, left, right, space); "wait" plays on until
  * LOPS has to choose, letting each message go once typed; "@0.5" plays on for 0.5 s.
  */
@@ -12,7 +14,8 @@ import { isOpponentId } from "../src/content";
 import { commandForKey } from "../src/input";
 import { SeededRandom } from "../src/rng";
 import { BattleScene } from "../src/scenes/battle";
-import { advance, headlessGame, render, settle } from "./headless";
+import { loadSheet, loadSheets, type SheetInfo, type SheetName } from "../src/sprites";
+import { advance, headlessGame, readFile, render, settle } from "./headless";
 import { encodePng } from "./png";
 
 const ALIASES: Record<string, string> = {
@@ -34,15 +37,28 @@ const { values, positionals } = parseArgs({
     seed: { type: "string", default: "1" },
     zoom: { type: "string", default: "3" },
     title: { type: "boolean", default: false },
+    sheet: { type: "string", multiple: true, default: [] },
   },
 });
 const out = positionals[0];
 if (!out || !values.opponent || !isOpponentId(values.opponent)) {
-  console.error("usage: bun tools/preview.ts OUT.png [--keys …] [--opponent ID] [--seed N] [--zoom N] [--title]");
+  console.error(
+    "usage: bun tools/preview.ts OUT.png [--keys …] [--opponent ID] [--seed N] [--zoom N] [--title] [--sheet NAME=PATH]",
+  );
   process.exit(2);
 }
 
+const sheets = await loadSheets(readFile);
+for (const option of values.sheet) {
+  const [name, path] = option.split("=");
+  if (!name || !path || !(name in sheets))
+    throw new Error(`--sheet wants NAME=PATH (NAME one of the sheets): ${option}`);
+  const info = (await Bun.file(`${path}.json`).json()) as SheetInfo;
+  sheets[name as SheetName] = await loadSheet(readFile, `${path}.png`, info);
+}
+
 const game = await headlessGame({
+  sheets,
   opponent: values.opponent,
   rng: new SeededRandom(Number(values.seed)),
   title: values.title,

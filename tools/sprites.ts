@@ -6,9 +6,9 @@
  * Usage: bun tools/sprites.ts
  */
 import { join } from "node:path";
-import type { Picture } from "../src/draw";
 import { rgb } from "../src/framebuffer";
-import { encodeIndexedPng } from "./png";
+import type { SheetInfo } from "../src/sprites";
+import { writeSheet } from "./sheet";
 
 type RGB = number;
 type Grid = (RGB | null)[][];
@@ -357,50 +357,13 @@ function tracker(size: number): Canvas {
 
 // ---- sheets ----
 
-interface Sheet {
-  frames: string[];
-  width: number;
-  height: number;
-  /** The point that stands on the platform: the middle of the feet. */
-  anchor: [number, number];
-}
-
-/** All frames cropped to their common bounding box, so the body never jumps between frames. */
-function sheet(frames: Record<string, Canvas>, anchor: [number, number]): { picture: Picture; meta: Sheet } {
-  const canvases = Object.values(frames);
-  let [x0, y0, x1, y1] = [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, -1, -1];
-  for (const c of canvases) {
-    for (let y = 0; y < c.height; y++) {
-      for (let x = 0; x < c.width; x++) {
-        if (c.get(x, y) === null) continue;
-        [x0, y0, x1, y1] = [Math.min(x0, x), Math.min(y0, y), Math.max(x1, x), Math.max(y1, y)];
-      }
-    }
-  }
-  const width = x1 - x0 + 1;
-  const height = y1 - y0 + 1;
-  const picture = { width: width * canvases.length, height, pixels: new Uint32Array(width * canvases.length * height) };
-  canvases.forEach((c, i) => {
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) picture.pixels[y * picture.width + i * width + x] = c.get(x0 + x, y0 + y) ?? 0;
-    }
-  });
-  const meta = {
-    frames: Object.keys(frames),
-    width,
-    height,
-    anchor: [anchor[0] - x0, anchor[1] - y0] as [number, number],
-  };
-  return { picture, meta };
-}
-
 const TUX_SIZE = 60;
 const BUG_SIZE = 50;
 const TRACKER_SIZE = 12;
 
 const tuxW = Math.round(TUX_SIZE * 0.95);
-const sheets = {
-  tux: sheet(
+const sheets: Record<string, [Record<string, Canvas>, [number, number]]> = {
+  tux: [
     {
       rest: tux(TUX_SIZE, false, false, false),
       blink: tux(TUX_SIZE, true, false, false),
@@ -410,8 +373,8 @@ const sheets = {
       "worried-blink": tux(TUX_SIZE, true, false, true),
     },
     [Math.round(2 + 0.5 * tuxW), TUX_SIZE + 2],
-  ),
-  bug: sheet(
+  ],
+  bug: [
     Object.fromEntries(
       ["", "worried", "gloat"].flatMap((mood) =>
         [
@@ -425,15 +388,14 @@ const sheets = {
       ),
     ),
     [Math.round((Math.round(BUG_SIZE * 1.25) + 4) / 2), Math.round(BUG_SIZE * 0.95)],
-  ),
-  tracker: sheet({ rest: tracker(TRACKER_SIZE) }, [TRACKER_SIZE / 2 + 1, TRACKER_SIZE + 2]),
+  ],
+  tracker: [{ rest: tracker(TRACKER_SIZE) }, [TRACKER_SIZE / 2 + 1, TRACKER_SIZE + 2]],
 };
 
 const out = join(import.meta.dir, "..", "src", "sprites");
-const meta: Record<string, Sheet> = {};
-for (const [name, { picture, meta: m }] of Object.entries(sheets)) {
-  await Bun.write(join(out, `${name}.png`), encodeIndexedPng(picture));
-  meta[name] = m;
-  console.log(`${name}.png: ${m.frames.length} frames of ${m.width}×${m.height}, anchor ${m.anchor.join(",")}`);
+const meta: Record<string, SheetInfo> = {};
+for (const [name, [frames, anchor]] of Object.entries(sheets)) {
+  const grids = Object.fromEntries(Object.entries(frames).map(([frame, c]) => [frame, c.px]));
+  meta[name] = await writeSheet(out, name, grids, anchor);
 }
 await Bun.write(join(out, "sheets.json"), `${JSON.stringify(meta, null, 2)}\n`);

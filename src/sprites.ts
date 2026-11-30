@@ -23,23 +23,31 @@ const URLS: Record<SheetName, string> = { tux: tuxUrl, bug: bugUrl, tracker: tra
 /** Reads a file's bytes: fetch() in the browser, the file system in tools and tests. */
 export type ReadBytes = (url: string) => Promise<Uint8Array>;
 
+/** A sheet's layout, as in `sheets.json`: frame names left to right, frame size, and anchor. */
+export interface SheetInfo {
+  frames: readonly string[];
+  width: number;
+  height: number;
+  anchor: readonly number[];
+}
+
+export async function loadSheet(read: ReadBytes, url: string, info: SheetInfo): Promise<Sheet> {
+  const picture = await decodePng(await read(url));
+  const frames = new Map<string, Picture>();
+  info.frames.forEach((frame, i) => {
+    const pixels = new Uint32Array(info.width * info.height);
+    for (let y = 0; y < info.height; y++) {
+      const from = y * picture.width + i * info.width;
+      pixels.set(picture.pixels.subarray(from, from + info.width), y * info.width);
+    }
+    frames.set(frame, { width: info.width, height: info.height, pixels });
+  });
+  return { frames, width: info.width, height: info.height, anchor: info.anchor as [number, number] };
+}
+
 export async function loadSheets(read: ReadBytes): Promise<Sheets> {
   const entries = await Promise.all(
-    (Object.keys(URLS) as SheetName[]).map(async (name) => {
-      const info = SHEET_INFO[name];
-      const picture = await decodePng(await read(URLS[name]));
-      const frames = new Map<string, Picture>();
-      info.frames.forEach((frame, i) => {
-        const pixels = new Uint32Array(info.width * info.height);
-        for (let y = 0; y < info.height; y++) {
-          const from = y * picture.width + i * info.width;
-          pixels.set(picture.pixels.subarray(from, from + info.width), y * info.width);
-        }
-        frames.set(frame, { width: info.width, height: info.height, pixels });
-      });
-      const sheet: Sheet = { frames, width: info.width, height: info.height, anchor: info.anchor as [number, number] };
-      return [name, sheet] as const;
-    }),
+    (Object.keys(URLS) as SheetName[]).map(async (name) => [name, await loadSheet(read, URLS[name], SHEET_INFO[name])]),
   );
   return Object.fromEntries(entries) as Sheets;
 }

@@ -45,7 +45,7 @@ To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it
    - **PARTY**: shows the Party (Tux). Choosing Tux says "TUX is already in battle!"
    - **RUN**: ends the Battle as Fled, with a random joke about losing the infrastructure.
 4. The Opponent answers with a Move. The Turn plays out as a series of messages and animations.
-5. The Battle ends with an Outcome: Won, Caught, Lost or Fled. A banner shows it, its Finale plays, and `r` (or the START menu) starts a new Battle against a new random Opponent.
+5. The Battle ends with an Outcome: Won, Caught, Lost or Fled. A banner shows it, its Finale plays, and Enter, a tap, `r` or the START menu starts a new Battle against a new random Opponent.
 
 Battle text types out letter by letter. Once a message has finished typing, a red ▼ blinks after it and the Battle waits until LOPS presses Enter (or Space, `z`), clicks or taps. Pressing during typing shows the rest of the line at once.
 
@@ -114,7 +114,7 @@ Measured in the rebuild (seeds 0–2999, sfc32): Bug 39.1 / 46.5 / 82.6 / 91.9, 
 
 Gen 3's battle layout: the battlefield on top (240×112) and a 48-pixel panel at the bottom. The Opponent's status box top left and the Opponent on its platform top right; Tux on his platform bottom left, facing the Opponent; Tux's status box bottom right, above the panel. The ♪, speaker and START icons sit in the top right; the Opponent must never cover them.
 
-The bottom panel (built in the slice; for the user to confirm):
+The bottom panel (confirmed by the user in session 3):
 
 - **Battle text:** one full-width teal box, three lines of 36 characters. A Move's or Item's headline and flavour line type out together; longer text goes in pages of three lines, each waiting for LOPS.
 - **Actions:** "What will / TUX do?" in a white box on the left, the four pill buttons in a 2×2 grid on the right.
@@ -180,7 +180,7 @@ In the slice the sheets are placeholders, drawn by a script from the reference's
 - The ▶ cursor rests for 0.55 s, then nudges one pixel column towards its entry and back.
 - A chosen Action button shows pushed in (flipped bevel, darker face) for 0.12 s before the game acts on it.
 - Text types at about 90 characters a second; ▼ blinks 0.5 s on, 0.3 s off.
-- **START menu** (`Tab`, or the START icon): Arena, Weather, Music, Sound, New Battle, Help. Help lists the keys.
+- **START menu** (`Esc` at the Actions, where there is nothing to go back to, or the START icon): Arena, Weather, Music, Sound, New Battle, Help. Help lists the keys.
 - **Icons**, top right: ♪ (music level, with a level bar), speaker (effects on or off), START.
 
 ### Sound
@@ -198,9 +198,9 @@ Synthesised in the browser and played through Web Audio; no audio files ([ADR 00
 |---|---|---|
 | `↑↓←→` / `hjkl` | hover (mouse) | Move the selection |
 | `Enter` / `Space` / `z` | tap or click an entry; tap or click the dialog box | Choose; continue past battle text |
-| `Esc` / `Backspace` / `x` | right-click; tap outside the open list | Back to the Actions |
+| `Esc` / `Backspace` / `x` | right-click; tap outside the open list | Back to the Actions; at the Actions, `Esc` opens the START menu |
 | `1`–`4` | | Choose an entry directly |
-| `Tab` | START icon | START menu |
+| `Esc` (at the Actions) | START icon | START menu |
 | `m` / `s` | ♪ / speaker icon | Music level / sound effects on and off |
 | `b` / `w` | START menu | Next Arena / Weather on and off |
 | `r` | START menu | New Battle |
@@ -242,7 +242,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-11-26, at the end of session 2.
+Updated with every change. Last updated 2026-11-30, during session 3.
 
 | Area | Status |
 |---|---|
@@ -256,7 +256,7 @@ Updated with every change. Last updated 2026-11-26, at the end of session 2.
 | **Slice:** placeholder sprite sheets for Tux and the Bug; the Server room | Done (the other Opponents borrow the Bug's sheet until parity) |
 | **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | Done, plus simple stand-ins for the other Events (pulses, dodge, wobble, throw) |
 | **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Done |
-| Art direction: try the three approaches on Tux, then redo all sheets | Planned, after the slice |
+| Art direction: try the three approaches on Tux, then redo all sheets | In progress |
 | Parity: the other four Opponents (looks, idle animations, sounds) | Planned |
 | Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Planned |
 | Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | In progress: Moods, the low-HP alarm and floating HP/MISS text work; Status marks, sparks and the proper Event animations remain |
@@ -268,17 +268,17 @@ Updated with every change. Last updated 2026-11-26, at the end of session 2.
 
 ### Next up
 
-**The slice is done** (session 2): every slice row in the table is committed and the check is green. The game plays in the browser from the Title screen through a whole Battle to its Outcome, with sound. Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`.
+**The slice is done** (session 2) and the user has settled its open calls (session 3). Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`.
 
-**Next: the user plays the slice** and settles the open calls below, then the art direction (three approaches on Tux; see Sprites), then the parity rows.
+**Next: the art direction** (session 3, in progress). Try the three approaches on Tux (see Sprites), show them side by side in the Battle, and let the user pick; then redo all sheets that way, then the parity rows.
 
-**Open calls for the user** (from session 2):
+Settled in session 3:
 
-- The bottom-panel layout under Layout, especially the lists popping up over Tux.
-- After the Outcome, Enter or a tap also starts a new Battle (touch players have no `r` until the START menu exists).
-- The START icon starts a new Battle until the START menu exists.
-- Until parity, the other four Opponents borrow the Bug's sprite sheet.
-- Each effect and the Track render on first use (see Sound); the loop's render is a one-off hitch of about 0.3 s, during the intro.
+- The bottom-panel layout stays as built (lists pop up over Tux).
+- After the Outcome, Enter or a tap starts a new Battle too, also once the START menu exists.
+- `Esc` at the Actions opens the START menu (`Tab` is dropped: browsers use it to move focus, which also leaves an iframe). Until the START menu exists, the START icon starts a new Battle.
+- Tapping outside an open list goes back; the Title screen shows once per visit.
+- The music loop's one-off 0.3 s render during the intro stays.
 
 **Known rough edges** to pick up during parity: the Event animations besides lunge, hit, faint and hit-stop are simple stand-ins (`animate()` in `src/scenes/battle.ts`); no sparks or Status marks; the Bug Tracker throw is a plain arc.
 
@@ -301,12 +301,6 @@ Settled with the user in session 1, so don't ask again:
 - **Hosting:** none yet. The build is static and works from any sub-path and in an iframe.
 - **Toolchain:** Bun (installed in `~/.bun`), `tsc`, Biome, Playwright with the system Chromium.
 - **Vertical slice first** (the Status table's slice rows), then the user plays it and picks the art direction, then parity.
-
-Calls made without the user's sign-off; confirm when the user plays the slice:
-
-- On touch, tapping outside an open list goes back to the Actions (there is no right-click).
-- `Tab` opens the START menu.
-- The Title screen shows only once per visit, not after each Battle.
 
 Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin/monogram>, with its CC0 note).
 

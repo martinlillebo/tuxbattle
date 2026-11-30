@@ -47,7 +47,6 @@ const KEYS: Record<string, Command> = {
   "2": "pick2",
   "3": "pick3",
   "4": "pick4",
-  Tab: "start",
   m: "music",
   s: "sound",
   b: "arena",

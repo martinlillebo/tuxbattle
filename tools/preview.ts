@@ -4,7 +4,7 @@
  * Usage: bun tools/preview.ts OUT.png [--keys "1 4 wait"] [--opponent ID] [--seed N] [--zoom N] [--title]
  *
  * The Battle's intro plays first (unless --title). `--keys` is a space-separated list of keys to press: key names
- * as the browser reports them or short ones (enter, esc, up, down, left, right, tab, space); "wait" plays on until
+ * as the browser reports them or short ones (enter, esc, up, down, left, right, space); "wait" plays on until
  * LOPS has to choose, letting each message go once typed; "@0.5" plays on for 0.5 s.
  */
 import { parseArgs } from "node:util";
@@ -22,7 +22,6 @@ const ALIASES: Record<string, string> = {
   down: "ArrowDown",
   left: "ArrowLeft",
   right: "ArrowRight",
-  tab: "Tab",
   space: " ",
 };
 

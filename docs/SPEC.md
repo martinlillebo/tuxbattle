@@ -278,6 +278,7 @@ The art trial (each candidate is a full Tux sheet with the current frames: `rest
 - B, AI-generated: dropped by the user in session 3 (the only image model failed with "Invalid credential").
 - C, a better drawing script: `art/tux-script.ts` writes `art/tux-script.{png,json}`.
 - Compare with `bun tools/preview.ts OUT.png --sheet tux=art/tux-hand` (and `wait 1` for the list over Tux, `--opponent dns` for size). All three use `writeSheet()` from `tools/sheet.ts`.
+- State: A and C are committed; waiting for the user to pick (or ask for another round on one of them).
 
 Settled in session 3:
 

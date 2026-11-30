@@ -129,7 +129,7 @@ The bottom panel (confirmed by the user in session 3):
 
 Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: one frame per pose and Mood, all frames in a sheet the same size and anchored alike ([ADR 0004](adr/0004-combatant-sprites-are-image-files.md)). About 64×64 per frame (DNS about 1.3× bigger). Arenas, Weather, effects, Status marks and UI chrome are drawn by code.
 
-In the slice the sheets are placeholders, drawn by a script from the reference's designs. The art direction is decided after the slice by trying three approaches on Tux: pixelled by hand as palette-indexed grids, AI-generated then reduced to the palette and cleaned up, or an improved drawing script.
+**Art direction** (chosen in session 3, [ADR 0005](adr/0005-sprites-are-pixelled-as-text-grids.md)): every sheet is pixelled by hand as character grids with a palette legend, in `art/<name>.ts`; `bun tools/sprites.ts` writes them to `src/sprites/`. Gen 3 front-sprite style: a 1-pixel dark outline, shading lit from the top left, at most about 16 colours per sheet. Sheets not yet redrawn are still the slice's placeholders, drawn by `tools/sprites.ts` from the reference's designs.
 
 ### Battlefield
 
@@ -256,7 +256,7 @@ Updated with every change. Last updated 2026-11-30, during session 3.
 | **Slice:** placeholder sprite sheets for Tux and the Bug; the Server room | Done (the other Opponents borrow the Bug's sheet until parity) |
 | **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | Done, plus simple stand-ins for the other Events (pulses, dodge, wobble, throw) |
 | **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Done |
-| Art direction: try the three approaches on Tux, then redo all sheets | In progress |
+| Art direction: try the three approaches on Tux, then redo all sheets | In progress: hand-pixelling chosen (ADR 0005); Tux candidate made, not yet in the game |
 | Parity: the other four Opponents (looks, idle animations, sounds) | Planned |
 | Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Planned |
 | Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | In progress: Moods, the low-HP alarm and floating HP/MISS text work; Status marks, sparks and the proper Event animations remain |
@@ -278,7 +278,13 @@ The art trial (each candidate is a full Tux sheet with the current frames: `rest
 - B, AI-generated: dropped by the user in session 3 (the only image model failed with "Invalid credential").
 - C, a better drawing script: `art/tux-script.ts` writes `art/tux-script.{png,json}`.
 - Compare with `bun tools/preview.ts OUT.png --sheet tux=art/tux-hand` (and `wait 1` for the list over Tux, `--opponent dns` for size). All three use `writeSheet()` from `tools/sheet.ts`.
-- State: A and C are committed; waiting for the user to pick (or ask for another round on one of them).
+- State: the user picked A, hand-pixelled (ADR 0005). C stays in `art/tux-script.ts` until the trial is wrapped up, then goes.
+
+Art: what's next, in order:
+
+1. Make `art/tux-hand.ts` the real Tux: rename it `art/tux.ts`, have it export its frames and anchor instead of writing files, and have `tools/sprites.ts` write it to `src/sprites/tux.png` and `sheets.json` (the Bug and Bug Tracker stay placeholders there). Delete `art/tux-script.*` and the `art/*.png/json` candidates.
+2. Fix A's weak spots: the beak is wide and flat like a duck bill; his unlit right side disappears against the dark Server room (needs a rim light); the worried frown is too faint at 1×; the raised flipper is thin.
+3. Redraw the Bug and the Bug Tracker the same way, then the other four Opponents with the parity work.
 
 Settled in session 3:
 

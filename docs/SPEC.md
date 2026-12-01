@@ -127,9 +127,9 @@ The bottom panel (confirmed by the user in session 3):
 
 ### Sprites
 
-Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: one frame per pose and Mood, all frames in a sheet the same size and anchored alike ([ADR 0004](adr/0004-combatant-sprites-are-image-files.md)). About 64×64 per frame (DNS about 1.3× bigger). Arenas, Weather, effects, Status marks and UI chrome are drawn by code.
+Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: one frame per pose and Mood, all frames in a sheet the same size and anchored alike ([ADR 0004](adr/0004-combatant-sprites-are-image-files.md)). Frames are about 60×55, no taller (the Opponent's top comes within 2 pixels of the ♪ icon); the Heisenbug is 72 wide to fit its copy, and DNS, the boss, is 56×64, as tall as the screen allows above its platform (accepted as big enough in session 6). Arenas, Weather, effects, Status marks and UI chrome are drawn by code.
 
-**Art direction** (chosen in session 3, [ADR 0005](adr/0005-sprites-are-pixelled-as-text-grids.md)): every sheet is pixelled by hand as character grids with a palette legend, in `art/<name>.ts`; `bun tools/sprites.ts` writes them to `src/sprites/`. Gen 3 front-sprite style: a 1-pixel dark outline, shading lit from the top left, a cool rim light on the unlit right edge where a sprite is dark (so it stands out against dark Arenas), at most about 16 colours per sheet.
+**Art direction** (chosen in session 3, [ADR 0005](adr/0005-sprites-are-pixelled-as-text-grids.md)): every sheet is pixelled by hand as character grids with a palette legend, in `art/<id>.ts` (exporting the camel-cased id, e.g. `forkBomb`); `bun tools/sprites.ts` writes them to `src/sprites/`. Gen 3 front-sprite style: a 1-pixel dark outline, shading lit from the top left, a cool rim light on the unlit right edge where a sprite is dark (so it stands out against dark Arenas), at most about 16 colours per sheet.
 
 ### Battlefield
 
@@ -243,7 +243,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-01, at the end of session 4.
+Updated with every change. Last updated 2026-12-01, at the start of session 6.
 
 | Area | Status |
 |---|---|
@@ -254,11 +254,11 @@ Updated with every change. Last updated 2026-12-01, at the end of session 4.
 | **Slice:** headless preview tool | Done |
 | **Slice:** game loop, Title screen, intro, menus, typed text with ▼, Turn replay, Outcome banner, `r` | Done |
 | **Slice:** keyboard, mouse and touch input; ♪ and speaker icons | Done |
-| **Slice:** sprite sheets for Tux and the Bug; the Server room | Done (the other Opponents borrow the Bug's sheet until parity) |
+| **Slice:** sprite sheets for Tux and the Bug; the Server room | Done |
 | **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | Done, plus simple stand-ins for the other Events (pulses, dodge, wobble, throw) |
 | **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Done |
-| Art direction: try the three approaches on Tux, then redo all sheets | In progress: hand-pixelling chosen (ADR 0005); Tux, the Bug and the Bug Tracker redrawn; the other four Opponents come with their parity work |
-| Parity: the other four Opponents (looks, idle animations, sounds) | Planned |
+| Art direction: try the three approaches on Tux, then redo all sheets | Done: hand-pixelling (ADR 0005); every sheet redrawn |
+| Parity: the other four Opponents (looks, idle animations, sounds) | Done (session 5) |
 | Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Planned |
 | Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | In progress: Moods, the low-HP alarm and floating HP/MISS text work; Status marks, sparks and the proper Event animations remain |
 | Parity: git bisect and Friday hotfix animations | Planned |
@@ -271,17 +271,15 @@ Updated with every change. Last updated 2026-12-01, at the end of session 4.
 
 **The slice is done** (session 2) and the user has settled its open calls (session 3). Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`.
 
-**Next: the parity rows**, starting with the other four Opponents. The art direction is settled (hand-pixelled text grids, ADR 0005) and Tux, the Bug and the Bug Tracker are redrawn (session 4). The art trial's candidates are in git if ever needed (`93c8c07`).
+**Next: the remaining parity rows**, starting with the Arenas (NOC, 3 AM, Route 404, The Cloud) and Weather. Every sheet is now hand-pixelled (ADR 0005): Tux, the Bug and the Bug Tracker in session 4, the other four Opponents with their idle animations in session 5. The art trial's candidates are in git if ever needed (`93c8c07`).
 
-Drawing a new Opponent (Heisenbug, Fork Bomb, Expired Cert, DNS), as done for the Bug in session 4:
+Where things live for the Arenas: `ARENAS` in `src/arenas.ts` holds only the Server room so far; each Arena's look is under Battlefield above, and the reference's is in `arenas.py` (`uv run tools/preview.py OUT.png --size 120x40`, cycling Arenas with `b` in `--keys`). `src/input.ts` already maps `b` and `w` to the `arena` and `weather` actions, but no scene handles them yet. The START menu comes with its own row.
 
-1. Write `art/<id>.ts` exporting `<id>: Art` like `art/bug.ts`: one BASE grid, palette legend, non-overlapping patches for blink, the idle pose and the `worried-`/`gloat-` Moods. Frame names follow the Bug's (`rest`, `blink`, `<idle pose>`, each also with `worried-` and `gloat-`), unless that Opponent's idle animation needs other poses (see Battlefield and the reference's `*_idle` in `opponents.py`). Anchor at the bottom middle.
-2. Size: about 64×56, no taller (the antennae of the Bug come within 2 pixels of the ♪ icon); DNS about 1.3× bigger, which needs a check against the icons and status box.
-3. Look at it: `bun tools/frames.ts <id> OUT.png --zoom 8 --only rest,worried-rest,gloat-rest`, and at `--zoom 2`, which is how it's judged. Moods must read at 1×: 2-pixel brows and mouths.
-4. Wire it in: add it to `sheets` in `tools/sprites.ts`, to `URLS`/`SheetName` in `src/sprites.ts`, and widen the sheet choice in `src/scenes/battle.ts` (`opponentSheet`, which falls back to `bug`); run `bun tools/sprites.ts`; check `bun tools/preview.ts OUT.png --opponent <id>`.
-5. Then the rest of that Opponent's parity: its idle animation in `pose()` (`src/field.ts`), and anything else in its SPEC line.
+Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. A working split that worked in sessions 4–5: subagents draw one art file each (no git, no `tools/sprites.ts`); the main session reviews the renders, sends one round of fixes, wires the sheet in and commits.
 
-Working split that worked in session 4: subagents draw art files only (one file each, no git, no `tools/sprites.ts`), the main session reviews the renders, sends one round of fixes, wires the sheet in and commits.
+Settled in session 6:
+
+- The four new Opponents' art is accepted as drawn; DNS (56×64) is big enough.
 
 Settled in session 4:
 
@@ -296,7 +294,7 @@ Settled in session 3:
 - Tapping outside an open list goes back; the Title screen shows once per visit.
 - The music loop's one-off 0.3 s render during the intro stays.
 
-**Known rough edges** to pick up during parity: the Event animations besides lunge, hit, faint and hit-stop are simple stand-ins (`animate()` in `src/scenes/battle.ts`); no sparks or Status marks; the Bug Tracker throw is a plain arc.
+**Known rough edges** to pick up during parity: the Event animations besides lunge, hit, faint and hit-stop are simple stand-ins (`animate()` in `src/scenes/battle.ts`); no sparks or Status marks; the Bug Tracker throw is a plain arc; in the Opponent's status box, EXPIRED CERT runs into its Level (SEV2) with no gap.
 
 Settled with the user in session 1, so don't ask again:
 
@@ -337,3 +335,5 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 - **Session 2 (2026-11-26):** built the vertical slice: rules, content and the balance tool; drawing, fonts and PNG handling; placeholder sprite sheets; the Title screen, intro, menus, typed text, Turn replay with hit-stop, faint and Outcome banner; keyboard, mouse and touch; the headless preview tool and flow tests; the synthesiser with all 30 effects and Battle in Production.
 - **Session 3 (2026-11-30):** the user settled the slice's open calls (`Esc` at the Actions replaces `Tab`); `--sheet` for the preview tool and `tools/sheet.ts`; the art trial (hand-pixelled vs. script; AI dropped) chose hand-pixelling (ADR 0005); started moving the hand-pixelled Tux into the game.
 - **Session 4 (2026-12-01):** the hand-pixelled Tux went into the game with a rounder beak, a rim light, a bolder worried face and a thicker raised flipper; the Bug and the Bug Tracker were redrawn by hand (by subagents, reviewed and wired in here); `tools/sprites.ts` lost its placeholder drawing code; `tools/frames.ts` added. The user accepted a script-drafted base for the Bug (ADR 0005 note).
+- **Session 5 (2026-12-01):** hand-pixelled the Heisenbug, Fork Bomb, Expired Cert and DNS (by subagents, reviewed here) and gave each its own idle animation (`IDLES` in `src/field.ts`); `tools/frames.ts` takes snake-case ids. Interrupted before committing or updating this spec.
+- **Session 6 (2026-12-01):** committed session 5's work, one commit per Opponent, after the user accepted the art; brought this spec up to date.

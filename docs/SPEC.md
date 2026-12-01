@@ -129,7 +129,7 @@ The bottom panel (confirmed by the user in session 3):
 
 Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: one frame per pose and Mood, all frames in a sheet the same size and anchored alike ([ADR 0004](adr/0004-combatant-sprites-are-image-files.md)). About 64×64 per frame (DNS about 1.3× bigger). Arenas, Weather, effects, Status marks and UI chrome are drawn by code.
 
-**Art direction** (chosen in session 3, [ADR 0005](adr/0005-sprites-are-pixelled-as-text-grids.md)): every sheet is pixelled by hand as character grids with a palette legend, in `art/<name>.ts`; `bun tools/sprites.ts` writes them to `src/sprites/`. Gen 3 front-sprite style: a 1-pixel dark outline, shading lit from the top left, at most about 16 colours per sheet. Sheets not yet redrawn are still the slice's placeholders, drawn by `tools/sprites.ts` from the reference's designs.
+**Art direction** (chosen in session 3, [ADR 0005](adr/0005-sprites-are-pixelled-as-text-grids.md)): every sheet is pixelled by hand as character grids with a palette legend, in `art/<name>.ts`; `bun tools/sprites.ts` writes them to `src/sprites/`. Gen 3 front-sprite style: a 1-pixel dark outline, shading lit from the top left, a cool rim light on the unlit right edge where a sprite is dark (so it stands out against dark Arenas), at most about 16 colours per sheet. Sheets not yet redrawn are still the slice's placeholders, drawn by `tools/sprites.ts` from the reference's designs.
 
 ### Battlefield
 
@@ -283,7 +283,7 @@ The art trial (each candidate is a full Tux sheet with the current frames: `rest
 Art: what's next, in order:
 
 1. ~~Make the hand-pixelled Tux the real one.~~ Done (session 4): `tools/sprites.ts` builds the `tux` sheet from `art/tux.ts`.
-2. Fix A's weak spots: the beak is wide and flat like a duck bill; his unlit right side disappears against the dark Server room (needs a rim light); the worried frown is too faint at 1×; the raised flipper is thin.
+2. ~~Fix the hand-pixelled Tux's weak spots.~~ Done (session 4): a rounder beak with a hooked tip and a smaller lower jaw, a rim light on his right edge, bold worried brows and a frown with the mouth corner pulled down, a thick raised flipper.
 3. Redraw the Bug and the Bug Tracker the same way, then the other four Opponents with the parity work.
 
 Settled in session 3:

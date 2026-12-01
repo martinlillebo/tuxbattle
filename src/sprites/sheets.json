@@ -27,11 +27,11 @@
       "gloat-blink",
       "gloat-wiggle"
     ],
-    "width": 64,
-    "height": 52,
+    "width": 60,
+    "height": 53,
     "anchor": [
-      32,
-      48
+      30,
+      52
     ]
   },
   "tracker": {

@@ -129,7 +129,7 @@ The bottom panel (confirmed by the user in session 3):
 
 Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: one frame per pose and Mood, all frames in a sheet the same size and anchored alike ([ADR 0004](adr/0004-combatant-sprites-are-image-files.md)). About 64×64 per frame (DNS about 1.3× bigger). Arenas, Weather, effects, Status marks and UI chrome are drawn by code.
 
-**Art direction** (chosen in session 3, [ADR 0005](adr/0005-sprites-are-pixelled-as-text-grids.md)): every sheet is pixelled by hand as character grids with a palette legend, in `art/<name>.ts`; `bun tools/sprites.ts` writes them to `src/sprites/`. Gen 3 front-sprite style: a 1-pixel dark outline, shading lit from the top left, a cool rim light on the unlit right edge where a sprite is dark (so it stands out against dark Arenas), at most about 16 colours per sheet. Sheets not yet redrawn are still the slice's placeholders, drawn by `tools/sprites.ts` from the reference's designs.
+**Art direction** (chosen in session 3, [ADR 0005](adr/0005-sprites-are-pixelled-as-text-grids.md)): every sheet is pixelled by hand as character grids with a palette legend, in `art/<name>.ts`; `bun tools/sprites.ts` writes them to `src/sprites/`. Gen 3 front-sprite style: a 1-pixel dark outline, shading lit from the top left, a cool rim light on the unlit right edge where a sprite is dark (so it stands out against dark Arenas), at most about 16 colours per sheet.
 
 ### Battlefield
 
@@ -236,13 +236,13 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 - `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build. A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, standing in for CI because there's no remote.
 - `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves screenshots of the Title screen and (as `OUT-battle.png`) of the Battle after Enter. Run `bun run build` first.
 - `bun tools/balance.ts [battles] [opponent-id …]`: win rates per Opponent and strategy, for the balance targets.
-- `bun tools/sprites.ts`: regenerates every sprite sheet in `src/sprites/` and `sheets.json`: hand-pixelled ones from `art/`, the rest still drawn as placeholders.
+- `bun tools/sprites.ts`: regenerates every sprite sheet in `src/sprites/` and `sheets.json` from the grids in `art/`.
 - `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title] [--sheet NAME=PATH]`: renders the framebuffer to a PNG headless, without a browser. The intro plays first; `wait` plays on until LOPS has to choose, `@0.5` plays on for half a second. `--sheet tux=art/tux-hand` swaps in a candidate sheet (`PATH.png` plus its layout in `PATH.json`), for comparing art.
 - Tests to carry over as behaviour: the reference's `test_battle.py` (rules), `test_content.py`, the pure parts of `test_sound.py` and `test_graphics.py`, and the flows in `test_app.py`.
 
 ## Status
 
-Updated with every change. Last updated 2026-11-30, at the end of session 3.
+Updated with every change. Last updated 2026-12-01, in session 4.
 
 | Area | Status |
 |---|---|
@@ -253,10 +253,10 @@ Updated with every change. Last updated 2026-11-30, at the end of session 3.
 | **Slice:** headless preview tool | Done |
 | **Slice:** game loop, Title screen, intro, menus, typed text with ▼, Turn replay, Outcome banner, `r` | Done |
 | **Slice:** keyboard, mouse and touch input; ♪ and speaker icons | Done |
-| **Slice:** placeholder sprite sheets for Tux and the Bug; the Server room | Done (the other Opponents borrow the Bug's sheet until parity) |
+| **Slice:** sprite sheets for Tux and the Bug; the Server room | Done (the other Opponents borrow the Bug's sheet until parity) |
 | **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | Done, plus simple stand-ins for the other Events (pulses, dodge, wobble, throw) |
 | **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Done |
-| Art direction: try the three approaches on Tux, then redo all sheets | In progress: hand-pixelling chosen (ADR 0005); Tux hand-pixelled and in the game |
+| Art direction: try the three approaches on Tux, then redo all sheets | In progress: hand-pixelling chosen (ADR 0005); Tux, the Bug and the Bug Tracker redrawn; the other four Opponents come with their parity work |
 | Parity: the other four Opponents (looks, idle animations, sounds) | Planned |
 | Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Planned |
 | Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | In progress: Moods, the low-HP alarm and floating HP/MISS text work; Status marks, sparks and the proper Event animations remain |
@@ -284,7 +284,9 @@ Art: what's next, in order:
 
 1. ~~Make the hand-pixelled Tux the real one.~~ Done (session 4): `tools/sprites.ts` builds the `tux` sheet from `art/tux.ts`.
 2. ~~Fix the hand-pixelled Tux's weak spots.~~ Done (session 4): a rounder beak with a hooked tip and a smaller lower jaw, a rim light on his right edge, bold worried brows and a frown with the mouth corner pulled down, a thick raised flipper.
-3. Redraw the Bug and the Bug Tracker the same way, then the other four Opponents with the parity work.
+3. ~~Redraw the Bug and the Bug Tracker the same way.~~ Done (session 4): `art/bug.ts`, `art/tracker.ts`. Next: the other four Opponents, each with its parity work (they borrow the Bug's sheet until then). Add each sheet to `tools/sprites.ts` and `src/sprites.ts`.
+
+Open question for the user (session 4): the Bug's base shapes (head and shell ellipses, legs, outline) were laid down by a scratch script and then hand-edited as text grids; the face, spots and moods were drawn by hand. Fine under ADR 0005, or redraw strictly by hand?
 
 Settled in session 3:
 
@@ -334,3 +336,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 - **Session 1 (2026-11-26):** grilled the rebuild (the decisions under Next up), finished and committed the reference's press-to-continue change and froze it at `95582d5`, scaffolded the toolchain and a scaled 240×160 canvas, and wrote this spec, the glossary, ADRs 0001–0004, `AGENTS.md` and `README.md`.
 - **Session 2 (2026-11-26):** built the vertical slice: rules, content and the balance tool; drawing, fonts and PNG handling; placeholder sprite sheets; the Title screen, intro, menus, typed text, Turn replay with hit-stop, faint and Outcome banner; keyboard, mouse and touch; the headless preview tool and flow tests; the synthesiser with all 30 effects and Battle in Production.
 - **Session 3 (2026-11-30):** the user settled the slice's open calls (`Esc` at the Actions replaces `Tab`); `--sheet` for the preview tool and `tools/sheet.ts`; the art trial (hand-pixelled vs. script; AI dropped) chose hand-pixelling (ADR 0005); started moving the hand-pixelled Tux into the game.
+- **Session 4 (2026-12-01):** the hand-pixelled Tux went into the game with a rounder beak, a rim light, a bolder worried face and a thicker raised flipper; the Bug and the Bug Tracker were redrawn by hand (by subagents, reviewed and wired in here); `tools/sprites.ts` lost its placeholder drawing code.

@@ -120,7 +120,7 @@ export class BattleScene implements Scene {
   private readonly runner: Runner;
   screen: Screen = "intro";
   /** Seconds of idle animation, which stop during a hit-stop. */
-  private clock = 0;
+  clock = 0;
   private frozen = false;
   private acked = false;
   private lastMove: Move | undefined;

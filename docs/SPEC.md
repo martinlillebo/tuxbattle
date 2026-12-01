@@ -134,13 +134,13 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 ### Battlefield
 
 - **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name, the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage and Confused tags (`ATK+1 DEF-2 CONF`, or `A+1 D-2 ?` where that doesn't fit). Tux's box has a decorative UPTIME bar (always 90% full).
-- **Arenas** (cycled from the START menu or `b`):
+- **Arenas** (cycled from the START menu or `b`; a Toast names the new one, with its Weather if that's on):
   - Server room: racks with blinking LEDs.
   - NOC: a wall of monitors graphing prod; every hit spikes the graphs red and drops the SLA panel from 99.9% to 97.3% for a moment.
   - 3 AM: the on-call engineer's dark bedroom: a moonlit window, a laptop on the floor scrolling a terminal and lighting the floor, a bed; every 6 s the phone on the windowsill buzzes with a page showing 03:14. Tux stands on a rug, the Opponent on a duvet it dragged off the bed.
   - Route 404: a grass route with swaying tufts.
   - The Cloud: a sea of clouds, cloud platforms, a passing airliner.
-- **Weather** (a Setting, from the START menu or `w`):
+- **Weather** (a Setting, from the START menu or `w`; a Toast names it, or says the Arena has none; it stays on across Arenas):
   - Route 404: packet-loss rain falling slightly left over everything but the status boxes and icons, under an overcast sky; one drop in four is lost mid-fall.
   - The Cloud: outage storms under a dark sky. Every 7–15 s a forked bolt strikes in open sky, with a 0.2 s flash of the whole backdrop and thunder; then "the cloud is down" for about 1.4 s (backdrop dark, the airliner's beacon off). Never more than one flash per strike.
 - **Opponents' looks**, all facing Tux, each with a worried and a gloating face:
@@ -243,7 +243,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-01, at the start of session 6.
+Updated with every change. Last updated 2026-12-01, in session 7.
 
 | Area | Status |
 |---|---|
@@ -259,21 +259,21 @@ Updated with every change. Last updated 2026-12-01, at the start of session 6.
 | **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Done |
 | Art direction: try the three approaches on Tux, then redo all sheets | Done: hand-pixelling (ADR 0005); every sheet redrawn |
 | Parity: the other four Opponents (looks, idle animations, sounds) | Done (session 5) |
-| Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Planned |
+| Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Done (session 7), with Toasts for `b` and `w` |
 | Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | In progress: Moods, the low-HP alarm and floating HP/MISS text work; Status marks, sparks and the proper Event animations remain |
 | Parity: git bisect and Friday hotfix animations | Planned |
 | Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Planned |
 | Parity: START menu, Help, saved Settings, `?opponent=` | In progress: `?opponent=` works |
-| Parity: all 30 sound effects | Done (ported with the slice; thunder waits for The Cloud) |
+| Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
 | Hosting | Deferred |
 
 ### Next up
 
 **The slice is done** (session 2) and the user has settled its open calls (session 3). Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`.
 
-**Next: the remaining parity rows**, starting with the Arenas (NOC, 3 AM, Route 404, The Cloud) and Weather. Every sheet is now hand-pixelled (ADR 0005): Tux, the Bug and the Bug Tracker in session 4, the other four Opponents with their idle animations in session 5. The art trial's candidates are in git if ever needed (`93c8c07`).
+**Next: the remaining parity rows.** The Arenas and Weather are done (session 7). Candidates for the next batch: the START menu with Help and saved Settings (`Settings` in `src/game.ts` already holds the Arena and Weather; nothing is written to `localStorage` yet, and the START icon still starts a new Battle), then Status marks and sparks, then the git bisect and Friday hotfix props, then the Finales. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
-Where things live for the Arenas: `ARENAS` in `src/arenas.ts` holds only the Server room so far; each Arena's look is under Battlefield above, and the reference's is in `arenas.py` (`uv run tools/preview.py OUT.png --size 120x40`, cycling Arenas with `b` in `--keys`). `src/input.ts` already maps `b` and `w` to the `arena` and `weather` actions, but no scene handles them yet. The START menu comes with its own row.
+Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
 Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
 
@@ -337,3 +337,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 - **Session 4 (2026-12-01):** the hand-pixelled Tux went into the game with a rounder beak, a rim light, a bolder worried face and a thicker raised flipper; the Bug and the Bug Tracker were redrawn by hand (by subagents, reviewed and wired in here); `tools/sprites.ts` lost its placeholder drawing code; `tools/frames.ts` added. The user accepted a script-drafted base for the Bug (ADR 0005 note).
 - **Session 5 (2026-12-01):** hand-pixelled the Heisenbug, Fork Bomb, Expired Cert and DNS (by subagents, reviewed here) and gave each its own idle animation (`IDLES` in `src/field.ts`); `tools/frames.ts` takes snake-case ids. Interrupted before committing or updating this spec.
 - **Session 6 (2026-12-01):** committed session 5's work, one commit per Opponent, after the user accepted the art; brought this spec up to date.
+- **Session 7 (2026-12-01):** the Arenas and Weather: split `src/arenas/` into one file per Arena; the NOC, 3 AM, Route 404 and The Cloud (by subagents, reviewed here); `b` and `w` with Toasts; hits spike the Arena; thunder cued by lightning strikes. In our layout the NOC's SLA panel and the 3 AM window sit in the gap between the Opponent's status box and the Opponent, and bolts strike in that gap or right of the Opponent.

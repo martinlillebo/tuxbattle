@@ -52,6 +52,8 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **Settings**: Sound effects on or off, music level, Arena and Weather. LOPS changes them at any time; they outlast the Battle and are remembered on the next visit.
 
+**Toast**: A short note on the field for two seconds naming a Setting LOPS just changed ("Arena: NOC", "Weather: packet loss"). Purely cosmetic.
+
 **START menu**: The menu LOPS can open at any time, as on a handheld's START button: Arena, Weather, music, sound effects, a new Battle and the list of keys.
 
 **Stage**: A modifier from -6 to +6 on Attack, Defense or Evasion, at 25% a step (an Attack stage, a Defense stage, an Evasion stage). CIS Hardening raises Tux's Defense stage; Configuration drift lowers it.

@@ -85,7 +85,9 @@ export function tiledRoom(
   }
 }
 
-/** A heap of four overlapping blobs, shaded underneath: a cloud, or a crumpled duvet. */
+const puffs = new Map<string, [number, number, boolean][]>();
+
+/** A heap of four overlapping blobs, shaded underneath: a cloud, or a crumpled duvet. Centred on whole pixels. */
 export function puff(
   fb: Framebuffer,
   cx: number,
@@ -95,19 +97,27 @@ export function puff(
   light: Color,
   shade: Color,
 ): void {
-  const blobs = [
-    [0, 0, 1, 1],
-    [-0.55, -0.6, 0.5, 0.9],
-    [0.5, -0.5, 0.55, 1.0],
-    [0, -0.9, 0.45, 1.1],
-  ] as const;
-  const out = new Map<string, [number, number, Color]>();
-  blobs.forEach(([ox, oy, sx, sy], k) => {
-    for (const [x, y, d] of ellipse(cx + ox * rx, cy + oy * ry, rx * sx, ry * sy)) {
-      const shaded = d > 0.55 && y + 0.5 > cy + oy * ry;
-      const key = `${x},${y}`;
-      if (k === 0 || !out.has(key) || !shaded) out.set(key, [x, y, shaded ? shade : light]);
-    }
-  });
-  for (const [x, y, color] of out.values()) fb.set(x, y, color);
+  const size = `${rx},${ry}`;
+  let shape = puffs.get(size);
+  if (!shape) {
+    const blobs = [
+      [0, 0, 1, 1],
+      [-0.55, -0.6, 0.5, 0.9],
+      [0.5, -0.5, 0.55, 1.0],
+      [0, -0.9, 0.45, 1.1],
+    ] as const;
+    const out = new Map<string, [number, number, boolean]>();
+    blobs.forEach(([ox, oy, sx, sy], k) => {
+      for (const [x, y, d] of ellipse(ox * rx, oy * ry, rx * sx, ry * sy)) {
+        const shaded = d > 0.55 && y + 0.5 > oy * ry;
+        const key = `${x},${y}`;
+        if (k === 0 || !out.has(key) || !shaded) out.set(key, [x, y, shaded]);
+      }
+    });
+    shape = [...out.values()];
+    puffs.set(size, shape);
+  }
+  const x0 = Math.round(cx);
+  const y0 = Math.round(cy);
+  for (const [x, y, shaded] of shape) fb.set(x0 + x, y0 + y, shaded ? shade : light);
 }

@@ -243,7 +243,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-01, in session 7.
+Updated with every change. Last updated 2026-12-01, at the end of session 7.
 
 | Area | Status |
 |---|---|
@@ -276,6 +276,11 @@ Updated with every change. Last updated 2026-12-01, in session 7.
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
 Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
+
+Settled in session 7:
+
+- The four new Arenas, their Weather and the Toasts are accepted as built, including the layout changes from the reference (the NOC's SLA panel and the 3 AM window in the gap between the Opponent's status box and the Opponent, partly hidden monitors and bed, bolts in that gap or right of the Opponent).
+- Nothing is half-done. The next batch, proposed to the user: the START menu with Help and saved Settings.
 
 Settled in session 6:
 

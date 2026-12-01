@@ -1,17 +1,17 @@
 /**
- * Draws the slice's placeholder sprite sheets from the reference's designs (art.py and opponents.py), and writes
- * them as palette-indexed PNGs plus `sheets.json` (frame names, frame size and anchor) to src/sprites/.
- * Throwaway: the art direction is decided after the slice.
+ * Writes every sprite sheet as a palette-indexed PNG plus `sheets.json` (frame names, frame size and anchor) to
+ * src/sprites/. Hand-pixelled sheets come from art/ (ADR 0005); the rest are still the slice's placeholders, drawn
+ * here from the reference's designs (art.py and opponents.py) until they are redrawn.
  *
  * Usage: bun tools/sprites.ts
  */
 import { join } from "node:path";
+import { tux } from "../art/tux";
 import { rgb } from "../src/framebuffer";
 import type { SheetInfo } from "../src/sprites";
-import { writeSheet } from "./sheet";
+import { type Grid, writeSheet } from "./sheet";
 
 type RGB = number;
-type Grid = (RGB | null)[][];
 
 const hex = (code: string): RGB => {
   const n = Number.parseInt(code.slice(1), 16);
@@ -134,22 +134,6 @@ class Canvas {
   }
 }
 
-// ---- Tux ----
-
-const TUX_BLACK = hex("#121216");
-const TUX_RIM = hex("#4c4c5e");
-const TUX_DEEP = hex("#000000");
-const TUX_WHITE = hex("#ffffff");
-const TUX_WHITE_SHADE = hex("#c9cbd6");
-const TUX_FLIPPER_LINE = hex("#d8dae4");
-const TUX_BROW = hex("#9a9aac");
-const BEAK = hex("#f99a2b");
-const BEAK_LIGHT = hex("#ffc265");
-const BEAK_LOWER = hex("#e5801c");
-const BEAK_LINE = hex("#7c3a06");
-const FEET = hex("#ffbf00");
-const FEET_LIGHT = hex("#ffda5c");
-const FEET_DARK = hex("#cf8a00");
 const PUPIL = hex("#000000");
 const SWEAT = hex("#8fd8ff");
 const SWEAT_LIGHT = hex("#ffffff");
@@ -161,93 +145,6 @@ function sweatDrop(c: Canvas, x: number, y: number, r: number): void {
     c.line(x - half, y - r * 0.6 - i, x + half, y - r * 0.6 - i, SWEAT);
   }
   c.plot(Math.round(x - r * 0.35), Math.round(y - r * 0.1), SWEAT_LIGHT, Math.max(1, Math.round(r / 3)));
-}
-
-function tux(s: number, blink: boolean, flap: boolean, worried: boolean): Canvas {
-  const w = Math.round(s * 0.95);
-  const pad = 2;
-  const c = new Canvas(w + 2 * pad + Math.round(w * 0.25), s + 2 * pad);
-  const X = (f: number) => pad + f * w;
-  const Y = (f: number) => pad + f * s;
-  const thick = s < 44 ? 1 : 2;
-
-  c.ellipse(X(0.13), Y(0.6), w * 0.085, s * 0.22, TUX_BLACK, { angle: 0.35 });
-  c.ellipse(X(0.5), Y(0.66), w * 0.4, s * 0.31, TUX_BLACK);
-  c.ellipse(X(0.52), Y(0.47), w * 0.35, s * 0.2, TUX_BLACK);
-  c.ellipse(X(0.55), Y(0.27), w * 0.29, s * 0.25, TUX_BLACK);
-  c.rim([TUX_BLACK], TUX_RIM, -1, -1, thick);
-  const body = c.snapshot();
-  c.ellipse(X(0.62), Y(0.69), w * 0.28, s * 0.27, TUX_WHITE, { onlyOn: body });
-  c.ellipse(X(0.655), Y(0.55), w * 0.19, s * 0.11, TUX_WHITE, { onlyOn: body });
-  c.rim([TUX_WHITE], TUX_WHITE_SHADE, -1, 1, thick + 1);
-  if (flap) {
-    const lift = 0.6;
-    const dx = Math.cos(lift);
-    const dy = -Math.sin(lift);
-    const length = s * 0.22;
-    c.ellipse(X(0.8) + dx * length, Y(0.45) + dy * length, w * 0.085, length, TUX_BLACK, {
-      angle: Math.atan2(-dx, dy),
-    });
-  } else {
-    c.ellipse(X(0.87), Y(0.6), w * 0.085, s * 0.22, TUX_BLACK, { angle: -0.3 });
-    c.line(X(0.82), Y(0.47), X(0.86), Y(0.72), TUX_FLIPPER_LINE);
-  }
-  for (const [ex, ey, erx, ery] of [
-    [0.5, 0.245, 0.068, 0.1],
-    [0.7, 0.24, 0.085, 0.112],
-  ] as const) {
-    if (worried) {
-      const inward = ex < 0.6 ? 1 : -1;
-      c.line(X(ex - inward * erx), Y(ey - ery * 1.15), X(ex + inward * erx), Y(ey - ery * 1.5), TUX_BROW, thick);
-    }
-    if (blink) {
-      const lid = Y(ey + ery * 0.45);
-      const belowLid: Grid = Array.from({ length: c.height }, (_, y) => Array(c.width).fill(y + 0.5 >= lid ? 1 : null));
-      c.ellipse(X(ex), Y(ey), w * erx, s * ery, TUX_WHITE_SHADE, { onlyOn: belowLid });
-      continue;
-    }
-    c.ellipse(X(ex), Y(ey), w * erx, s * ery, TUX_WHITE);
-    const pcx = ex + erx * 0.22;
-    const pcy = ey + ery * 0.22;
-    const prx = erx * 0.52;
-    const pry = ery * 0.58;
-    c.ellipse(X(pcx), Y(pcy), w * prx, s * pry, PUPIL);
-    if (s >= 50) c.plot(Math.round(X(pcx - prx * 0.3)), Math.round(Y(pcy - pry * 0.45)), TUX_WHITE, thick);
-  }
-  c.ellipse(X(0.7), Y(0.435), w * 0.165, s * 0.06, BEAK);
-  c.ellipse(X(0.715), Y(0.372), w * 0.2, s * 0.078, BEAK, { light: BEAK_LIGHT });
-  const [left, right, top, depth] = [0.56, 0.87, 0.378, 0.05];
-  const smile = s < 60 ? 1 : 2;
-  const smileY = (fx: number) => {
-    const u = (fx - (left + right) / 2) / ((right - left) / 2);
-    return worried ? top + depth * (0.25 + 0.75 * u * u) : top + depth * (1 - u * u);
-  };
-  for (let y = 0; y < c.height; y++) {
-    for (let x = 0; x < c.width; x++) {
-      const fx = (x + 0.5 - pad) / w;
-      const fy = (y + 0.5 - pad) / s;
-      const p = c.get(x, y);
-      if ((p === BEAK || p === BEAK_LIGHT) && fx >= left && fx <= right && fy > smileY(fx)) c.put(x, y, BEAK_LOWER);
-    }
-  }
-  const steps = Math.max(8, Math.round(w * (right - left)));
-  let points: [number, number][] = Array.from({ length: steps + 1 }, (_, i) => {
-    const fx = left + ((right - left) * i) / steps;
-    return [fx, smileY(fx)];
-  });
-  if (!worried) points = [[left - 0.025, top - 0.035], ...points, [right + 0.025, top - 0.035]];
-  for (let i = 0; i + 1 < points.length; i++) {
-    const [ax, ay] = points[i] as [number, number];
-    const [bx, by] = points[i + 1] as [number, number];
-    c.line(X(ax), Y(ay), X(bx), Y(by), BEAK_LINE, smile);
-  }
-  for (const nx of [0.665, 0.775]) c.plot(Math.round(X(nx)), Math.round(Y(0.335)), BEAK_LINE, smile);
-  const feet = { light: FEET_LIGHT, dark: FEET_DARK };
-  c.ellipse(X(0.3), Y(0.95), w * 0.18, s * 0.07, FEET, { ...feet, angle: -0.12 });
-  c.ellipse(X(0.7), Y(0.955), w * 0.22, s * 0.08, FEET, { ...feet, angle: 0.12 });
-  if (worried) sweatDrop(c, X(0.15), Y(0.17), Math.max(1.5, w * 0.045));
-  c.outline(TUX_DEEP, thick);
-  return c;
 }
 
 // ---- the Bug ----
@@ -357,23 +254,11 @@ function tracker(size: number): Canvas {
 
 // ---- sheets ----
 
-const TUX_SIZE = 60;
 const BUG_SIZE = 50;
 const TRACKER_SIZE = 12;
 
-const tuxW = Math.round(TUX_SIZE * 0.95);
-const sheets: Record<string, [Record<string, Canvas>, [number, number]]> = {
-  tux: [
-    {
-      rest: tux(TUX_SIZE, false, false, false),
-      blink: tux(TUX_SIZE, true, false, false),
-      flap: tux(TUX_SIZE, false, true, false),
-      "blink-flap": tux(TUX_SIZE, true, true, false),
-      "worried-rest": tux(TUX_SIZE, false, false, true),
-      "worried-blink": tux(TUX_SIZE, true, false, true),
-    },
-    [Math.round(2 + 0.5 * tuxW), TUX_SIZE + 2],
-  ],
+const sheets: Record<string, [Record<string, Grid>, [number, number]]> = {
+  tux: [tux.frames, tux.anchor],
   bug: [
     Object.fromEntries(
       ["", "worried", "gloat"].flatMap((mood) =>
@@ -383,19 +268,16 @@ const sheets: Record<string, [Record<string, Canvas>, [number, number]]> = {
           ["wiggle", true, false],
         ].map(([pose, wiggle, blink]) => [
           mood ? `${mood}-${pose}` : String(pose),
-          bug(BUG_SIZE, wiggle as boolean, blink as boolean, mood),
+          bug(BUG_SIZE, wiggle as boolean, blink as boolean, mood).px,
         ]),
       ),
     ),
     [Math.round((Math.round(BUG_SIZE * 1.25) + 4) / 2), Math.round(BUG_SIZE * 0.95)],
   ],
-  tracker: [{ rest: tracker(TRACKER_SIZE) }, [TRACKER_SIZE / 2 + 1, TRACKER_SIZE + 2]],
+  tracker: [{ rest: tracker(TRACKER_SIZE).px }, [TRACKER_SIZE / 2 + 1, TRACKER_SIZE + 2]],
 };
 
 const out = join(import.meta.dir, "..", "src", "sprites");
 const meta: Record<string, SheetInfo> = {};
-for (const [name, [frames, anchor]] of Object.entries(sheets)) {
-  const grids = Object.fromEntries(Object.entries(frames).map(([frame, c]) => [frame, c.px]));
-  meta[name] = await writeSheet(out, name, grids, anchor);
-}
+for (const [name, [frames, anchor]] of Object.entries(sheets)) meta[name] = await writeSheet(out, name, frames, anchor);
 await Bun.write(join(out, "sheets.json"), `${JSON.stringify(meta, null, 2)}\n`);

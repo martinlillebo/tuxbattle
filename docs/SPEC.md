@@ -236,7 +236,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 - `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build. A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, standing in for CI because there's no remote.
 - `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves screenshots of the Title screen and (as `OUT-battle.png`) of the Battle after Enter. Run `bun run build` first.
 - `bun tools/balance.ts [battles] [opponent-id …]`: win rates per Opponent and strategy, for the balance targets.
-- `bun tools/sprites.ts`: regenerates the placeholder sprite sheets and `src/sprites/sheets.json`.
+- `bun tools/sprites.ts`: regenerates every sprite sheet in `src/sprites/` and `sheets.json`: hand-pixelled ones from `art/`, the rest still drawn as placeholders.
 - `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title] [--sheet NAME=PATH]`: renders the framebuffer to a PNG headless, without a browser. The intro plays first; `wait` plays on until LOPS has to choose, `@0.5` plays on for half a second. `--sheet tux=art/tux-hand` swaps in a candidate sheet (`PATH.png` plus its layout in `PATH.json`), for comparing art.
 - Tests to carry over as behaviour: the reference's `test_battle.py` (rules), `test_content.py`, the pure parts of `test_sound.py` and `test_graphics.py`, and the flows in `test_app.py`.
 
@@ -256,7 +256,7 @@ Updated with every change. Last updated 2026-11-30, at the end of session 3.
 | **Slice:** placeholder sprite sheets for Tux and the Bug; the Server room | Done (the other Opponents borrow the Bug's sheet until parity) |
 | **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | Done, plus simple stand-ins for the other Events (pulses, dodge, wobble, throw) |
 | **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Done |
-| Art direction: try the three approaches on Tux, then redo all sheets | In progress: hand-pixelling chosen (ADR 0005); Tux candidate made, not yet in the game |
+| Art direction: try the three approaches on Tux, then redo all sheets | In progress: hand-pixelling chosen (ADR 0005); Tux hand-pixelled and in the game |
 | Parity: the other four Opponents (looks, idle animations, sounds) | Planned |
 | Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Planned |
 | Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | In progress: Moods, the low-HP alarm and floating HP/MISS text work; Status marks, sparks and the proper Event animations remain |
@@ -282,7 +282,7 @@ The art trial (each candidate is a full Tux sheet with the current frames: `rest
 
 Art: what's next, in order:
 
-1. Make the hand-pixelled Tux the real one. **Half done (session 3):** `art/tux.ts` exports `tux: Art` (frames and anchor) using the grid helper in `art/grid.ts` (`frame(base, palette, ...patches)`), and the trial candidates are deleted. **Remaining:** in `tools/sprites.ts`, import `tux` from `../art/tux` and use its frames and anchor for the `tux` sheet instead of the placeholder `tux()` function (delete that function and its colours); run `bun tools/sprites.ts`; render `bun tools/preview.ts OUT.png` and look; update the Quality line for `tools/sprites.ts` (it no longer only draws placeholders); commit.
+1. ~~Make the hand-pixelled Tux the real one.~~ Done (session 4): `tools/sprites.ts` builds the `tux` sheet from `art/tux.ts`.
 2. Fix A's weak spots: the beak is wide and flat like a duck bill; his unlit right side disappears against the dark Server room (needs a rim light); the worried frown is too faint at 1×; the raised flipper is thin.
 3. Redraw the Bug and the Bug Tracker the same way, then the other four Opponents with the parity work.
 

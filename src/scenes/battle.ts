@@ -21,6 +21,7 @@ import {
   STAT_LABEL,
 } from "../model";
 import { all, easeIn, easeOut, Runner, type Script, sleep, tween } from "../script";
+import type { SheetName } from "../sprites";
 import { shoutNames, statusTags } from "../text";
 
 /** How long an Action button stays pushed in before the game acts on it. */
@@ -129,7 +130,8 @@ export class BattleScene implements Scene {
     readonly battle: Battle,
   ) {
     this.runner = new Runner(game.instant);
-    const opponentSheet = battle.opponent.id in game.sheets ? (battle.opponent.id as "bug") : "bug";
+    const id = battle.opponent.id;
+    const opponentSheet: SheetName = id in game.sheets ? (id as SheetName) : "bug";
     this.field = new Field(game.sheets, battle.tux.snapshot(), battle.opponent.snapshot(), opponentSheet);
     this.syncSettings();
     this.runner.start(this.intro());

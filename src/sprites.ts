@@ -2,6 +2,7 @@
 import type { Picture } from "./draw";
 import { decodePng } from "./png";
 import bugUrl from "./sprites/bug.png";
+import forkBombUrl from "./sprites/fork_bomb.png";
 import SHEET_INFO from "./sprites/sheets.json";
 import trackerUrl from "./sprites/tracker.png";
 import tuxUrl from "./sprites/tux.png";
@@ -18,7 +19,12 @@ export interface Sheet {
 
 export type Sheets = Record<SheetName, Sheet>;
 
-const URLS: Record<SheetName, string> = { tux: tuxUrl, bug: bugUrl, tracker: trackerUrl };
+const URLS: Record<SheetName, string> = {
+  tux: tuxUrl,
+  bug: bugUrl,
+  fork_bomb: forkBombUrl,
+  tracker: trackerUrl,
+};
 
 /** Reads a file's bytes: fetch() in the browser, the file system in tools and tests. */
 export type ReadBytes = (url: string) => Promise<Uint8Array>;

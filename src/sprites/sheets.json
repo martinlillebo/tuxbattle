@@ -34,6 +34,28 @@
       52
     ]
   },
+  "fork_bomb": {
+    "frames": [
+      "rest",
+      "spark",
+      "blink",
+      "spark-blink",
+      "worried-rest",
+      "worried-spark",
+      "worried-blink",
+      "worried-spark-blink",
+      "gloat-rest",
+      "gloat-spark",
+      "gloat-blink",
+      "gloat-spark-blink"
+    ],
+    "width": 59,
+    "height": 51,
+    "anchor": [
+      29,
+      50
+    ]
+  },
   "tracker": {
     "frames": [
       "rest"

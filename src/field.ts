@@ -60,6 +60,21 @@ export interface Banner {
   over: Side;
 }
 
+/** Each Opponent's idle animation: the pose (frame name without the Mood) and the bob at idle time `t`. */
+type Idle = (t: number) => { pose: string; bob: number };
+const withBlink = (pose: string, blink: boolean) => [pose, blink && "blink"].filter(Boolean).join("-") || "rest";
+const bugIdle: Idle = (t) => ({
+  pose: t % 3.1 < 0.2 ? "blink" : Math.floor(t / 0.3) % 2 ? "wiggle" : "rest",
+  bob: (t + 0.4) % 0.9 < 0.45 ? -1 : 0,
+});
+const IDLES: Record<string, Idle> = {
+  bug: bugIdle,
+  fork_bomb: (t) => ({
+    pose: withBlink(Math.floor(t / 0.2) % 2 ? "spark" : "", t % 3.7 < 0.15),
+    bob: t % 0.6 < 0.3 ? -1 : 0,
+  }),
+};
+
 const BOX_WIDTH = 112;
 const BOXES: Record<Side, { x: number; y: number; h: number; tail: "left" | "right" }> = {
   OPPONENT: { x: 4, y: 6, h: 36, tail: "right" },
@@ -102,7 +117,12 @@ export class Field {
   musicLevel = 0;
   soundOn = true;
 
-  constructor(sheets: Sheets, tux: Combatant, opponent: Combatant, opponentSheet: keyof Sheets) {
+  constructor(
+    sheets: Sheets,
+    tux: Combatant,
+    opponent: Combatant,
+    private readonly opponentSheet: keyof Sheets,
+  ) {
     const actor = (sheet: Sheet, side: Side): ActorView => ({
       sheet,
       home: { x: PLATFORMS[side].x, y: PLATFORMS[side].y + 2 },
@@ -130,7 +150,7 @@ export class Field {
     };
   }
 
-  /** The frame for an idle time `t`: Tux bobs, blinks and flaps; the Opponent bobs, blinks and wiggles. */
+  /** The frame for an idle time `t`: Tux bobs, blinks and flaps; the Opponent follows its own idle animation. */
   private pose(side: Side, t: number): { name: string; bob: number } {
     const mine = this.shown[side];
     const worried = hpLevel(this.boxes[side].hp / mine.maxHp) === "low";
@@ -144,8 +164,8 @@ export class Field {
     }
     const tuxLow = hpLevel(this.boxes.TUX.hp / this.shown.TUX.maxHp) === "low";
     const mood = worried ? "worried-" : tuxLow ? "gloat-" : "";
-    const pose = t % 3.1 < 0.2 ? "blink" : Math.floor(t / 0.3) % 2 ? "wiggle" : "rest";
-    return { name: mood + pose, bob: (t + 0.4) % 0.9 < 0.45 ? -1 : 0 };
+    const { pose, bob } = (IDLES[this.opponentSheet] ?? bugIdle)(t);
+    return { name: mood + pose, bob };
   }
 
   draw(fb: Framebuffer, t: number, frozen: boolean): void {

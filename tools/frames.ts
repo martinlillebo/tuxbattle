@@ -17,7 +17,8 @@ const { values, positionals } = parseArgs({
 const [name, out] = positionals;
 if (!name || !out) throw new Error("usage: bun tools/frames.ts NAME OUT.png [--zoom N] [--only a,b]");
 
-const art: Art = (await import(`../art/${name}.ts`))[name];
+const camel = name.replace(/_(.)/g, (_, c: string) => c.toUpperCase());
+const art: Art = (await import(`../art/${name}.ts`))[camel];
 const only = values.only ? values.only.split(",") : Object.keys(art.frames);
 const grids = only.map((frame) => {
   const grid = art.frames[frame];

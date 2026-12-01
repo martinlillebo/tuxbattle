@@ -3,6 +3,7 @@ import type { Picture } from "./draw";
 import { decodePng } from "./png";
 import bugUrl from "./sprites/bug.png";
 import forkBombUrl from "./sprites/fork_bomb.png";
+import heisenbugUrl from "./sprites/heisenbug.png";
 import SHEET_INFO from "./sprites/sheets.json";
 import trackerUrl from "./sprites/tracker.png";
 import tuxUrl from "./sprites/tux.png";
@@ -22,6 +23,7 @@ export type Sheets = Record<SheetName, Sheet>;
 const URLS: Record<SheetName, string> = {
   tux: tuxUrl,
   bug: bugUrl,
+  heisenbug: heisenbugUrl,
   fork_bomb: forkBombUrl,
   tracker: trackerUrl,
 };

@@ -69,6 +69,10 @@ const bugIdle: Idle = (t) => ({
 });
 const IDLES: Record<string, Idle> = {
   bug: bugIdle,
+  heisenbug: (t) => ({
+    pose: withBlink(t % 2.3 < 0.5 || (t % 2.3 >= 1.1 && t % 2.3 < 1.3) ? "phase" : "", t % 3.4 < 0.2),
+    bob: (t + 0.2) % 1.1 < 0.55 ? -1 : 0,
+  }),
   fork_bomb: (t) => ({
     pose: withBlink(Math.floor(t / 0.2) % 2 ? "spark" : "", t % 3.7 < 0.15),
     bob: t % 0.6 < 0.3 ? -1 : 0,

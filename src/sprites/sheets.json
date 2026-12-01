@@ -34,6 +34,28 @@
       52
     ]
   },
+  "heisenbug": {
+    "frames": [
+      "rest",
+      "blink",
+      "phase",
+      "phase-blink",
+      "worried-rest",
+      "worried-blink",
+      "worried-phase",
+      "worried-phase-blink",
+      "gloat-rest",
+      "gloat-blink",
+      "gloat-phase",
+      "gloat-phase-blink"
+    ],
+    "width": 72,
+    "height": 52,
+    "anchor": [
+      30,
+      51
+    ]
+  },
   "fork_bomb": {
     "frames": [
       "rest",

@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { bug } from "../art/bug";
 import { forkBomb } from "../art/fork_bomb";
 import type { Art } from "../art/grid";
+import { heisenbug } from "../art/heisenbug";
 import { tracker } from "../art/tracker";
 import { tux } from "../art/tux";
 import type { SheetInfo } from "../src/sprites";
@@ -16,6 +17,7 @@ import { writeSheet } from "./sheet";
 const sheets: Record<string, Art> = {
   tux,
   bug,
+  heisenbug,
   fork_bomb: forkBomb,
   tracker,
 };

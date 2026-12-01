@@ -275,7 +275,7 @@ Updated with every change. Last updated 2026-12-01, at the start of session 6.
 
 Where things live for the Arenas: `ARENAS` in `src/arenas.ts` holds only the Server room so far; each Arena's look is under Battlefield above, and the reference's is in `arenas.py` (`uv run tools/preview.py OUT.png --size 120x40`, cycling Arenas with `b` in `--keys`). `src/input.ts` already maps `b` and `w` to the `arena` and `weather` actions, but no scene handles them yet. The START menu comes with its own row.
 
-Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. A working split that worked in sessions 4–5: subagents draw one art file each (no git, no `tools/sprites.ts`); the main session reviews the renders, sends one round of fixes, wires the sheet in and commits.
+Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
 
 Settled in session 6:
 

@@ -4,6 +4,8 @@ Tuxbattle: a Pokémon-style battle in the browser, Tux against trouble in produc
 
 ## Start of a session
 
+Subagents: your brief replaces this section and **End of a session**; follow *Implementers* in [`docs/WORKFLOW.md`](docs/WORKFLOW.md).
+
 1. Read [`docs/SPEC.md`](docs/SPEC.md). It is both the spec and the live status: the **Status** table and **Next up** say where the last session stopped, and which decisions are settled.
 2. Run `git log --oneline -15` to see recent work.
 3. Use the vocabulary in [`GLOSSARY.md`](GLOSSARY.md) for code, docs and in-game text.
@@ -17,7 +19,8 @@ Tuxbattle: a Pokémon-style battle in the browser, Tux against trouble in produc
 - **Single check:** `bun run check` (Biome, `tsc`, `bun test`, build). It also runs as a git hook, so a red check blocks the commit. Fix the cause; don't bypass it. `bun run fix` applies Biome's formatting.
 - **Content** (Combatants, Moves, Items, messages, sound names) lives in `src/content.ts`. After changing content or rules, run `bun tools/balance.ts` and keep the win rates inside the SPEC's balance targets.
 - **Glossary and ADRs:** new or changed domain terms go into `GLOSSARY.md`. A decision that is hard to reverse, surprising, and the result of a real trade-off gets an ADR in `docs/adr/`.
-- **Visuals:** tests can't judge looks. After any visual change, render a PNG (the headless preview tool once it exists, or `bun run build && bun run smoke OUT.png`) and look at it. Compare with the reference's `uv run tools/preview.py OUT.png --size 120x40` when porting a look.
+- **Delegating:** before dispatching subagents, read [`docs/WORKFLOW.md`](docs/WORKFLOW.md) (Opus controls and reviews, Sonnet implements).
+- **Visuals:** tests can't judge looks. After any visual change, render a PNG (`bun tools/preview.ts OUT.png`, or `bun tools/frames.ts` for a sheet) and look at it. Compare with the reference's `uv run tools/preview.py OUT.png --size 120x40` when porting a look.
 - **Sound:** automated runs must stay silent; tests and tools use a silent audio output.
 
 ## Gotchas

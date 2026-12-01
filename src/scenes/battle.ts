@@ -1,6 +1,6 @@
 /** The Battle scene: intro, the Actions and lists, replaying each Turn's Events, and the Outcome. */
 
-import { FIELD_HEIGHT } from "../arenas";
+import { ARENAS, FIELD_HEIGHT } from "../arenas";
 import type { Battle } from "../battle";
 import { hpLevel } from "../chrome";
 import { fill, ITEMS } from "../content";
@@ -144,14 +144,19 @@ export class BattleScene implements Scene {
   syncSettings(): void {
     this.field.musicLevel = this.game.settings.musicLevel;
     this.field.soundOn = this.game.settings.sound;
+    this.field.arena = ARENAS[this.game.settings.arena] ?? this.field.arena;
+    this.field.weather = this.game.settings.weather;
   }
 
   // ---- the frame ----
 
   update(dt: number): void {
     if (!this.frozen) {
+      const before = this.field.moment(this.clock);
       this.clock += dt;
       this.field.update(dt);
+      const cue = this.field.arena.cue?.(before, this.field.moment(this.clock));
+      if (cue) this.game.audio.effect(cue);
     }
     this.menu.update(this.instant ? 0 : dt);
     this.runner.update(this.instant ? Number.POSITIVE_INFINITY : dt);
@@ -544,6 +549,7 @@ export class BattleScene implements Scene {
       this.field.flash = 0;
     }
     a.solid = HIT_FLASH;
+    this.field.spike = 1;
     this.frozen = true;
     this.game.audio.effect(weight === "crit" ? "critical" : "hit");
     yield* sleep(HIT_STOP[weight]);

@@ -21,10 +21,10 @@ export class TitleScene implements Scene {
 
   draw(fb: Framebuffer): void {
     const t = this.clock;
-    this.arena.draw(fb, { t, alarm: false });
+    this.arena.draw(fb, { t, alarm: false, spike: 0, weather: false });
     fillRect(fb, 0, 112, fb.width, fb.height - 112, hex("#1a2638"));
     tintRect(fb, 0, 0, fb.width, fb.height, hex("#05070c"), 0.55);
-    this.arena.platform(fb, 120, 128, 50, 9);
+    this.arena.platform(fb, 120, 128, 50, 9, "TUX");
     const sheet = this.game.sheets.tux;
     const blink = t % 4.3 < 0.15;
     const flap = t % 6.7 < 0.2 || (t % 6.7 >= 0.4 && t % 6.7 < 0.6);

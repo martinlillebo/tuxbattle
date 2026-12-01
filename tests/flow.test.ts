@@ -137,6 +137,40 @@ test("the ♪ and speaker icons and m and s change the Settings, which outlast t
   expect(scene(game).field.soundOn).toBe(false);
 });
 
+test("b cycles the Arenas and w switches Weather, with a toast; both outlast the Battle", async () => {
+  const game = await battle();
+  press(game, "arena", "arena", "arena");
+  expect(scene(game).field.arena.name).toBe("Route 404");
+  expect(scene(game).field.toast?.text).toBe("Arena: Route 404");
+  press(game, "weather");
+  expect(scene(game).field.weather).toBe(true);
+  expect(scene(game).field.toast?.text).toBe("Weather: packet loss");
+  game.input({ command: "restart" });
+  expect(scene(game).field.arena.name).toBe("Route 404");
+  expect(scene(game).field.weather).toBe(true);
+  press(game, "arena", "arena");
+  expect(scene(game).field.arena.name).toBe("Server room");
+  press(game, "weather", "weather");
+  expect(scene(game).field.toast?.text).toBe("Weather on: none in Server room");
+  advance(game, 2.1);
+  expect(scene(game).field.toast).toBeNull();
+});
+
+test("a hit spikes the Arena, and the spike fades", async () => {
+  const game = await battle();
+  press(game, "pick1", "pick4");
+  const s = scene(game);
+  let peak = 0;
+  for (let t = 0; t < 10 && peak < 1; t += FRAME) {
+    advance(game, FRAME);
+    if (s.menu.waiting) press(game, "confirm");
+    peak = Math.max(peak, s.field.spike);
+  }
+  expect(peak).toBe(1);
+  advance(game, 1.5);
+  expect(s.field.spike).toBe(0);
+});
+
 test("whole Battles play out against every Opponent, and sprites return to rest", async () => {
   for (const opponent of OPPONENT_IDS) {
     const game = await battle(3, opponent);

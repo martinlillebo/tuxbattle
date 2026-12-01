@@ -1,5 +1,5 @@
 /** The battlefield: Arena, platforms, Combatants, status boxes, floating text and the Outcome banner. */
-import { ALARM_TINT, ARENAS, type Arena, FIELD_HEIGHT, FIELD_WIDTH } from "./arenas";
+import { ALARM_TINT, ARENAS, type Arena, FIELD_HEIGHT, FIELD_WIDTH, type Moment } from "./arenas";
 import {
   drawBox,
   drawHpBar,
@@ -97,6 +97,9 @@ const NAME = hex("#404040");
 const NAME_SHADOW = hex("#d0d0b8");
 const TAG = hex("#7060a0");
 const FLOAT_SECONDS = 0.9;
+/** How long an Arena's reaction to a hit (the NOC's spiking graphs) takes to fade. */
+const SPIKE_SECONDS = 1.2;
+const TOAST_SECONDS = 2;
 export const ICONS: Record<"music" | "sound" | "start", Rect> = {
   music: { x: 184, y: 2, w: ICON_SIZE.w, h: ICON_SIZE.h },
   sound: { x: 199, y: 2, w: ICON_SIZE.w, h: ICON_SIZE.h },
@@ -121,8 +124,14 @@ export class Field {
   flash = 0;
   shake = { x: 0, y: 0 };
   alarm = false;
+  /** Weather is switched on: a Setting, like the Arena. */
+  weather = false;
+  /** 1 the moment a hit lands, fading to 0. */
+  spike = 0;
   floaters: Floater[] = [];
   banner: Banner | null = null;
+  /** A short note about a changed Setting ("Arena: NOC"), shown for a moment. */
+  toast: { text: string; age: number } | null = null;
   musicLevel = 0;
   soundOn = true;
 
@@ -177,12 +186,19 @@ export class Field {
     return { name: mood + pose, bob };
   }
 
-  draw(fb: Framebuffer, t: number, frozen: boolean): void {
+  /** What the Arena reacts to at idle time `t`. */
+  moment(t: number): Moment {
     const pulse = this.alarm && (this.banner !== null || t % 0.5 < 0.25);
-    this.arena.draw(fb, { t, alarm: this.alarm && pulse });
+    return { t, alarm: pulse, spike: this.spike, weather: this.weather };
+  }
+
+  draw(fb: Framebuffer, t: number, frozen: boolean): void {
+    const moment = this.moment(t);
+    const pulse = moment.alarm;
+    this.arena.draw(fb, moment);
     for (const side of ["OPPONENT", "TUX"] as const) {
       const p = PLATFORMS[side];
-      this.arena.platform(fb, p.x + this.platformDx[side], p.y, p.rx, p.ry);
+      this.arena.platform(fb, p.x + this.platformDx[side], p.y, p.rx, p.ry, side);
     }
     this.drawActor(fb, "OPPONENT", t, frozen);
     if (this.tracker.visible) {
@@ -190,6 +206,7 @@ export class Field {
       blit(fb, frame(a.sheet, "rest"), a.home.x + a.dx - a.sheet.anchor[0], a.home.y + a.dy - a.sheet.anchor[1]);
     }
     this.drawActor(fb, "TUX", t, frozen);
+    this.arena.front?.(fb, moment);
     if (pulse) tintRect(fb, 0, 0, FIELD_WIDTH, FIELD_HEIGHT, ALARM_TINT, this.banner ? 0.28 : 0.18);
     for (const side of ["OPPONENT", "TUX"] as const) this.drawStatus(fb, side);
     for (const f of this.floaters) {
@@ -198,6 +215,7 @@ export class Field {
       drawTiny(fb, f.text, x, Math.round(f.y - rise), f.color, hex("#101018"));
     }
     if (this.banner) this.drawBanner(fb, this.banner);
+    if (this.toast) this.drawToast(fb, this.toast.text);
     this.drawIcons(fb);
     if (this.blinds > 0) {
       const half = Math.round((FIELD_HEIGHT / 2) * this.blinds);
@@ -248,6 +266,15 @@ export class Field {
     drawText(fb, banner.subtitle, x + (w - textWidth(banner.subtitle)) / 2, y + 15, hex("#e8eef8"), hex("#000000"));
   }
 
+  /** A toast: a small dark box centred on the field, just below the Opponent's status box. */
+  private drawToast(fb: Framebuffer, text: string): void {
+    const w = textWidth(text) + 10;
+    const x = Math.round((WIDTH - w) / 2);
+    const y = BOXES.OPPONENT.y + BOXES.OPPONENT.h + 2;
+    drawBox(fb, x, y, w, 13, { ...STATUS_BOX, fill: hex("#202830") }, 1);
+    drawText(fb, text, x + 5, y + 2, hex("#e8eef8"), hex("#000000"));
+  }
+
   private drawIcons(fb: Framebuffer): void {
     drawMusicNote(fb, ICONS.music.x, ICONS.music.y, this.musicLevel);
     drawSpeaker(fb, ICONS.sound.x, ICONS.sound.y, this.soundOn);
@@ -261,7 +288,17 @@ export class Field {
     this.floaters.push({ text, x, y: r.y + r.h * 0.35, color, age: 0 });
   }
 
+  /** Show a toast for a moment, replacing any earlier one. */
+  say(text: string): void {
+    this.toast = { text, age: 0 };
+  }
+
   update(dt: number): void {
+    this.spike = Math.max(0, this.spike - dt / SPIKE_SECONDS);
+    if (this.toast) {
+      this.toast.age += dt;
+      if (this.toast.age >= TOAST_SECONDS) this.toast = null;
+    }
     for (const f of this.floaters) f.age += dt;
     this.floaters = this.floaters.filter((f) => f.age < FLOAT_SECONDS);
   }

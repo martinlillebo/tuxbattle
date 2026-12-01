@@ -1,4 +1,5 @@
 /** The game: the current scene, the Settings, and what every scene shares (sprites, audio, randomness). */
+import { ARENAS } from "./arenas";
 import type { AudioOutput } from "./audio/output";
 import { Battle } from "./battle";
 import type { OpponentId } from "./content";
@@ -23,6 +24,9 @@ export interface Settings {
   /** An index into MUSIC_VOLUMES. */
   musicLevel: number;
   sound: boolean;
+  /** An index into ARENAS. */
+  arena: number;
+  weather: boolean;
 }
 
 export interface GameOptions {
@@ -53,7 +57,7 @@ export class Game {
     this.rng = options.rng ?? new SeededRandom();
     this.opponent = options.opponent;
     this.instant = options.instant ?? false;
-    this.settings = options.settings ?? { musicLevel: 0, sound: true };
+    this.settings = options.settings ?? { musicLevel: 0, sound: true, arena: 0, weather: false };
     this.scene = options.title === false ? this.battleScene() : new TitleScene(this);
   }
 
@@ -83,9 +87,34 @@ export class Game {
     this.applySound();
   }
 
+  nextArena(): void {
+    this.settings.arena = (this.settings.arena + 1) % ARENAS.length;
+    this.applySettings();
+    const arena = ARENAS[this.settings.arena];
+    const weather = this.settings.weather && arena?.weather ? ` · ${arena.weather}` : "";
+    this.toast(`Arena: ${arena?.name}${weather}`);
+  }
+
+  toggleWeather(): void {
+    this.settings.weather = !this.settings.weather;
+    this.applySettings();
+    const arena = ARENAS[this.settings.arena];
+    if (!this.settings.weather) this.toast("Weather off");
+    else if (arena?.weather) this.toast(`Weather: ${arena.weather}`);
+    else this.toast(`Weather on: none in ${arena?.name}`);
+  }
+
+  private toast(text: string): void {
+    if (this.scene instanceof BattleScene) this.scene.field.say(text);
+  }
+
   private applySound(): void {
     this.audio.music(MUSIC_VOLUMES[this.settings.musicLevel] ?? 0);
     this.audio.effectsOn = this.settings.sound;
+    this.applySettings();
+  }
+
+  private applySettings(): void {
     if (this.scene instanceof BattleScene) this.scene.syncSettings();
   }
 
@@ -103,6 +132,8 @@ export class Game {
       const global = {
         music: () => this.cycleMusic(),
         sound: () => this.toggleSound(),
+        arena: () => this.nextArena(),
+        weather: () => this.toggleWeather(),
         restart: () => this.newBattle(),
       };
       if (c in global) {

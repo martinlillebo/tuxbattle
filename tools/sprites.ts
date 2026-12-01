@@ -6,6 +6,7 @@
  * Usage: bun tools/sprites.ts
  */
 import { join } from "node:path";
+import { tracker } from "../art/tracker";
 import { tux } from "../art/tux";
 import { rgb } from "../src/framebuffer";
 import type { SheetInfo } from "../src/sprites";
@@ -226,36 +227,9 @@ function bug(size: number, wiggle: boolean, blink: boolean, mood: string): Canva
   return c;
 }
 
-// ---- the Bug Tracker ----
-
-function tracker(size: number): Canvas {
-  const [top, topLight, bottom, bottomDark, band] = ["#3a7be0", "#8cc0ff", "#f2f2f2", "#b8bcc8", "#18181c"].map(
-    hex,
-  ) as [RGB, RGB, RGB, RGB, RGB];
-  const c = new Canvas(size + 2, size + 2);
-  const r = size / 2;
-  const cx = size / 2 + 1;
-  const cy = cx;
-  c.ellipse(cx, cy, r, r, top, { light: topLight });
-  const lower = new Canvas(size + 2, size + 2);
-  lower.ellipse(cx, cy, r, r, bottom, { dark: bottomDark });
-  for (let y = 0; y < c.height; y++) {
-    for (let x = 0; x < c.width; x++) if (y + 0.5 > cy && lower.get(x, y) !== null) c.put(x, y, lower.get(x, y));
-  }
-  const thick = Math.max(1, Math.round(size / 10));
-  for (let y = Math.round(cy - thick / 2); y < Math.round(cy + thick / 2); y++) {
-    for (let x = 0; x < c.width; x++) if (c.get(x, y) !== null) c.put(x, y, band);
-  }
-  c.ellipse(cx, cy, Math.max(1.2, size * 0.16), Math.max(1.2, size * 0.16), band);
-  c.ellipse(cx, cy, Math.max(0.7, size * 0.09), Math.max(0.7, size * 0.09), bottom);
-  c.outline(band);
-  return c;
-}
-
 // ---- sheets ----
 
 const BUG_SIZE = 50;
-const TRACKER_SIZE = 12;
 
 const sheets: Record<string, [Record<string, Grid>, [number, number]]> = {
   tux: [tux.frames, tux.anchor],
@@ -274,7 +248,7 @@ const sheets: Record<string, [Record<string, Grid>, [number, number]]> = {
     ),
     [Math.round((Math.round(BUG_SIZE * 1.25) + 4) / 2), Math.round(BUG_SIZE * 0.95)],
   ],
-  tracker: [{ rest: tracker(TRACKER_SIZE).px }, [TRACKER_SIZE / 2 + 1, TRACKER_SIZE + 2]],
+  tracker: [tracker.frames, tracker.anchor],
 };
 
 const out = join(import.meta.dir, "..", "src", "sprites");

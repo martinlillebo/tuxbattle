@@ -78,6 +78,28 @@
       50
     ]
   },
+  "expired_cert": {
+    "frames": [
+      "rest",
+      "flutter",
+      "blink",
+      "flutter-blink",
+      "worried-rest",
+      "worried-flutter",
+      "worried-blink",
+      "worried-flutter-blink",
+      "gloat-rest",
+      "gloat-flutter",
+      "gloat-blink",
+      "gloat-flutter-blink"
+    ],
+    "width": 47,
+    "height": 54,
+    "anchor": [
+      24,
+      50
+    ]
+  },
   "tracker": {
     "frames": [
       "rest"

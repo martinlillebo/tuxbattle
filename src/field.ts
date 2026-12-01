@@ -77,6 +77,10 @@ const IDLES: Record<string, Idle> = {
     pose: withBlink(Math.floor(t / 0.2) % 2 ? "spark" : "", t % 3.7 < 0.15),
     bob: t % 0.6 < 0.3 ? -1 : 0,
   }),
+  expired_cert: (t) => ({
+    pose: withBlink(Math.floor(t / 0.45) % 2 ? "flutter" : "", t % 4.1 < 0.2),
+    bob: t % 1.6 < 0.8 ? -1 : 0,
+  }),
 };
 
 const BOX_WIDTH = 112;

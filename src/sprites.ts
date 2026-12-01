@@ -2,6 +2,7 @@
 import type { Picture } from "./draw";
 import { decodePng } from "./png";
 import bugUrl from "./sprites/bug.png";
+import expiredCertUrl from "./sprites/expired_cert.png";
 import forkBombUrl from "./sprites/fork_bomb.png";
 import heisenbugUrl from "./sprites/heisenbug.png";
 import SHEET_INFO from "./sprites/sheets.json";
@@ -25,6 +26,7 @@ const URLS: Record<SheetName, string> = {
   bug: bugUrl,
   heisenbug: heisenbugUrl,
   fork_bomb: forkBombUrl,
+  expired_cert: expiredCertUrl,
   tracker: trackerUrl,
 };
 

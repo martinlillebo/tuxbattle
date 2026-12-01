@@ -11,3 +11,4 @@ The art trial (session 3) compared Tux pixelled by hand with Tux drawn by an imp
 
 - Every pose and Mood is drawn, not computed. Variants (blink, flap, worried) are small hand-drawn patches over a base grid, so the body never moves between frames.
 - The PNGs in `src/sprites/` are generated; edit the grids, never the PNGs.
+- A scratch script may lay down a first draft of the base shapes (session 4, the Bug; accepted by the user), as long as the committed source is the text grid and the face, details and Mood patches are finished by hand. The script is not kept.

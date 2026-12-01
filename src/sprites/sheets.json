@@ -100,6 +100,40 @@
       50
     ]
   },
+  "dns": {
+    "frames": [
+      "spin0",
+      "spin1",
+      "spin2",
+      "spin3",
+      "spin0-blink",
+      "spin1-blink",
+      "spin2-blink",
+      "spin3-blink",
+      "worried-spin0",
+      "worried-spin1",
+      "worried-spin2",
+      "worried-spin3",
+      "worried-spin0-blink",
+      "worried-spin1-blink",
+      "worried-spin2-blink",
+      "worried-spin3-blink",
+      "gloat-spin0",
+      "gloat-spin1",
+      "gloat-spin2",
+      "gloat-spin3",
+      "gloat-spin0-blink",
+      "gloat-spin1-blink",
+      "gloat-spin2-blink",
+      "gloat-spin3-blink"
+    ],
+    "width": 56,
+    "height": 64,
+    "anchor": [
+      36,
+      63
+    ]
+  },
   "tracker": {
     "frames": [
       "rest"

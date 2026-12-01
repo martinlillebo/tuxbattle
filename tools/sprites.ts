@@ -6,6 +6,7 @@
  */
 import { join } from "node:path";
 import { bug } from "../art/bug";
+import { dns } from "../art/dns";
 import { expiredCert } from "../art/expired_cert";
 import { forkBomb } from "../art/fork_bomb";
 import type { Art } from "../art/grid";
@@ -21,6 +22,7 @@ const sheets: Record<string, Art> = {
   heisenbug,
   fork_bomb: forkBomb,
   expired_cert: expiredCert,
+  dns,
   tracker,
 };
 

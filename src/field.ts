@@ -81,6 +81,7 @@ const IDLES: Record<string, Idle> = {
     pose: withBlink(Math.floor(t / 0.45) % 2 ? "flutter" : "", t % 4.1 < 0.2),
     bob: t % 1.6 < 0.8 ? -1 : 0,
   }),
+  dns: (t) => ({ pose: withBlink(`spin${Math.floor(t / 0.35) % 4}`, t % 4.7 < 0.2), bob: t % 1.4 < 0.7 ? -1 : 0 }),
 };
 
 const BOX_WIDTH = 112;

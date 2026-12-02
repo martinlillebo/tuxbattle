@@ -32,7 +32,7 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **Item**: A consumable in LOPS's Bag: VM Snapshot (restores HP), Playbook (reconverges the Responder: cures Confused and undoes any lowered stage) and Bug Tracker (tries to Catch the Opponent). An Item that would have no effect is refused, and no Turn passes.
 
-**Bag**: LOPS's Items and how many of each are left.
+**Bag**: The Responder's Items and how many of each are left. Each Responder has its own (planned; today every Battle gets Tux's).
 
 **Catch**: Filing the Opponent as a ticket with a Bug Tracker. The weaker the Opponent, the likelier it sticks. A caught Opponent is out of the Battle.
 

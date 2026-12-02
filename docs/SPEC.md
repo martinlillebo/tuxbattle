@@ -78,7 +78,28 @@ Details not listed here (PP, ticket numbers, message choice, the exact Event seq
 | Expired Cert | SEV2 | A wall: lowers Tux's Attack and raises its Defense; git bisect barely scratches it, so it takes Friday hotfix or a Playbook | Untrusted (Attack down), Self-signed (Defense up), Handshake failure, Midnight UTC |
 | DNS | SEV0 | The boss, drawn bigger: big, inaccurate hits and confusion | Cache poisoning (confuse), NXDOMAIN, Propagation delay, It's always DNS |
 
-Tux's Moves: Patch (heals, PP), CIS Hardening (Defense up, PP), Friday hotfix (the gamble) and git bisect (never misses unless the target's Evasion is raised). Items: VM Snapshot, Playbook, Bug Tracker. Every Responder shares the Bag.
+### Responders
+
+LOPS picks one in the Chooser. Each Responder has its own Moves and, once a second Responder exists, its own Bag (settled in session 11; today the code has one Bag, Tux's).
+
+**Tux** (`v6.12`): Moves Patch (heals, PP), CIS Hardening (Defense up, PP), Friday hotfix (the gamble) and git bisect (never misses unless the target's Evasion is raised). Bag: VM Snapshot, Playbook, Bug Tracker.
+
+**SysAdmin** (planned; sketched in session 11, the user hasn't signed off the details). The one who actually runs prod: no healing Move, so it leans on its Bag; slower than Tux, a little sturdier.
+
+- Level `root`. Blurb: "Runs prod by hand. Automates the rest. Owns a lot of hoodies."
+- Starting stats, to tune with the balance tool: HP 125, Attack 52, Defense 52, Speed 45 (slower than every Opponent but the Expired Cert, so it usually takes the first hit).
+- Moves (the user asked for automation, low-level Linux, ad hoc, and one of ours):
+
+| Move | Kind | Effect | Flavour line |
+|---|---|---|---|
+| Cron job | automation | Attack up (set up once, pays off every Turn) | `*/5 * * * * /root/fix-everything.sh` |
+| kill -9 | low-level | damage, power 55, never misses (its git bisect) | SIGKILL cannot be caught or ignored |
+| Ad-hoc fix | ad hoc | damage, power 85, accuracy 60, likelier critical (its gamble) | vi on prod, no ticket. It's config drift, but yours. |
+| chattr +i | ours | Defense up, PP 5 | now nobody can change it. Including you. |
+
+- Bag: **Coffee** ×2 (restores 30% HP; "the third pot of the night"), **etckeeper** ×2 (reconverges, as the Playbook: "git checkout /etc. Drift undone."), **Bug Tracker** ×3 (catch, shared with Tux, so it keeps its sprite and animation).
+- Look: drawn from behind, over the shoulder (the Gen 3 player-side convention, which Tux doesn't follow), so the back of the hoodie shows. A charcoal hoodie with the hood up, a red Debian swirl on the back (a few pixels in Debian red; the Debian Open Use Logo's licence allows that), white earbud cables, and a coffee mug in the near hand. Idle: shoulders bob; every few seconds it lifts the mug for a sip. Worried: hunched shoulders and a sweat drop at the hood (no face to show). No `gloat-` frames, as for every Responder. About Tux's size.
+- Open for the session that builds it: new sound names for its Moves and Items (or reuse: `fork`, `denied`, `explosion`, `shield`); Move animations (none at first); balance targets (start from Tux's table); whether the Title screen keeps showing only Tux.
 
 ### Content
 
@@ -253,7 +274,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-02, in session 11.
+Updated with every change. Last updated 2026-12-02, at the end of session 11.
 
 | Area | Status |
 |---|---|
@@ -276,6 +297,7 @@ Updated with every change. Last updated 2026-12-02, in session 11.
 | Parity: START menu, Help, saved Settings, `?opponent=` | Done (session 8): `src/start-menu.ts`, `src/settings.ts` |
 | Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
 | Chooser: the Responder (only Tux for now) and the Opponent (or RANDOM) before every Battle; the Responder as a concept in content, rules and UI | Done (session 11): `src/scenes/chooser.ts`; adding a Responder is content, art and balance work (see Next up) |
+| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | Planned (sketched in session 11, under *Responders*) |
 | Hosting | Deferred |
 
 ### Next up
@@ -284,7 +306,7 @@ Updated with every change. Last updated 2026-12-02, in session 11.
 
 **Parity is done** (session 8): every Status row but Hosting. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
-**Session 11** added the Chooser and the Responder concept (nothing half-done). Next: the user plays the Chooser and accepts or adjusts it; then the first new Responder (SysAdmin or Tech Lead, see *Adding a Responder* below).
+**Session 11** added the Chooser and the Responder concept, and sketched the SysAdmin (nothing half-done in code). The user accepted the Chooser as built. Next: build the SysAdmin. Start by walking the user through the sketch under *Responders* (Moves, Bag, stats, the back view) and settling its open points; then, in this order: per-Responder Bags, content, art (`art/sysadmin.ts`, a subagent), idle, balance strategies and targets. See *Adding a Responder* below.
 
 **TODO** (from session 10):
 
@@ -296,7 +318,7 @@ Where things live for the Arenas: one file per Arena in `src/arenas/`, the share
 
 Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
 
-Adding a Responder (SysAdmin, Tech Lead, …): an entry in `RESPONDER_DATA` (`src/content.ts`; name, Level up to 6 characters, blurb, stats, four Moves, new Moves in `MOVE_DATA` with sounds); art drawn facing right like Tux (frames `rest`, `blink`, its idle pose, `worried-` variants; no `gloat-`), wired in as above with an idle in `IDLES`; balance strategies for it in `tools/balance.ts` and its own target table here. Open questions for that session: whether Responders have their own Bag, whether Moves with Move animations (git bisect, Friday hotfix) are shared, and what the Title screen shows. Rules, the Chooser and the battle text already take any Responder.
+Adding a Responder (SysAdmin, Tech Lead, …): an entry in `RESPONDER_DATA` (`src/content.ts`; name, Level up to 6 characters, blurb, stats, four Moves, new Moves in `MOVE_DATA` with sounds); art facing the Opponent's side (Tux from the front, the SysAdmin from behind; frames `rest`, `blink`, its idle pose, `worried-` variants; no `gloat-`), wired in as above with an idle in `IDLES`; balance strategies for it in `tools/balance.ts` and its own target table here. Each Responder gets its own Bag: move the counts from `ITEM_DATA` into a per-Responder list in `RESPONDER_DATA`, and have `Battle` and the BAG list read the Responder's (today `Battle.bag` and `showBag()` in `src/scenes/battle.ts` take every Item). Rules, the Chooser and the battle text already take any Responder. The SysAdmin's sketch is under *Responders*.
 
 Settled in session 8: the user accepted the START menu and Help as built.
 
@@ -379,4 +401,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 - **Session 8 (2026-12-02):** saved Settings in `localStorage`; the START menu (Gen 3 style, pausing the Turn) and Help; Status marks; effects (sparks, sparkles, rings, stars, dust, glitch) and the proper Event animations; the git bisect and Friday hotfix animations; the Finales. Built by subagents, reviewed here.
 - **Session 9 (2026-12-02):** the lists moved into the bottom panel beside their info, without flavour lines; git bisect's commit row shrunk and moved beside Tux; its flavour line is now "'fix thing', by you, 3 years ago".
 - **Session 10 (2026-12-02):** the user accepted session 8's work; status-box names got a narrower word space (EXPIRED CERT clears SEV2); the Bug Tracker's throw, drop, bounce and rock follow the reference; a TODO for the next session.
-- **Session 11 (2026-12-02):** the Responder: Tux became the first of several planned Responders (roles such as SysAdmin and Tech Lead), in content, rules, battle text and sprites; the Chooser before every Battle (Responder, then Opponent or RANDOM), with `?responder=`.
+- **Session 11 (2026-12-02):** the Responder: Tux became the first of several planned Responders (roles such as SysAdmin and Tech Lead), in content, rules, battle text and sprites; the Chooser before every Battle (Responder, then Opponent or RANDOM), with `?responder=`; the user accepted it. Sketched the SysAdmin; settled that each Responder has its own Bag.

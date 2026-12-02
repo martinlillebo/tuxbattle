@@ -82,6 +82,11 @@ export interface BlitOptions {
   /** Move every opaque pixel `tintAmount` of the way towards this colour. */
   tint?: Color;
   tintAmount?: number;
+  /** Move every opaque pixel `fadeAmount` of the way towards this colour, before `tint` (a `solid` overrides it). */
+  fade?: Color;
+  fadeAmount?: number;
+  /** Draw only every other pixel, like a checkerboard. */
+  checker?: boolean;
   /** Draw only rows above this one (for sinking into the ground). */
   clipBottom?: number;
 }
@@ -94,6 +99,8 @@ export function blit(fb: Framebuffer, pic: Picture, x: number, y: number, option
     for (let px = 0; px < pic.width; px++) {
       let color = pic.pixels[py * pic.width + (options.flip ? pic.width - 1 - px : px)] ?? 0;
       if (!isOpaque(color)) continue;
+      if (options.checker && (ox + px + oy + py) % 2 !== 0) continue;
+      if (options.fade !== undefined && options.fadeAmount) color = mix(color, options.fade, options.fadeAmount);
       if (options.solid !== undefined) color = options.solid;
       else if (options.tint !== undefined) color = mix(color, options.tint, options.tintAmount ?? 1);
       fb.set(ox + px, oy + py, color);

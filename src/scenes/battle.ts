@@ -48,6 +48,14 @@ const TINTS = {
   caught: hex("#fff4a0"),
 };
 
+const DUST = hex("#c8b89a");
+const SPARK = hex("#ffd860");
+const SPARK_COLORS: Record<string, Color> = {
+  attack: hex("#ff9a40"),
+  defense: hex("#6fb8ff"),
+  evasion: hex("#c8b8ff"),
+};
+
 const EVENT_COLORS: Partial<Record<BattleEvent["kind"], Color>> = {
   damaged: hex("#ffb4a8"),
   self_hit: hex("#ffb4a8"),
@@ -528,6 +536,10 @@ export class BattleScene implements Scene {
     switch (event.kind) {
       case "move_used":
         this.lastMove = event.move;
+        if (event.move?.id === "zero_day") {
+          this.field.effects.glitch(this.field.bounds(side), 0.4);
+          yield* sleep(0.4);
+        }
         if (event.move && isTargeted(event.move.effect)) yield* this.lunge(side);
         else yield* this.hop(a);
         return;
@@ -545,18 +557,20 @@ export class BattleScene implements Scene {
         return;
       case "healed":
         this.floatChange(side, event);
+        this.sparkle(side, TINTS.heal);
         yield* all(this.pulse(a, TINTS.heal), this.drain(side, event));
         return;
       case "stat_rose":
-        yield* all(this.pulse(a, TINTS[event.stat ?? "defense"]), this.hop(a));
+        yield* this.statUp(side, event.stat ?? "defense");
         return;
       case "stat_fell":
-        yield* all(this.pulse(a, TINTS.weak), this.sag(a));
+        yield* this.statDown(side, event.stat ?? "defense");
         return;
       case "confused":
         yield* this.wobble(a);
         return;
       case "reconverged":
+        this.sparkle(side, TINTS.converge);
         yield* all(this.pulse(a, TINTS.converge), this.hop(a));
         return;
       case "item_used":
@@ -566,20 +580,31 @@ export class BattleScene implements Scene {
       case "catch_shake":
         yield* this.wobble(this.field.tracker);
         return;
-      case "caught":
+      case "caught": {
+        const t = this.field.tracker;
+        this.field.effects.stars(t.home.x + t.dx, t.home.y + t.dy - 8, TINTS.caught, 14);
         yield* this.pulse(this.field.tracker, TINTS.caught);
         return;
+      }
       case "broke_free":
         this.field.tracker.visible = false;
         yield* this.popOut(this.field.actors.OPPONENT);
         return;
-      case "fled":
+      case "fled": {
+        this.field.effects.dust(this.field.bounds(side), DUST);
+        let next = 0.05;
         yield* tween(0.5, (p) => {
           a.dx = -140 * easeIn(p);
+          if (p >= next && p < 0.6) {
+            this.field.effects.dust(this.field.bounds(side), DUST, 3);
+            next += 0.05;
+          }
         });
         a.visible = false;
         return;
+      }
       case "fainted":
+        this.field.effects.dust(this.field.bounds(side), DUST, 16);
         yield* tween(0.6, (p) => {
           a.sink = Math.round(a.sheet.height * easeIn(p));
         });
@@ -588,6 +613,58 @@ export class BattleScene implements Scene {
       default:
         yield* sleep(0);
     }
+  }
+
+  private centre(side: Side): { x: number; y: number } {
+    const r = this.field.bounds(side);
+    return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+  }
+
+  private sparkle(side: Side, color: Color): void {
+    this.field.effects.sparkle(this.field.bounds(side), color);
+  }
+
+  private *statUp(side: Side, stat: string): Script {
+    const a = this.field.actors[side];
+    const color = SPARK_COLORS[stat] ?? TINTS.defense;
+    const area = this.field.bounds(side);
+    if (stat === "attack") this.sparkle(side, color);
+    if (stat === "defense") {
+      const c = this.centre(side);
+      this.sparkle(side, color);
+      this.field.effects.ring(c.x, c.y, Math.max(area.w, area.h) * 0.6, color, 0.7, 0.8);
+    }
+    if (stat === "evasion") {
+      a.tint = TINTS.evasion;
+      yield* tween(0.6, (p) => {
+        a.dx = (side === "TUX" ? 1 : -1) * Math.round(8 * Math.sin(p * Math.PI));
+        a.visible = Math.floor(p * 8) % 2 === 0;
+        a.tintAmount = 0.4 * Math.sin(p * Math.PI);
+      });
+      a.dx = 0;
+      a.visible = true;
+      a.tint = undefined;
+      a.tintAmount = 0;
+      return;
+    }
+    yield* all(this.pulse(a, TINTS[stat as keyof typeof TINTS] ?? TINTS.defense), this.hop(a));
+  }
+
+  private *statDown(side: Side, stat: string): Script {
+    const a = this.field.actors[side];
+    if (stat === "defense") {
+      yield* all(
+        this.pulse(a, TINTS.weak),
+        tween(0.6, (p) => {
+          a.dx = Math.round(4 * Math.sin(p * Math.PI * 2) * (1 - p));
+          a.dy = Math.round(2 * Math.sin(p * Math.PI));
+        }),
+      );
+      a.dx = 0;
+      a.dy = 0;
+      return;
+    }
+    yield* all(this.pulse(a, TINTS.weak), this.sag(a));
   }
 
   private *lunge(side: Side): Script {
@@ -654,6 +731,17 @@ export class BattleScene implements Scene {
     yield* sleep(HIT_STOP[weight]);
     this.frozen = false;
     a.solid = undefined;
+    const r = this.field.bounds(side);
+    const toward = side === "TUX" ? 1 : -1;
+    const edge = toward > 0 ? r.x + r.w - 4 : r.x + 4;
+    this.field.effects.sparks(
+      edge,
+      r.y + r.h * 0.4,
+      SPARK,
+      weight === "normal" ? 18 : 32,
+      weight === "normal" ? 130 : 170,
+      toward,
+    );
     this.floatChange(side, event);
     const shake = weight === "normal" ? undefined : this.shakeScreen();
     const blink = tween(0.45, (p) => {

@@ -17,6 +17,7 @@ import { blit, drawText, drawTiny, fillRect, hex, textWidth, tintRect, tinyWidth
 import { Effects } from "./effects";
 import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
 import type { Rect } from "./input";
+import { chevrons, confusion, DULL, dullAmount, glint, headTop, question, sag, shimmering } from "./marks";
 import type { Combatant, Side } from "./model";
 import { frame, type Sheet, type Sheets } from "./sprites";
 import { statusTags } from "./text";
@@ -85,6 +86,7 @@ const IDLES: Record<string, Idle> = {
   dns: (t) => ({ pose: withBlink(`spin${Math.floor(t / 0.35) % 4}`, t % 4.7 < 0.2), bob: t % 1.4 < 0.7 ? -1 : 0 }),
 };
 
+const ICONS_BOTTOM = 2 + ICON_SIZE.h;
 const BOX_WIDTH = 112;
 const BOXES: Record<Side, { x: number; y: number; h: number; tail: "left" | "right" }> = {
   OPPONENT: { x: 4, y: 6, h: 36, tail: "right" },
@@ -96,6 +98,9 @@ const PLATFORMS: Record<Side, { x: number; y: number; rx: number; ry: number }> 
 };
 const NAME = hex("#404040");
 const NAME_SHADOW = hex("#d0d0b8");
+/** Lowest a `?` may start: its outline stays below the Opponent's status box (Tux) or the icons (Opponent). */
+const TUX_QUESTION_MIN = BOXES.OPPONENT.y + BOXES.OPPONENT.h + 2;
+const ICON_QUESTION_MIN = ICONS_BOTTOM + 2;
 const TAG = hex("#7060a0");
 const FLOAT_SECONDS = 0.9;
 /** How long an Arena's reaction to a hit (the NOC's spiking graphs) takes to fade. */
@@ -234,12 +239,37 @@ export class Field {
     const { name, bob } = this.pose(side, t);
     const r = this.bounds(side);
     const pic = frame(a.sheet, frozen ? "rest" : name);
-    blit(fb, pic, r.x, r.y + (frozen ? 0 : bob) + a.sink, {
+    const c = this.shown[side];
+    const x = r.x;
+    const y = r.y + (frozen ? 0 : bob) + a.sink;
+    const marked = a.sink === 0;
+    const overlay = marked && a.solid === undefined;
+    const dots = (list: { x: number; y: number; color: Color }[]) => {
+      for (const d of list) fb.set(d.x, d.y, d.color);
+    };
+    const orbit =
+      overlay && c.confusedTurns > 0
+        ? confusion(x + r.w / 2, y + headTop(pic), r.w, t, side === "TUX" ? TUX_QUESTION_MIN : ICON_QUESTION_MIN)
+        : [];
+    const drawOrbit = (front: boolean) => {
+      for (const o of orbit) if (o.front === front) dots(question(o.x, o.y, o.color));
+    };
+    if (marked) dots(sag(pic, x, y, c.stages.defense));
+    drawOrbit(false);
+    blit(fb, pic, x, y, {
       solid: a.solid,
       tint: a.tint,
       tintAmount: a.tintAmount,
+      fade: DULL,
+      fadeAmount: dullAmount(c.stages.attack),
+      checker: overlay && c.stages.evasion > 0 && shimmering(t),
       clipBottom: a.sheet.height - a.sink,
     });
+    drawOrbit(true);
+    if (!overlay) return;
+    const facing = side === "TUX" ? 1 : -1;
+    if (c.stages.attack > 0) dots(chevrons(x + r.w / 2 - facing * (r.w / 2 + 5), y + r.h * 0.6, r.h * 0.4, t));
+    if (c.stages.defense > 0) dots(glint(x + r.w / 2 + facing * r.w * 0.22, y + r.h * 0.3, t));
   }
 
   private drawStatus(fb: Framebuffer, side: Side): void {

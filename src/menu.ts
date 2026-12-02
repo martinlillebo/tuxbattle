@@ -65,6 +65,30 @@ const LIST_BOX: Rect = { x: 240 - LIST_W, y: PANEL_Y, w: LIST_W, h: PANEL_HEIGHT
 const INFO_BOX: Rect = { x: 0, y: PANEL_Y, w: 240 - LIST_W, h: PANEL_HEIGHT };
 const ENTRY_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({ x: LIST_BOX.x + 4, y: 114 + i * 10, w: LIST_W - 8, h: 10 }));
 
+/** A small pill button with a label, e.g. USE in a list's info box. */
+export function drawPill(fb: Framebuffer, r: Rect, label: string, style: ButtonStyle = BUTTONS.fight): void {
+  drawButton(fb, r.x, r.y, r.w, r.h, style, false, false);
+  drawText(
+    fb,
+    label,
+    r.x + (r.w - textWidth(label)) / 2,
+    r.y + Math.floor((r.h - 7) / 2) + 1,
+    hex("#282828"),
+    style.fill,
+  );
+}
+
+/** The pill in a list's info box, bottom-right. */
+export function infoButtonRect(label: string, box: Rect): Rect {
+  const w = textWidth(label) + 10;
+  return { x: box.x + box.w - w - 4, y: box.y + box.h - 17, w, h: 13 };
+}
+
+/** A pill's touch target: the drawn pill plus 3 px on every side. */
+export function padded(r: Rect): Rect {
+  return { x: r.x - 3, y: r.y - 3, w: r.w + 6, h: r.h + 6 };
+}
+
 export type Mode = "message" | "actions" | "list";
 
 export class Menu {
@@ -91,6 +115,8 @@ export class Menu {
   private asking = "";
   /** A one-off remark replacing the info line ("It won't have any effect."). */
   note = "";
+  /** The label of the pill button in the info box while a list is open. */
+  buttonLabel = "USE";
 
   /** Battle text split into pages of three lines: each line wrapped, keeping its colour. */
   static pages(lines: readonly Line[]): Line[][] {
@@ -160,7 +186,8 @@ export class Menu {
   }
 
   /** What a point hits: an entry's index, "panel" (the dialog box), or "outside". */
-  hit(x: number, y: number): number | "panel" | "outside" {
+  hit(x: number, y: number): number | "button" | "panel" | "outside" {
+    if (this.mode === "list" && contains(padded(infoButtonRect(this.buttonLabel, INFO_BOX)), x, y)) return "button";
     const rects = this.mode === "actions" ? BUTTON_RECTS : this.mode === "list" ? ENTRY_RECTS : [];
     const index = rects.slice(0, this.entries.length).findIndex((r) => contains(r, x, y));
     if (index >= 0) return index;
@@ -223,6 +250,7 @@ export class Menu {
     const entry = this.entries[this.cursor];
     drawInfoPanel(fb, entry?.info ?? "", entry?.flavor ?? "", this.note, INFO_BOX);
     drawEntryList(fb, LIST_BOX, ENTRY_RECTS, this.entries, this.cursor, this.nudged());
+    drawPill(fb, infoButtonRect(this.buttonLabel, INFO_BOX), this.buttonLabel);
   }
 }
 

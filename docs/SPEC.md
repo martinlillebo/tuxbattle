@@ -42,6 +42,8 @@ To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it
    - "WHO'S ON CALL?": the Responder. Only TUX for now, but the step shows anyway (the user's call): roles such as SysAdmin and Tech Lead will join the list.
    - "WHAT BROKE?": the Opponent: RANDOM, then the five Opponents, the boss last. The chosen Responder stands on its platform; the highlighted Opponent idles on its own (RANDOM: a black silhouette cycling through them).
    - A lavender list box on the right; the teal info box shows the highlighted entry's Level and HP, and its blurb. Back from the second step returns to the first. The picks are remembered for the visit (first time, the cursor rests on RANDOM).
+   - A pill button right of the step's header confirms the highlighted entry: NEXT on the first step, FIGHT! on the second. It works for every pointer.
+   - Picking on touch takes two taps (session 12, after the user's phone playtest), so LOPS can read an entry first: a tap highlights an entry, and a tap on the highlighted entry or on the button chooses it. A mouse click on an entry chooses at once (hovering already highlights), as do Enter and `1`–`4`.
    - `?responder=ID` and `?opponent=ID` fix a pick and skip its step.
 3. **Intro**, Gen 3 style: black blinds open on the Arena, and both platforms slide in from opposite sides, the Opponent riding its own as a black silhouette. The Opponent fills in with colour with its own line (the Bug's: "A wild BUG appeared in production!") and its status box slides in. Then the Responder pops out in a white flash ("LOPS sent out TUX!") and its box slides in.
 4. Each Turn, the opening menu asks "What will TUX do?" (the Responder's name) with four Actions:
@@ -145,6 +147,7 @@ The bottom panel (confirmed by the user in session 3):
 - **Battle text:** one full-width teal box, three lines of 36 characters. A Move's or Item's headline and flavour line type out together; longer text goes in pages of three lines, each waiting for LOPS.
 - **Actions:** "What will / TUX do?" in a white box on the left, the four pill buttons in a 2×2 grid on the right.
 - **Lists** (Moves, Bag, Party), as in the reference: the entries in a lavender box in the panel's right part, where the Action buttons were, one per row; the highlighted entry's info (yellow: "PP 5/5" over "Restores 35% HP", one part per line) in a teal box on the left. Lists show no flavour lines: the user dropped them in session 9, since the panel has no room for them (they still type out when the Move or Item is used).
+- **Picking from a list on touch** works as in the Chooser: a tap highlights, a tap on the highlighted entry or on the list's pill button chooses. The button sits in the info box's bottom-right corner, clear of its text: USE for Moves and Items, SHIFT for the Party (Gen 3's label; it gives the "already in battle" line). The Action buttons and the Menu still act on one tap.
 
 ### Text
 
@@ -160,7 +163,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 ### Battlefield
 
 - **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name (words 4 pixels apart, tighter than monogram's space, so EXPIRED CERT clears its Level), the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage and Confused tags (`ATK+1 DEF-2 CONF`, or `A+1 D-2 ?` where that doesn't fit). Tux's box has a decorative UPTIME bar (always 90% full).
-- **Arenas** (cycled from the Menu or `b`; a Toast names the new one, with its Weather if that's on):
+- **Arenas** (cycled from the Menu or `b`: RANDOM, Server room, NOC, 3 AM, Route 404, The Cloud, then RANDOM again; a Toast names the new one, with its Weather if that's on). RANDOM, the default since session 12, picks one of the five for each Battle when the Chooser opens (or when the Battle starts, if the URL skips the Chooser), all equally likely; the Battle keeps the Arena the Chooser showed. Switching to RANDOM picks a new one at once, different from the one showing. Its Toast reads "Random Arena: NOC" (the longest, "Random Arena: The Cloud · outage storms", just fits), and the Menu shows "Now: random (NOC)". The pick uses a random number generator of its own, so it never changes a Battle's rolls.
   - Server room: racks with blinking LEDs.
   - NOC: a wall of monitors graphing prod; every hit spikes the graphs red and drops the SLA panel from 99.9% to 97.3% for a moment.
   - 3 AM: the on-call engineer's dark bedroom: a moonlit window, a laptop on the floor scrolling a terminal and lighting the floor, a bed; every 6 s the phone on the windowsill buzzes with a page showing 03:14. Tux stands on a rug, the Opponent on a duvet it dragged off the bed.
@@ -226,7 +229,7 @@ Synthesised in the browser and played through Web Audio; no audio files ([ADR 00
 | Key | Touch / mouse | Action |
 |---|---|---|
 | `↑↓←→` / `hjkl` | hover (mouse) | Move the selection |
-| `Enter` / `Space` / `z` | tap or click an entry; tap or click the dialog box | Choose; continue past battle text |
+| `Enter` / `Space` / `z` | click an entry; tap the highlighted entry (a tap on another one highlights it) or the list's button; tap or click the dialog box | Choose; continue past battle text |
 | `Esc` / `Backspace` / `x` | right-click; tap outside the open list | Back to the Actions; at the Actions, `Esc` opens the Menu |
 | `1`–`4` | | Choose an entry directly |
 | `Esc` (at the Actions or after the Outcome) | MENU icon | Menu (`Esc` or the icon again closes it) |
@@ -241,9 +244,9 @@ The browser's context menu is suppressed on the game. URL parameters: `?opponent
 
 ## Settings
 
-Sound effects, music level, Arena and Weather are saved in the browser (`localStorage`, on every change) and restored on the next visit. Anything missing or unreadable falls back to the defaults (effects on, music off, Server room, no Weather); if the browser blocks storage, Settings last for the visit only.
+Sound effects, music level, Arena (RANDOM or one of the five) and Weather are saved in the browser (`localStorage`, on every change) and restored on the next visit. Anything missing or unreadable falls back to the defaults (effects on, music off, a RANDOM Arena, no Weather); if the browser blocks storage, Settings last for the visit only. A visit before session 12 saved the Server room as its Arena (every change saves every Setting), so cycling on with `b` past The Cloud brings RANDOM back.
 
-## Architecture (planned; the slice settles it)
+## Architecture
 
 ```
 content.ts ─▶ battle.ts ──Events──▶ scenes (title, chooser, battle) ─┬─▶ field      Arena, platforms, sprites, boxes, compositing
@@ -274,7 +277,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-02, at the end of session 11.
+Updated with every change. Last updated 2026-12-02, in session 12.
 
 | Area | Status |
 |---|---|
@@ -298,6 +301,7 @@ Updated with every change. Last updated 2026-12-02, at the end of session 11.
 | Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
 | Chooser: the Responder (only Tux for now) and the Opponent (or RANDOM) before every Battle; the Responder as a concept in content, rules and UI | Done (session 11): `src/scenes/chooser.ts`; adding a Responder is content, art and balance work (see Next up) |
 | SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | Planned (sketched in session 11, under *Responders*) |
+| Phone playtest (session 12) and its fixes: two-tap picking on touch with NEXT/FIGHT!/USE/SHIFT buttons, the Menu (was the START menu), a RANDOM Arena by default, a Help line for phones | Done (session 12); awaiting the user's second phone test. Untested: Chrome on Android, Safari on iOS |
 | Hosting | Deferred |
 
 ### Next up
@@ -306,11 +310,13 @@ Updated with every change. Last updated 2026-12-02, at the end of session 11.
 
 **Parity is done** (session 8): every Status row but Hosting. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
+**Session 12** ran the phone playtest and built its fixes (see the Status row); the user still has to try them on the phone. The agreed order after that: Hosting, then the SysAdmin, then animations for Patch and CIS Hardening, then the rest of the Backlog.
+
 **Session 11** added the Chooser and the Responder concept, and sketched the SysAdmin (nothing half-done in code). The user accepted the Chooser as built. Next: build the SysAdmin. Start by revisiting the Moves with the user (they asked to), then the rest of the sketch under *Responders* (Bag, stats, the back view) and its open points; then, in this order: per-Responder Bags, content, art (`art/sysadmin.ts`, a subagent), idle, balance strategies and targets. See *Adding a Responder* below.
 
 **TODO** (from session 10):
 
-- [ ] **Playtest on phones:** touch, landscape, the rotate hint. Serve on the LAN (`bun run dev --host`) and play on a phone.
+- [x] **Playtest on phones** (session 12, Firefox on Android 16, the build served on the LAN): rotate hint, scaling, sound, taps and gestures all fine. The user's findings became session 12's changes: two-tap picking on touch, the Menu rename, a RANDOM Arena, a Help line for phones. Not yet tried: Chrome on Android and Safari on iOS (they may be stricter about starting audio: it unlocks on the first `pointerdown`, which the HTML standard doesn't count as a user gesture for touch; `pointerup` does). To repeat: `bun run build`, then serve `dist/` on `0.0.0.0` (the `dev` script has no `--host`).
 - [ ] **Hosting:** deferred. The build is static and works from any sub-path and in an iframe, so any static host will do; the user picks one.
 - [ ] **Backlog** (below), recommended first: the Move animations listed there, then a Tux back sprite, more Opponents, a smarter AI, or the on-call campaign.
 
@@ -348,7 +354,7 @@ Settled in session 4:
 
 Settled in session 3:
 
-- The bottom-panel layout stays as built (lists pop up over Tux).
+- The bottom-panel layout stays as built (the lists popped up over Tux then; session 9 moved them into the panel).
 - After the Outcome, Enter or a tap starts a new Battle too, also once the START menu exists.
 - `Esc` at the Actions opens the START menu (`Tab` is dropped: browsers use it to move focus, which also leaves an iframe). Until the START menu exists, the START icon starts a new Battle.
 - Tapping outside an open list goes back; the Title screen shows once per visit.
@@ -381,13 +387,12 @@ Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin
 ### Backlog
 
 - More Responders (the user's plan): roles such as SysAdmin and Tech Lead. Earlier ideas: Ferris (Rust), Go Gopher, Puffy (OpenBSD), Beastie (BSD), Moby Dock (Docker), Phippy (Kubernetes).
-- A Tux back sprite (Gen 3 convention; the user's call, since Tux's face is his charm); Move animations for the remaining six Moves.
+- A Tux back sprite (Gen 3 convention; the user's call, since Tux's face is his charm); Move animations for Patch and CIS Hardening (Tux's two Moves without one) and the Items.
 - More Opponents: Race Condition, Zombie Process, Technical Debt. Move animations for the Opponents' signature Moves.
 - A smarter Opponent AI; types and effectiveness; a meaningful Speed stat.
 - An "on-call shift" campaign of several Battles.
 - Desktop builds (Tauri), if a link isn't enough.
 
-Known gaps: the reference's Tux, Bug and Arena looks were designed for octant cells; at 240×160 they'll need adjusting.
 
 ## History
 
@@ -402,3 +407,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 - **Session 9 (2026-12-02):** the lists moved into the bottom panel beside their info, without flavour lines; git bisect's commit row shrunk and moved beside Tux; its flavour line is now "'fix thing', by you, 3 years ago".
 - **Session 10 (2026-12-02):** the user accepted session 8's work; status-box names got a narrower word space (EXPIRED CERT clears SEV2); the Bug Tracker's throw, drop, bounce and rock follow the reference; a TODO for the next session.
 - **Session 11 (2026-12-02):** the Responder: Tux became the first of several planned Responders (roles such as SysAdmin and Tech Lead), in content, rules, battle text and sprites; the Chooser before every Battle (Responder, then Opponent or RANDOM), with `?responder=`; the user accepted it. Sketched the SysAdmin; settled that each Responder has its own Bag.
+- **Session 12 (2026-12-02):** ordered the TODOs (phone playtest, Hosting, SysAdmin, then the Backlog); the phone playtest (Firefox on Android) passed, and the user's findings became two-tap picking on touch with pill buttons, the START menu renamed the Menu, a RANDOM Arena as the default, and a Help line for phones.

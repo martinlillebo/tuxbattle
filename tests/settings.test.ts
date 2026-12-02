@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DEFAULT_SETTINGS, loadSettings, type SettingsStorage } from "../src/settings";
+import { DEFAULT_SETTINGS, loadSettings, RANDOM_ARENA, type SettingsStorage } from "../src/settings";
 import { headlessGame } from "../tools/headless";
 
 function memory(initial: Record<string, string> = {}): SettingsStorage & { data: Record<string, string> } {
@@ -21,7 +21,7 @@ test("Settings changed in one visit are restored on the next", async () => {
   first.input({ command: "arena" });
   first.input({ command: "weather" });
   const next = await headlessGame({ storage });
-  expect(next.settings).toEqual({ musicLevel: 1, sound: false, arena: 1, weather: true });
+  expect(next.settings).toEqual({ musicLevel: 1, sound: false, arena: 0, weather: true });
 });
 
 test("missing, broken or out-of-range saved Settings fall back to the defaults", () => {
@@ -44,4 +44,19 @@ test("storage that throws doesn't stop the game", async () => {
   expect(game.settings).toEqual(DEFAULT_SETTINGS);
   game.input({ command: "sound" });
   expect(game.settings.sound).toBe(false);
+});
+
+test('RANDOM is the default, saved as "random"; old indices still load; junk falls back to RANDOM', async () => {
+  expect(DEFAULT_SETTINGS.arena).toBe(RANDOM_ARENA);
+  const storage = memory();
+  const game = await headlessGame({ storage });
+  for (let i = 0; i < 6; i++) game.input({ command: "arena" });
+  expect(game.settings.arena).toBe(RANDOM_ARENA);
+  expect(JSON.parse(storage.data["tuxbattle.settings"] ?? "{}").arena).toBe("random");
+  expect((await headlessGame({ storage })).settings.arena).toBe(RANDOM_ARENA);
+  const load = (arena: unknown) => loadSettings(memory({ "tuxbattle.settings": JSON.stringify({ arena }) })).arena;
+  expect(load(3)).toBe(3);
+  expect(load(99)).toBe(RANDOM_ARENA);
+  expect(load("nonsense")).toBe(RANDOM_ARENA);
+  expect(load(undefined)).toBe(RANDOM_ARENA);
 });

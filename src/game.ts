@@ -15,6 +15,7 @@ import {
   DEFAULT_SETTINGS,
   loadSettings,
   MUSIC_VOLUMES,
+  RANDOM_ARENA,
   type Settings,
   type SettingsStorage,
   saveSettings,
@@ -53,6 +54,8 @@ export interface GameOptions {
   settings?: Settings;
   /** Load the Settings from here (unless `settings` is given) and save them on every change. */
   storage?: SettingsStorage;
+  /** Picks the Arena when the Arena Setting is RANDOM; apart from `rng`, so Battles roll the same either way. */
+  arenaRng?: Random;
 }
 
 export class Game {
@@ -66,7 +69,10 @@ export class Game {
   instant: boolean;
   settings: Settings;
   scene: Scene;
+  /** The index into ARENAS showing now: the Setting, or what RANDOM picked. */
+  arenaShowing = 0;
   private readonly storage: SettingsStorage | undefined;
+  private readonly arenaRng: Random;
 
   constructor(options: GameOptions) {
     this.sheets = options.sheets;
@@ -77,17 +83,28 @@ export class Game {
     this.instant = options.instant ?? false;
     this.storage = options.storage;
     this.settings = options.settings ?? (this.storage ? loadSettings(this.storage) : { ...DEFAULT_SETTINGS });
+    this.arenaRng = options.arenaRng ?? new SeededRandom();
     this.scene = options.title === false ? this.nextScene() : new TitleScene(this);
+  }
+
+  /** The Setting's Arena, or for RANDOM a random one (other than `not`, if given). */
+  private pickArena(not?: number): number {
+    if (this.settings.arena !== RANDOM_ARENA) return this.settings.arena;
+    const options = ARENAS.map((_, i) => i).filter((i) => i !== not);
+    return this.arenaRng.choice(options);
   }
 
   /** The Chooser, or straight the Battle when both Combatants are fixed. */
   private nextScene(): Scene {
+    this.arenaShowing = this.pickArena();
     if (this.responder && this.opponent) return this.battleScene(this.responder, this.opponent);
     return new ChooserScene(this);
   }
 
   private battleScene(responder: ResponderId, opponent: OpponentId | undefined): BattleScene {
-    return new BattleScene(this, new Battle({ rng: this.rng, responder, opponent }));
+    const scene = new BattleScene(this, new Battle({ rng: this.rng, responder, opponent }));
+    scene.field.arena = ARENAS[this.arenaShowing] ?? scene.field.arena;
+    return scene;
   }
 
   /** Leave the Title screen: the first key, click or tap also unlocks audio. */
@@ -111,7 +128,7 @@ export class Game {
   applyArena(field: Field): void {
     field.musicLevel = this.settings.musicLevel;
     field.soundOn = this.settings.sound;
-    field.arena = ARENAS[this.settings.arena] ?? field.arena;
+    field.arena = ARENAS[this.arenaShowing] ?? field.arena;
     field.weather = this.settings.weather;
   }
 
@@ -126,17 +143,20 @@ export class Game {
   }
 
   nextArena(): void {
-    this.settings.arena = (this.settings.arena + 1) % ARENAS.length;
+    const next = this.settings.arena + 1;
+    this.settings.arena = next >= ARENAS.length ? RANDOM_ARENA : next;
+    this.arenaShowing = this.pickArena(this.arenaShowing);
     this.applySettings();
-    const arena = ARENAS[this.settings.arena];
+    const arena = ARENAS[this.arenaShowing];
     const weather = this.settings.weather && arena?.weather ? ` · ${arena.weather}` : "";
-    this.toast(`Arena: ${arena?.name}${weather}`);
+    const label = this.settings.arena === RANDOM_ARENA ? "Random Arena" : "Arena";
+    this.toast(`${label}: ${arena?.name}${weather}`);
   }
 
   toggleWeather(): void {
     this.settings.weather = !this.settings.weather;
     this.applySettings();
-    const arena = ARENAS[this.settings.arena];
+    const arena = ARENAS[this.arenaShowing];
     if (!this.settings.weather) this.toast("Weather off");
     else if (arena?.weather) this.toast(`Weather: ${arena.weather}`);
     else this.toast(`Weather on: none in ${arena?.name}`);

@@ -5,6 +5,7 @@ import { DEFAULT_RESPONDER } from "../src/content";
 import { Framebuffer } from "../src/framebuffer";
 import { Game, type GameOptions } from "../src/game";
 import { BattleScene } from "../src/scenes/battle";
+import { DEFAULT_SETTINGS } from "../src/settings";
 import { loadSheets, type ReadBytes } from "../src/sprites";
 
 export const readFile: ReadBytes = (path) => Bun.file(path).bytes();
@@ -17,6 +18,7 @@ export async function headlessGame(options: Partial<GameOptions> = {}): Promise<
     audio: new SilentAudio(),
     title: false,
     responder: DEFAULT_RESPONDER,
+    ...(options.storage ? {} : { settings: { ...DEFAULT_SETTINGS, arena: 0 } }),
     ...options,
   }) as Game & { audio: SilentAudio };
 }

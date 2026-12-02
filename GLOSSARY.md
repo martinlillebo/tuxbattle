@@ -48,7 +48,7 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **Status mark**: A lasting sign of a Combatant's status on the field: circling `?` while Confused, rising chevrons or greyed colours for a raised or lowered Attack, a glint or a sag for Defense, a shimmer for a raised Evasion. Drawn from the latest snapshot, like the Mood.
 
-**Arena**: The backdrop a Battle takes place in (Server room, NOC, 3 AM, Route 404, The Cloud). A Setting. Purely cosmetic: it never affects the rules.
+**Arena**: The backdrop a Battle takes place in (Server room, NOC, 3 AM, Route 404, The Cloud). A Setting: one of the five, or RANDOM (the default), which picks one for each Battle. Purely cosmetic: it never affects the rules.
 
 **Track**: The battle music, Battle in Production: an intro, then a loop of sections. There is only one, and every Battle plays it.
 

@@ -5,7 +5,7 @@ import { drawText, hex, textWidth } from "./draw";
 import type { Framebuffer } from "./framebuffer";
 import { contains, type Rect } from "./input";
 import { drawEntryList, drawInfoPanel, type Entry, FLAVOR, INFO, NUDGE_AT, NUDGE_PERIOD, TEXT_SHADOW } from "./menu";
-import type { Settings } from "./settings";
+import { RANDOM_ARENA, type Settings } from "./settings";
 
 export type MenuAction = "arena" | "weather" | "music" | "sound" | "newBattle" | "help" | "exit";
 const ACTIONS: readonly MenuAction[] = ["arena", "weather", "music", "sound", "newBattle", "help", "exit"];
@@ -92,15 +92,16 @@ export class GameMenu {
     return contains(BOX, x, y) ? "box" : "outside";
   }
 
-  entries(settings: Settings): Entry[] {
-    const arena = ARENAS[settings.arena];
+  entries(settings: Settings, showing: number): Entry[] {
+    const random = settings.arena === RANDOM_ARENA;
+    const arena = ARENAS[random ? showing : settings.arena];
     const weather = !settings.weather
       ? "Now: off"
       : arena?.weather
         ? `Now: ${arena.weather}`
         : `Now: on, none in ${arena?.name}`;
     const info = [
-      [`Now: ${arena?.name}`, "» Where the incident happens. Key: b"],
+      [random ? `Now: random (${arena?.name})` : `Now: ${arena?.name}`, "» Where the incident happens. Key: b"],
       [weather, "» Packet loss on Route 404, storms in The Cloud. Key: w"],
       [`Now: ${MUSIC_NAMES[settings.musicLevel] ?? "off"}`, "» Battle in Production. Key: m"],
       [`Now: ${settings.sound ? "on" : "off"}`, "» Beeps, booms and doom. Key: s"],
@@ -111,13 +112,13 @@ export class GameMenu {
     return LABELS.map((label, i) => ({ label, enabled: true, info: info[i]?.[0] ?? "", flavor: info[i]?.[1] ?? "" }));
   }
 
-  draw(fb: Framebuffer, settings: Settings): void {
+  draw(fb: Framebuffer, settings: Settings, showing: number): void {
     if (this.help) {
       this.drawHelp(fb);
       return;
     }
     if (!this.open) return;
-    const entries = this.entries(settings);
+    const entries = this.entries(settings, showing);
     const entry = entries[this.cursor];
     drawInfoPanel(fb, entry?.info ?? "", entry?.flavor ?? "");
     const nudged = (this.clock - this.cursorAt) % NUDGE_PERIOD >= NUDGE_AT;

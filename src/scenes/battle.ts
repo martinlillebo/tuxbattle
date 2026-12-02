@@ -10,7 +10,7 @@ import { kernelPanic, PanicConsole, STAMP_SCALES, StampCard, TICKET } from "../f
 import { type Color, type Framebuffer, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
 import { GameMenu } from "../game-menu";
-import { type Command, contains, type Input, PICKS } from "../input";
+import { type Command, contains, type Input, PICKS, type Pointer } from "../input";
 import { type Entry, FLAVOR, type Line, Menu } from "../menu";
 import {
   type BattleEvent,
@@ -185,10 +185,7 @@ export class BattleScene implements Scene {
   }
 
   syncSettings(): void {
-    this.field.musicLevel = this.game.settings.musicLevel;
-    this.field.soundOn = this.game.settings.sound;
-    this.field.arena = ARENAS[this.game.settings.arena] ?? this.field.arena;
-    this.field.weather = this.game.settings.weather;
+    this.game.applyArena(this.field);
   }
 
   // ---- the frame ----
@@ -216,7 +213,7 @@ export class BattleScene implements Scene {
     const { x, y } = this.field.shake;
     if (x || y) shiftField(fb, Math.round(x), Math.round(y));
     this.menu.draw(fb);
-    this.gameMenu.draw(fb, this.game.settings);
+    this.gameMenu.draw(fb, this.game.settings, this.game.arenaShowing);
     if (this.field.flash > 0) tintRect(fb, 0, 0, fb.width, fb.height, HIT_FLASH, this.field.flash);
   }
 
@@ -224,7 +221,7 @@ export class BattleScene implements Scene {
 
   input(input: Input): void {
     if ("pointer" in input) {
-      this.pointer(input.pointer.kind, input.pointer.x, input.pointer.y);
+      this.pointer(input.pointer);
       return;
     }
     const c = input.command;
@@ -330,7 +327,7 @@ export class BattleScene implements Scene {
     } else if (kind === "tap" && hit === "outside") this.closeMenu();
   }
 
-  private pointer(kind: "hover" | "tap" | "secondary", x: number, y: number): void {
+  private pointer({ kind, x, y, touch }: Pointer): void {
     if (this.gameMenu.help) {
       if (kind !== "hover") this.closeHelp();
       return;
@@ -359,8 +356,11 @@ export class BattleScene implements Scene {
       return;
     }
     if (typeof hit === "number") {
-      if (this.menu.entries[hit] && hit !== this.menu.cursor) this.menu.setCursor(hit);
-      if (kind === "tap") this.choose(hit);
+      const fresh = hit !== this.menu.cursor;
+      if (this.menu.entries[hit] && fresh) this.menu.setCursor(hit);
+      if (kind === "tap" && !(touch && fresh && this.menu.mode === "list")) this.choose(hit);
+    } else if (hit === "button") {
+      if (kind === "tap") this.choose(this.menu.cursor);
     } else if (kind === "tap" && hit === "outside" && this.menu.mode === "list") {
       this.back();
     }
@@ -391,12 +391,14 @@ export class BattleScene implements Scene {
 
   private showFight(): void {
     this.screen = "fight";
+    this.menu.buttonLabel = "USE";
     const me = this.battle.responder;
     this.menu.showList(me.moves.map((m) => moveEntry(m, me.pp[m.id])));
   }
 
   private showBag(): void {
     this.screen = "bag";
+    this.menu.buttonLabel = "USE";
     const b = this.battle;
     const names = [b.responder.name, b.opponent.name];
     this.menu.showList(
@@ -410,6 +412,7 @@ export class BattleScene implements Scene {
 
   private showParty(): void {
     this.screen = "party";
+    this.menu.buttonLabel = "SHIFT";
     const me = this.battle.responder;
     const status = [`HP ${me.hp}/${me.maxHp}`, statusTags(me)].filter(Boolean).join(" · ");
     this.menu.showList([{ label: me.name.toUpperCase(), enabled: true, info: status }]);

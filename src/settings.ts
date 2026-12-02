@@ -4,16 +4,19 @@ import { ARENAS } from "./arenas";
 /** What the ♪ icon or `m` cycles through: off, quiet, medium, loud. */
 export const MUSIC_VOLUMES = [0, 0.25, 0.5, 1] as const;
 
+/** The Arena Setting for RANDOM; saved as "random". */
+export const RANDOM_ARENA = -1;
+
 export interface Settings {
   /** An index into MUSIC_VOLUMES. */
   musicLevel: number;
   sound: boolean;
-  /** An index into ARENAS. */
+  /** An index into ARENAS, or RANDOM_ARENA: the Game picks an Arena for each Battle. */
   arena: number;
   weather: boolean;
 }
 
-export const DEFAULT_SETTINGS: Readonly<Settings> = { musicLevel: 0, sound: true, arena: 0, weather: false };
+export const DEFAULT_SETTINGS: Readonly<Settings> = { musicLevel: 0, sound: true, arena: RANDOM_ARENA, weather: false };
 
 /** Where Settings are kept: `localStorage` in the browser, a stand-in in tests. */
 export type SettingsStorage = Pick<Storage, "getItem" | "setItem">;
@@ -26,6 +29,10 @@ function index(value: unknown, length: number, fallback: number): number {
 
 function flag(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
+}
+
+function arenaChoice(value: unknown): number {
+  return value === "random" ? RANDOM_ARENA : index(value, ARENAS.length, RANDOM_ARENA);
 }
 
 /** The saved Settings, with defaults for anything missing or unreadable. */
@@ -41,14 +48,17 @@ export function loadSettings(storage: SettingsStorage): Settings {
   return {
     musicLevel: index(saved.musicLevel, MUSIC_VOLUMES.length, d.musicLevel),
     sound: flag(saved.sound, d.sound),
-    arena: index(saved.arena, ARENAS.length, d.arena),
+    arena: arenaChoice(saved.arena),
     weather: flag(saved.weather, d.weather),
   };
 }
 
 export function saveSettings(storage: SettingsStorage, settings: Settings): void {
   try {
-    storage.setItem(KEY, JSON.stringify(settings));
+    storage.setItem(
+      KEY,
+      JSON.stringify({ ...settings, arena: settings.arena === RANDOM_ARENA ? "random" : settings.arena }),
+    );
   } catch {
     // full or blocked storage: the Settings last for this visit only
   }

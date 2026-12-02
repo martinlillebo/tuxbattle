@@ -63,7 +63,13 @@ async function main(): Promise<void> {
   });
   canvas.addEventListener("pointerdown", (event) => {
     event.preventDefault();
-    game.input({ pointer: { kind: event.button === 2 ? "secondary" : "tap", ...toScreen(event) } });
+    game.input({
+      pointer: {
+        kind: event.button === 2 ? "secondary" : "tap",
+        touch: event.pointerType === "touch" || event.pointerType === "pen",
+        ...toScreen(event),
+      },
+    });
   });
   canvas.addEventListener("pointermove", (event) => {
     if (event.pointerType === "mouse") game.input({ pointer: { kind: "hover", ...toScreen(event) } });

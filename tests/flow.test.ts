@@ -7,6 +7,7 @@ import { BattleScene } from "../src/scenes/battle";
 import { ChooserScene } from "../src/scenes/chooser";
 import { TitleScene } from "../src/scenes/title";
 import { advance, FRAME, headlessGame, render, settle } from "../tools/headless";
+import { FixedRandom } from "./support";
 
 function scene(game: Game): BattleScene {
   if (!(game.scene instanceof BattleScene)) throw new Error("not in a Battle");
@@ -22,7 +23,7 @@ function press(game: Game, ...commands: Command[]): void {
 }
 
 async function battle(seed = 1, opponent: (typeof OPPONENT_IDS)[number] = "bug") {
-  const game = await headlessGame({ rng: new SeededRandom(seed), opponent });
+  const game = await headlessGame({ rng: new SeededRandom(seed), arenaRng: new FixedRandom(), opponent });
   settle(game);
   return game;
 }
@@ -160,7 +161,9 @@ test("b cycles the Arenas and w switches Weather, with a toast; both outlast the
   game.input({ command: "restart" });
   expect(scene(game).field.arena.name).toBe("Route 404");
   expect(scene(game).field.weather).toBe(true);
-  press(game, "arena", "arena");
+  press(game, "arena");
+  press(game, "arena");
+  expect(scene(game).field.toast?.text).toBe("Random Arena: Server room");
   expect(scene(game).field.arena.name).toBe("Server room");
   press(game, "weather", "weather");
   expect(scene(game).field.toast?.text).toBe("Weather on: none in Server room");

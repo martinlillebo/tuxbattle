@@ -24,6 +24,8 @@ export interface Pointer {
   kind: "hover" | "tap" | "secondary";
   x: number;
   y: number;
+  /** A finger or pen rather than a mouse: lists take two taps. */
+  touch?: boolean;
 }
 
 export type Input = { command: Command } | { pointer: Pointer };

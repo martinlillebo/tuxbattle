@@ -12,8 +12,8 @@ import { drawText, hex, textWidth } from "../draw";
 import { Field, ICONS } from "../field";
 import type { Framebuffer } from "../framebuffer";
 import type { Game, Scene } from "../game";
-import { contains, type Input, PICKS, type Rect } from "../input";
-import { drawEntryList, drawInfoPanel, type Entry, NUDGE_AT, NUDGE_PERIOD } from "../menu";
+import { contains, type Input, PICKS, type Pointer, type Rect } from "../input";
+import { drawEntryList, drawInfoPanel, drawPill, type Entry, NUDGE_AT, NUDGE_PERIOD, padded } from "../menu";
 import { Combatant } from "../model";
 import { sheetFor } from "../sprites";
 
@@ -33,6 +33,8 @@ export const CHOOSER_ROWS: Rect[] = [0, 1, 2, 3, 4, 5].map((i) => ({
   h: ROW,
 }));
 const HEADERS: Record<Step, string> = { responder: "WHO'S ON CALL?", opponent: "WHAT BROKE?" };
+
+const BUTTON_LABELS: Record<Step, string> = { responder: "NEXT", opponent: "FIGHT!" };
 
 const label = (id: CombatantId) => COMBATANTS[id].name.toUpperCase();
 const facts = (id: CombatantId) => `${COMBATANTS[id].level}, HP ${COMBATANTS[id].hp}`;
@@ -83,6 +85,11 @@ export class ChooserScene implements Scene {
         flavor: `» ${COMBATANTS[id].blurb}`,
       })),
     ];
+  }
+
+  private get buttonRect(): Rect {
+    const text = BUTTON_LABELS[this.step];
+    return { x: 4 + textWidth(HEADERS[this.step]) + 10 + 4, y: 6, w: textWidth(text) + 12, h: 13 };
   }
 
   get cursor(): number {
@@ -149,11 +156,12 @@ export class ChooserScene implements Scene {
     const w = textWidth(text) + 10;
     drawBox(fb, 4, 6, w, 13, { ...STATUS_BOX, fill: hex("#202830") }, 1);
     drawText(fb, text, 9, 8, hex("#e8eef8"), hex("#000000"));
+    drawPill(fb, this.buttonRect, BUTTON_LABELS[this.step]);
   }
 
   input(input: Input): void {
     if ("pointer" in input) {
-      this.pointer(input.pointer.kind, input.pointer.x, input.pointer.y);
+      this.pointer(input.pointer);
       return;
     }
     const count = this.entries.length;
@@ -169,7 +177,7 @@ export class ChooserScene implements Scene {
     this.sync();
   }
 
-  private pointer(kind: "hover" | "tap" | "secondary", x: number, y: number): void {
+  private pointer({ kind, x, y, touch }: Pointer): void {
     if (kind === "secondary") {
       this.back();
       return;
@@ -180,10 +188,16 @@ export class ChooserScene implements Scene {
       else if (icon === "sound") this.game.toggleSound();
       if (icon) return;
     }
+    if (kind === "tap" && contains(padded(this.buttonRect), x, y)) {
+      this.choose(this.cursor);
+      this.sync();
+      return;
+    }
     const row = CHOOSER_ROWS.slice(0, this.entries.length).findIndex((r) => contains(r, x, y));
     if (row >= 0) {
+      const fresh = row !== this.cursor;
       this.cursor = row;
-      if (kind === "tap") this.choose(row);
+      if (kind === "tap" && !(touch && fresh)) this.choose(row);
     } else if (kind === "tap" && !contains(LIST_BOX, x, y)) {
       this.back();
     }

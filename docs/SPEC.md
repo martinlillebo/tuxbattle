@@ -246,7 +246,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-02, in session 10.
+Updated with every change. Last updated 2026-12-02, at the end of session 10.
 
 | Area | Status |
 |---|---|
@@ -274,7 +274,13 @@ Updated with every change. Last updated 2026-12-02, in session 10.
 
 **The slice is done** (session 2) and the user has settled its open calls (session 3). Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`.
 
-**Parity is done** (session 8): every Status row but Hosting. Candidates for next, for the user to pick: a playtest pass on phones (touch, landscape), then Hosting or the Backlog. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
+**Parity is done** (session 8): every Status row but Hosting. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
+
+**TODO** (from session 10; nothing is half-done, so start session 11 by asking the user which to pick):
+
+- [ ] **Playtest on phones:** touch, landscape, the rotate hint. Serve on the LAN (`bun run dev --host`) and play on a phone.
+- [ ] **Hosting:** deferred. The build is static and works from any sub-path and in an iframe, so any static host will do; the user picks one.
+- [ ] **Backlog** (below), recommended first: the Move animations listed there, then a Tux back sprite, more Opponents, a smarter AI, or the on-call campaign.
 
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
@@ -360,3 +366,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 - **Session 7 (2026-12-01):** the Arenas and Weather: split `src/arenas/` into one file per Arena; the NOC, 3 AM, Route 404 and The Cloud (by subagents, reviewed here); `b` and `w` with Toasts; hits spike the Arena; thunder cued by lightning strikes. In our layout the NOC's SLA panel and the 3 AM window sit in the gap between the Opponent's status box and the Opponent, and bolts strike in that gap or right of the Opponent.
 - **Session 8 (2026-12-02):** saved Settings in `localStorage`; the START menu (Gen 3 style, pausing the Turn) and Help; Status marks; effects (sparks, sparkles, rings, stars, dust, glitch) and the proper Event animations; the git bisect and Friday hotfix animations; the Finales. Built by subagents, reviewed here.
 - **Session 9 (2026-12-02):** the lists moved into the bottom panel beside their info, without flavour lines; git bisect's commit row shrunk and moved beside Tux; its flavour line is now "'fix thing', by you, 3 years ago".
+- **Session 10 (2026-12-02):** the user accepted session 8's work; status-box names got a narrower word space (EXPIRED CERT clears SEV2); the Bug Tracker's throw, drop, bounce and rock follow the reference; a TODO for the next session.

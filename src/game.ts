@@ -9,24 +9,20 @@ import type { Random } from "./rng";
 import { SeededRandom } from "./rng";
 import { BattleScene } from "./scenes/battle";
 import { TitleScene } from "./scenes/title";
+import {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  MUSIC_VOLUMES,
+  type Settings,
+  type SettingsStorage,
+  saveSettings,
+} from "./settings";
 import type { Sheets } from "./sprites";
 
 export interface Scene {
   update(dt: number): void;
   draw(fb: Framebuffer): void;
   input(input: Input): void;
-}
-
-/** What the ♪ icon or `m` cycles through: off, quiet, medium, loud. */
-export const MUSIC_VOLUMES = [0, 0.25, 0.5, 1] as const;
-
-export interface Settings {
-  /** An index into MUSIC_VOLUMES. */
-  musicLevel: number;
-  sound: boolean;
-  /** An index into ARENAS. */
-  arena: number;
-  weather: boolean;
 }
 
 export interface GameOptions {
@@ -40,6 +36,8 @@ export interface GameOptions {
   /** Start with the Title screen (the default) or straight in a Battle. */
   title?: boolean;
   settings?: Settings;
+  /** Load the Settings from here (unless `settings` is given) and save them on every change. */
+  storage?: SettingsStorage;
 }
 
 export class Game {
@@ -50,6 +48,7 @@ export class Game {
   instant: boolean;
   settings: Settings;
   scene: Scene;
+  private readonly storage: SettingsStorage | undefined;
 
   constructor(options: GameOptions) {
     this.sheets = options.sheets;
@@ -57,7 +56,8 @@ export class Game {
     this.rng = options.rng ?? new SeededRandom();
     this.opponent = options.opponent;
     this.instant = options.instant ?? false;
-    this.settings = options.settings ?? { musicLevel: 0, sound: true, arena: 0, weather: false };
+    this.storage = options.storage;
+    this.settings = options.settings ?? (this.storage ? loadSettings(this.storage) : { ...DEFAULT_SETTINGS });
     this.scene = options.title === false ? this.battleScene() : new TitleScene(this);
   }
 
@@ -115,6 +115,7 @@ export class Game {
   }
 
   private applySettings(): void {
+    if (this.storage) saveSettings(this.storage, this.settings);
     if (this.scene instanceof BattleScene) this.scene.syncSettings();
   }
 

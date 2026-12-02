@@ -210,7 +210,7 @@ The browser's context menu is suppressed on the game. URL parameter: `?opponent=
 
 ## Settings
 
-Sound effects, music level, Arena and Weather are saved in the browser (`localStorage`) and restored on the next visit.
+Sound effects, music level, Arena and Weather are saved in the browser (`localStorage`, on every change) and restored on the next visit. Anything missing or unreadable falls back to the defaults (effects on, music off, Server room, no Weather); if the browser blocks storage, Settings last for the visit only.
 
 ## Architecture (planned; the slice settles it)
 
@@ -263,7 +263,7 @@ Updated with every change. Last updated 2026-12-01, at the end of session 7.
 | Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | In progress: Moods, the low-HP alarm and floating HP/MISS text work; Status marks, sparks and the proper Event animations remain |
 | Parity: git bisect and Friday hotfix animations | Planned |
 | Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Planned |
-| Parity: START menu, Help, saved Settings, `?opponent=` | In progress: `?opponent=` works |
+| Parity: START menu, Help, saved Settings, `?opponent=` | In progress: `?opponent=` and saved Settings (`src/settings.ts`) work |
 | Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
 | Hosting | Deferred |
 

@@ -30,10 +30,24 @@ function toScreen(event: PointerEvent | MouseEvent): { x: number; y: number } {
   };
 }
 
+/** `localStorage`, unless the browser blocks it (some iframes and privacy settings). */
+function storage(): Storage | undefined {
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 async function main(): Promise<void> {
   const sheets = await loadSheets(async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer()));
   const wanted = new URLSearchParams(location.search).get("opponent") ?? "";
-  const game = new Game({ sheets, audio: new WebAudio(), opponent: isOpponentId(wanted) ? wanted : undefined });
+  const game = new Game({
+    sheets,
+    audio: new WebAudio(),
+    opponent: isOpponentId(wanted) ? wanted : undefined,
+    storage: storage(),
+  });
 
   window.addEventListener("keydown", (event: KeyboardEvent) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;

@@ -51,6 +51,8 @@ const HIT_STOP = { normal: 0.1, big: 0.15, crit: 0.2 };
 const WHITE = hex("#f8f8f8");
 const SILHOUETTE = hex("#101018");
 const HIT_FLASH = hex("#ffffff");
+/** How far above the straight line the Bug Tracker flies at the top of its arc. */
+const THROW_ARC = 34;
 const DAMAGE_TEXT = hex("#ff6a5a");
 const HEAL_TEXT = hex("#70ff90");
 const MISS_TEXT = hex("#e8eef8");
@@ -668,7 +670,7 @@ export class BattleScene implements Scene {
         else yield* this.hop(a);
         return;
       case "catch_shake":
-        yield* this.wobble(this.field.tracker);
+        yield* this.rockTracker();
         return;
       case "caught": {
         const t = this.field.tracker;
@@ -991,23 +993,45 @@ export class BattleScene implements Scene {
     });
   }
 
+  /** From Tux's head in an arc to the Opponent, which whitens and vanishes into it; the ticket drops and bounces. */
   private *throwTracker(): Script {
     const t = this.field.tracker;
     const foe = this.field.actors.OPPONENT;
-    const start = { x: 70 - t.home.x, y: 70 - t.home.y };
-    const top = 34;
+    const tux = this.field.bounds("TUX");
+    const target = this.field.bounds("OPPONENT");
+    const size = t.sheet.height;
+    const from = { x: tux.x + tux.w / 2 - t.home.x, y: tux.y + size - t.home.y };
+    const to = { x: target.x + target.w / 2 - t.home.x, y: target.y + (target.h + size) / 2 - t.home.y };
     t.visible = true;
-    yield* tween(0.5, (p) => {
-      t.dx = start.x * (1 - p);
-      t.dy = start.y * (1 - p) - top * Math.sin(p * Math.PI) - 30 * p;
+    yield* tween(0.7, (p) => {
+      t.dx = Math.round(from.x + (to.x - from.x) * p);
+      t.dy = Math.round(from.y + (to.y - from.y) * p - THROW_ARC * 4 * p * (1 - p));
     });
-    foe.solid = HIT_FLASH;
-    yield* sleep(0.12);
-    foe.solid = undefined;
+    foe.tint = HIT_FLASH;
+    yield* tween(0.2, (p) => {
+      foe.tintAmount = Math.min(1, 0.4 + 0.9 * p);
+    });
+    foe.tint = undefined;
+    foe.tintAmount = 0;
     foe.visible = false;
-    yield* tween(0.25, (p) => {
-      t.dy = -30 * (1 - easeIn(p));
+    yield* tween(0.2, (p) => {
+      t.dx = Math.round(to.x * (1 - p));
+      t.dy = Math.round(to.y * (1 - p * p));
     });
+    t.dx = 0;
+    yield* tween(0.3, (p) => {
+      t.dy = -Math.round(p < 0.6 ? 3 * Math.sin((p / 0.6) * Math.PI) : Math.sin(((p - 0.6) / 0.4) * Math.PI));
+    });
+    t.dy = 0;
+  }
+
+  /** One rock of the ticket, left then right, and a pause, as a Gen 3 ball does before each click. */
+  private *rockTracker(): Script {
+    const t = this.field.tracker;
+    yield* tween(0.7, (p) => {
+      t.dx = p < 0.75 ? -Math.round(2 * Math.sin((p / 0.75) * Math.PI * 2)) : 0;
+    });
+    t.dx = 0;
   }
 }
 

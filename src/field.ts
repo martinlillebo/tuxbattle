@@ -90,6 +90,8 @@ const IDLES: Record<string, Idle> = {
 
 const ICONS_BOTTOM = 2 + ICON_SIZE.h;
 const BOX_WIDTH = 112;
+/** The space between words of a name in a status box, narrower than monogram's so EXPIRED CERT clears its Level. */
+const NAME_SPACE = 4;
 const BOXES: Record<Side, { x: number; y: number; h: number; tail: "left" | "right" }> = {
   OPPONENT: { x: 4, y: 6, h: 36, tail: "right" },
   TUX: { x: 124, y: 68, h: 40, tail: "left" },
@@ -215,11 +217,11 @@ export class Field {
       this.arena.platform(fb, p.x + this.platformDx[side], p.y, p.rx, p.ry, side);
     }
     this.drawActor(fb, "OPPONENT", t, frozen);
+    this.drawActor(fb, "TUX", t, frozen);
     if (this.tracker.visible) {
       const a = this.tracker;
       blit(fb, frame(a.sheet, "rest"), a.home.x + a.dx - a.sheet.anchor[0], a.home.y + a.dy - a.sheet.anchor[1]);
     }
-    this.drawActor(fb, "TUX", t, frozen);
     this.arena.front?.(fb, moment);
     for (const prop of this.props) prop(fb);
     this.effects.draw(fb);
@@ -287,7 +289,11 @@ export class Field {
     const b = BOXES[side];
     const x = Math.round(b.x + view.dx);
     drawStatusBox(fb, x, b.y, BOX_WIDTH, b.h, b.tail);
-    drawText(fb, c.name.toUpperCase(), x + 7, b.y + 5, NAME, NAME_SHADOW);
+    let nameX = x + 6;
+    for (const word of c.name.toUpperCase().split(" ")) {
+      drawText(fb, word, nameX, b.y + 5, NAME, NAME_SHADOW);
+      nameX += textWidth(word) + NAME_SPACE;
+    }
     drawText(fb, c.level, x + BOX_WIDTH - 7 - textWidth(c.level), b.y + 5, NAME, NAME_SHADOW);
     drawHpBar(fb, x + BOX_WIDTH - 7 - 80, b.y + 16, 64, Math.max(0, view.hp) / c.maxHp);
     const numbers = `${Math.max(0, Math.round(view.hp))}/${c.maxHp}`;

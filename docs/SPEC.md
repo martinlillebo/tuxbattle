@@ -133,7 +133,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 
 ### Battlefield
 
-- **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name, the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage and Confused tags (`ATK+1 DEF-2 CONF`, or `A+1 D-2 ?` where that doesn't fit). Tux's box has a decorative UPTIME bar (always 90% full).
+- **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name (words 4 pixels apart, tighter than monogram's space, so EXPIRED CERT clears its Level), the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage and Confused tags (`ATK+1 DEF-2 CONF`, or `A+1 D-2 ?` where that doesn't fit). Tux's box has a decorative UPTIME bar (always 90% full).
 - **Arenas** (cycled from the START menu or `b`; a Toast names the new one, with its Weather if that's on):
   - Server room: racks with blinking LEDs.
   - NOC: a wall of monitors graphing prod; every hit spikes the graphs red and drops the SLA panel from 99.9% to 97.3% for a moment.
@@ -163,6 +163,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 ### Animation and effects
 
 - **Event animations:** every Event has one: lunge, hit flash and shake, dodge, coloured pulses, drift, wobble, throw and catch, faint (sinking), flee. Stages: Attack up pulses orange with rising sparks, Attack down greys and sags, Defense up pulses blue with a shield ring, Defense down drifts, Evasion up blinks in and out beside itself.
+- **Bug Tracker** (as in the reference): thrown from Tux's head in a high arc to the Opponent's middle, in front of everything on the field; the Opponent whitens and vanishes into it; the ticket drops to the platform and bounces twice. Each wobble rocks it left, then right, then pauses. On a catch it bursts into stars; if the Opponent breaks free, it pops out in white.
 - **Hit-stop:** every hit lands with the target flashing white and the whole scene freezing for 100 ms (150 ms on big hits, 200 ms on critical hits, which also flash the screen white first) before the sparks fly.
 - **Effects:** HP changes float beside the target ("-27", "+42", critical hits "-41!" in yellow); misses float "MISS". Hits throw sparks; big hits (critical, or power ≥ 80) shake the screen. Healing, hardening and reconverging sparkle, and raising Defense adds a shield ring. A catch bursts into stars; fainting or fleeing raises dust. 0-day exploit glitches the Bug's sprite before it lunges. Effects draw their randomness from a generator of their own, so they never change a Battle's rolls.
 - **Move animations**, landing on the hit-stop:
@@ -245,7 +246,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-02, at the end of session 9.
+Updated with every change. Last updated 2026-12-02, in session 10.
 
 | Area | Status |
 |---|---|
@@ -262,7 +263,7 @@ Updated with every change. Last updated 2026-12-02, at the end of session 9.
 | Art direction: try the three approaches on Tux, then redo all sheets | Done: hand-pixelling (ADR 0005); every sheet redrawn |
 | Parity: the other four Opponents (looks, idle animations, sounds) | Done (session 5) |
 | Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Done (session 7), with Toasts for `b` and `w` |
-| Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | Done (session 8): `src/marks.ts`, `src/effects.ts`, `animate()` in `src/scenes/battle.ts`; the Bug Tracker throw and catch wobbles are still the slice's |
+| Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | Done (session 8): `src/marks.ts`, `src/effects.ts`, `animate()` in `src/scenes/battle.ts`; the Bug Tracker throw and rock follow the reference since session 10 |
 | Parity: git bisect and Friday hotfix animations | Done (session 8): `src/props.ts`, held as a pending strike in `src/scenes/battle.ts` |
 | Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Done (session 8): `src/finales.ts`, `playFinale()` in `src/scenes/battle.ts` |
 | Parity: START menu, Help, saved Settings, `?opponent=` | Done (session 8): `src/start-menu.ts`, `src/settings.ts` |
@@ -273,7 +274,7 @@ Updated with every change. Last updated 2026-12-02, at the end of session 9.
 
 **The slice is done** (session 2) and the user has settled its open calls (session 3). Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`.
 
-**Parity is done** (session 8): every Status row but Hosting. Candidates for next, for the user to pick: the known rough edges below, a playtest pass on phones (touch, landscape), then Hosting or the Backlog. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
+**Parity is done** (session 8): every Status row but Hosting. Candidates for next, for the user to pick: a playtest pass on phones (touch, landscape), then Hosting or the Backlog. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
@@ -289,6 +290,7 @@ Settled in session 9 (small fixes from the user's playtest; nothing half-done):
 Settled in session 10:
 
 - The user accepted session 8's work as built: Status marks, effects and Event animations, the git bisect and Friday hotfix animations, the Finales, and pausing.
+- Both known rough edges are fixed: names in status boxes use a narrower space between words (the user's pick over a smaller Level font or wider boxes), and the Bug Tracker throw, drop, bounce and rock follow the reference.
 
 Settled in session 7:
 
@@ -312,7 +314,7 @@ Settled in session 3:
 - Tapping outside an open list goes back; the Title screen shows once per visit.
 - The music loop's one-off 0.3 s render during the intro stays.
 
-**Known rough edges:** the Bug Tracker throw is a plain arc and not yet compared with the reference; in the Opponent's status box, EXPIRED CERT runs into its Level (SEV2) with no gap.
+**Known rough edges:** none recorded.
 
 Settled with the user in session 1, so don't ask again:
 

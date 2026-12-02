@@ -245,7 +245,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-02, in session 8.
+Updated with every change. Last updated 2026-12-02, at the end of session 8.
 
 | Area | Status |
 |---|---|
@@ -279,7 +279,18 @@ Where things live for the Arenas: one file per Arena in `src/arenas/`, the share
 
 Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
 
-Settled in session 8: the user accepted the START menu and Help as built. Not yet seen by the user: Status marks, effects, Event animations, the two Move animations and the Finales.
+Settled in session 8: the user accepted the START menu and Help as built.
+
+**User checks to do** (session 8's work the user hasn't seen; start the next session by asking about these). Run `bun run dev` and:
+
+- [ ] **Status marks:** let the Bug confuse Tux (circling `?` on his head) and lower his Defense (grey-purple sag under him); use CIS Hardening (glint on his shoulder every 2.5 s). Against the Fork Bomb, its Fork raises its Attack (orange chevrons behind it); against the Heisenbug, Cannot reproduce raises its Evasion (checkerboard shimmer); against the Expired Cert, Untrusted lowers Tux's Attack (his colours fade grey).
+- [ ] **Effects and Event animations:** hit sparks after the hit-stop, sparkles on Patch, the blue shield ring on CIS Hardening, the 0-day exploit glitch on the Bug, dust when someone faints. Are they too much, too little, or right?
+- [ ] **git bisect:** the commit row between Tux and the Opponent (its end overlaps the Opponent's front legs: acceptable?), the probes in time with the sound, the red commit flying in with ghosts.
+- [ ] **Friday hotfix:** the FRI 16:55 page beside Tux, the explosion and flaming arrow at the push; on a miss the arrow flies over the Opponent's head and the miss sound comes after it.
+- [ ] **Finales:** win once (confetti), catch once with a Bug Tracker when the Opponent is weak (FILED stamp on the ticket in the top right), lose once (kernel panic console, Caps and Scroll Lock blinking; `r` reboots), run once (the Arena stays red; the Server room's LEDs flash red).
+- [ ] **Pausing:** open the START menu during a Turn or the kernel panic: everything waits and resumes on closing.
+
+Record the verdicts under "Settled in session 9" and turn any rejections into work.
 
 Settled in session 7:
 

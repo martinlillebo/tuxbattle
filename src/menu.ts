@@ -35,8 +35,9 @@ export interface Line {
 export interface Entry {
   label: string;
   enabled: boolean;
+  /** Shown in the panel while highlighted; " · " separates its parts, which go on lines of their own. */
   info: string;
-  flavor: string;
+  flavor?: string;
 }
 
 export interface Action {
@@ -58,8 +59,11 @@ const BUTTON_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({
   w: 56,
   h: 20,
 }));
-const LIST_BOX: Rect = { x: 2, y: 54, w: 116, h: 56 };
-const ENTRY_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({ x: 6, y: 58 + i * 12, w: 108, h: 12 }));
+/** Lists sit in the panel's right part, wide enough for "Bug Tracker ×3"; the info box fills the rest. */
+const LIST_W = 8 + 10 + 14 * CHAR_WIDTH + 4;
+const LIST_BOX: Rect = { x: 240 - LIST_W, y: PANEL_Y, w: LIST_W, h: PANEL_HEIGHT };
+const INFO_BOX: Rect = { x: 0, y: PANEL_Y, w: 240 - LIST_W, h: PANEL_HEIGHT };
+const ENTRY_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({ x: LIST_BOX.x + 4, y: 114 + i * 10, w: LIST_W - 8, h: 10 }));
 
 export type Mode = "message" | "actions" | "list";
 
@@ -213,22 +217,24 @@ export class Menu {
 
   private drawList(fb: Framebuffer): void {
     const entry = this.entries[this.cursor];
-    drawInfoPanel(fb, entry?.info ?? "", entry?.flavor ?? "", this.note);
+    drawInfoPanel(fb, entry?.info ?? "", entry?.flavor ?? "", this.note, INFO_BOX);
     drawEntryList(fb, LIST_BOX, ENTRY_RECTS, this.entries, this.cursor, this.nudged());
   }
 }
 
-/** The teal bottom panel of a list: the highlighted entry's info (or a note), then its flavour. */
-export function drawInfoPanel(fb: Framebuffer, info: string, flavor: string, note = ""): void {
-  drawBox(fb, PANEL.x, PANEL.y, PANEL.w, PANEL.h, DIALOG_BOX);
+/** The teal info box of a list (the whole panel by default): the highlighted entry's info (or a note), then its flavour. */
+export function drawInfoPanel(fb: Framebuffer, info: string, flavor: string, note = "", box: Rect = PANEL): void {
+  drawBox(fb, box.x, box.y, box.w, box.h, DIALOG_BOX);
+  const columns = Math.floor((box.w - 2 * TEXT_X) / CHAR_WIDTH);
   const lines: Line[] = [];
-  if (note) lines.push({ text: note, color: WHITE });
-  else if (info) lines.push(...wrap(info, COLUMNS).map((text) => ({ text, color: INFO })));
-  if (flavor) lines.push(...wrap(flavor, COLUMNS).map((text) => ({ text, color: FLAVOR })));
+  if (note) lines.push(...wrap(note, columns).map((text) => ({ text, color: WHITE })));
+  else if (info)
+    lines.push(...info.split(" · ").flatMap((part) => wrap(part, columns).map((text) => ({ text, color: INFO }))));
+  if (flavor) lines.push(...wrap(flavor, columns).map((text) => ({ text, color: FLAVOR })));
   // four tighter lines when an entry's info and flavour need them
   const ys = lines.length > LINES_PER_PAGE ? [116, 126, 136, 146] : LINE_YS;
   lines.slice(0, ys.length).forEach((line, i) => {
-    drawText(fb, line.text, TEXT_X, ys[i] ?? 0, line.color, TEXT_SHADOW);
+    drawText(fb, line.text, box.x + TEXT_X, ys[i] ?? 0, line.color, TEXT_SHADOW);
   });
 }
 

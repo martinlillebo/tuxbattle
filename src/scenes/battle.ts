@@ -145,7 +145,7 @@ function moveEntry(move: Move, pp: number | undefined): Entry {
   if (move.effect === "heal") info = `PP ${pp}/${move.maxPp} · Restores ${Math.round(move.amount * 100)}% HP`;
   else if (stage)
     info = `PP ${pp}/${move.maxPp} · ${STAT_LABEL[stage.stat]} ${stage.change > 0 ? "+" : ""}${stage.change}`;
-  return { label: move.name, enabled: pp === undefined || pp > 0, info, flavor: shoutNames(`» ${move.flavor}`) };
+  return { label: move.name, enabled: pp === undefined || pp > 0, info };
 }
 
 export class BattleScene implements Scene {
@@ -400,7 +400,6 @@ export class BattleScene implements Scene {
         label: `${item.name} ×${b.bag[item.id as keyof typeof b.bag]}`,
         enabled: b.bag[item.id as keyof typeof b.bag] > 0,
         info: shoutNames(b.say(item.description), names),
-        flavor: shoutNames(b.say(`» ${item.flavor}`), names),
       })),
     );
   }
@@ -409,7 +408,7 @@ export class BattleScene implements Scene {
     this.screen = "party";
     const tux = this.battle.tux;
     const status = [`HP ${tux.hp}/${tux.maxHp}`, statusTags(tux)].filter(Boolean).join(" · ");
-    this.menu.showList([{ label: "TUX", enabled: true, info: status, flavor: "» The only penguin you need." }]);
+    this.menu.showList([{ label: "TUX", enabled: true, info: status }]);
   }
 
   private choose(index: number): void {

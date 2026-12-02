@@ -118,12 +118,12 @@ The bottom panel (confirmed by the user in session 3):
 
 - **Battle text:** one full-width teal box, three lines of 36 characters. A Move's or Item's headline and flavour line type out together; longer text goes in pages of three lines, each waiting for LOPS.
 - **Actions:** "What will / TUX do?" in a white box on the left, the four pill buttons in a 2×2 grid on the right.
-- **Lists** (Moves, Bag, Party): the entries in a lavender box that pops up over Tux, above the panel; the panel shows the highlighted entry's info line (yellow) and flavour (light blue, wrapped). Beside the list there wasn't room: Item flavour lines run to 47 characters.
+- **Lists** (Moves, Bag, Party), as in the reference: the entries in a lavender box in the panel's right part, where the Action buttons were, one per row; the highlighted entry's info (yellow: "PP 5/5" over "Restores 35% HP", one part per line) in a teal box on the left. Lists show no flavour lines: the user dropped them in session 9, since the panel has no room for them (they still type out when the Move or Item is used).
 
 ### Text
 
 - All text uses **monogram** (CC0, by datagoblin; monospaced, 5 pixels wide) with a Gen 3-style drop shadow. Floating numbers and tiny labels (FRI 16:55, 03:14, the SLA %) use our own 3×5 pixel font.
-- Combatant names are capitalised (TUX, BUG). Messages wrap to the dialog box; Move and Item flavour lines must fit their list.
+- Combatant names are capitalised (TUX, BUG). Messages wrap to the dialog box.
 
 ### Sprites
 
@@ -176,7 +176,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 
 ### Menus
 
-- The opening menu follows Gen 3's "What will TUX do?": a white prompt box and four pill buttons. The Move, Bag and Party lists use the Gen 3 style (teal dialog box with a gold frame, lavender list box with a ▶ cursor).
+- The opening menu follows Gen 3's "What will TUX do?": a white prompt box and four pill buttons. The Move, Bag and Party lists use the Gen 3 style (teal info box with a gold frame, lavender list box with a ▶ cursor), both in the bottom panel so they never cover Tux.
 - The ▶ cursor rests for 0.55 s, then nudges one pixel column towards its entry and back.
 - A chosen Action button shows pushed in (flipped bevel, darker face) for 0.12 s before the game acts on it.
 - Text types at about 90 characters a second; ▼ blinks 0.5 s on, 0.3 s off.
@@ -280,6 +280,8 @@ Where things live for the Arenas: one file per Arena in `src/arenas/`, the share
 Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
 
 Settled in session 8: the user accepted the START menu and Help as built.
+
+Settled in session 9: the Move, Bag and Party lists moved from over Tux into the bottom panel (as in the reference), without flavour lines.
 
 **User checks to do** (session 8's work the user hasn't seen; start the next session by asking about these). Run `bun run dev` and:
 

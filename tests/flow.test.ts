@@ -124,6 +124,17 @@ test("the mouse hovers and taps buttons, and right-click goes back", async () =>
   expect(scene(game).screen).toBe("actions");
 });
 
+test("the lists sit in the bottom panel: a tap on an entry chooses it, a tap above goes back", async () => {
+  const game = await battle();
+  press(game, "pick1");
+  game.input({ pointer: { kind: "tap", x: 60, y: 80 } });
+  expect(scene(game).screen).toBe("actions");
+  press(game, "pick1");
+  game.input({ pointer: { kind: "tap", x: 180, y: 150 } });
+  expect(scene(game).screen).toBe("busy");
+  expect(game.audio.played).toContain("bisect");
+});
+
 test("the ♪ and speaker icons and m and s change the Settings, which outlast the Battle", async () => {
   const game = await battle();
   game.input({ pointer: { kind: "tap", x: 188, y: 5 } });

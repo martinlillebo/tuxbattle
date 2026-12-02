@@ -1,6 +1,6 @@
 /** The Battle scene: intro, the Actions and lists, replaying each Turn's Events, and the Outcome. */
 
-import { ARENAS, FIELD_HEIGHT } from "../arenas";
+import { FIELD_HEIGHT } from "../arenas";
 import type { Battle } from "../battle";
 import { hpLevel, TAIL } from "../chrome";
 import { fill, ITEMS } from "../content";

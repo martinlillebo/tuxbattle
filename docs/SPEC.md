@@ -281,7 +281,7 @@ Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug
 
 Settled in session 8: the user accepted the START menu and Help as built.
 
-Settled in session 9: the Move, Bag and Party lists moved from over Tux into the bottom panel (as in the reference), without flavour lines. The git bisect row got smaller and moved beside Tux's head; its flavour line became "first bad commit: 'fix thing'".
+Settled in session 9: the Move, Bag and Party lists moved from over Tux into the bottom panel (as in the reference), without flavour lines. The git bisect row got smaller and moved beside Tux's head; its flavour line became "'fix thing', by you, 3 years ago".
 
 **User checks to do** (session 8's work the user hasn't seen; start the next session by asking about these). Run `bun run dev` and:
 

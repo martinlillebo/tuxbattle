@@ -180,7 +180,9 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 - The ▶ cursor rests for 0.55 s, then nudges one pixel column towards its entry and back.
 - A chosen Action button shows pushed in (flipped bevel, darker face) for 0.12 s before the game acts on it.
 - Text types at about 90 characters a second; ▼ blinks 0.5 s on, 0.3 s off.
-- **START menu** (`Esc` at the Actions, where there is nothing to go back to, or the START icon): Arena, Weather, Music, Sound, New Battle, Help. Help lists the keys.
+- **START menu**, opened with `Esc` at the Actions or after the Outcome (where there is nothing to go back to), or with the START icon at any time (the icon lights up while it's open). Gen 3's overworld START menu: a lavender list box on the right of the field with the entries ARENA, WEATHER, MUSIC, SOUND, NEW BATTLE, HELP and EXIT. The bottom panel shows the highlighted entry's current value (yellow, "Now: NOC") and a flavour line naming its key (light blue). The cursor stays where it was between openings within a Battle. ARENA, WEATHER, MUSIC and SOUND change the Setting and keep the menu open; NEW BATTLE starts one; EXIT, `Esc`/`Backspace`/`x`, right-click, a tap outside the box or the START icon close it. The shortcut keys keep working while it's open. Toasts are held back while it's open, since the panel already shows the value.
+- **Pausing:** while the START menu or Help is open, the Battle pauses: battle text stops typing and the Turn stops playing out. The field keeps moving (idle animations, Weather), so Arena and Weather changes show at once.
+- **Help** (HELP in the START menu, or `?` at any time in a Battle): a box over the whole screen listing the keys and pointer controls from Controls. Any other key, a click or a tap closes it (the shortcut keys act as usual), back to the START menu if it was opened from there.
 - **Icons**, top right: ♪ (music level, with a level bar), speaker (effects on or off), START.
 
 ### Sound
@@ -200,11 +202,11 @@ Synthesised in the browser and played through Web Audio; no audio files ([ADR 00
 | `Enter` / `Space` / `z` | tap or click an entry; tap or click the dialog box | Choose; continue past battle text |
 | `Esc` / `Backspace` / `x` | right-click; tap outside the open list | Back to the Actions; at the Actions, `Esc` opens the START menu |
 | `1`–`4` | | Choose an entry directly |
-| `Esc` (at the Actions) | START icon | START menu |
+| `Esc` (at the Actions or after the Outcome) | START icon | START menu (`Esc` or the icon again closes it) |
 | `m` / `s` | ♪ / speaker icon | Music level / sound effects on and off |
 | `b` / `w` | START menu | Next Arena / Weather on and off |
 | `r` | START menu | New Battle |
-| `?` | START menu → Help | List the keys |
+| `?` | START menu → HELP | List the keys (Help) |
 
 The browser's context menu is suppressed on the game. URL parameter: `?opponent=ID`.
 
@@ -243,7 +245,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-01, at the end of session 7.
+Updated with every change. Last updated 2026-12-02, in session 8.
 
 | Area | Status |
 |---|---|
@@ -263,7 +265,7 @@ Updated with every change. Last updated 2026-12-01, at the end of session 7.
 | Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | In progress: Moods, the low-HP alarm and floating HP/MISS text work; Status marks, sparks and the proper Event animations remain |
 | Parity: git bisect and Friday hotfix animations | Planned |
 | Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Planned |
-| Parity: START menu, Help, saved Settings, `?opponent=` | In progress: `?opponent=` and saved Settings (`src/settings.ts`) work |
+| Parity: START menu, Help, saved Settings, `?opponent=` | Done (session 8): `src/start-menu.ts`, `src/settings.ts` |
 | Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
 | Hosting | Deferred |
 
@@ -271,11 +273,13 @@ Updated with every change. Last updated 2026-12-01, at the end of session 7.
 
 **The slice is done** (session 2) and the user has settled its open calls (session 3). Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`.
 
-**Next: the remaining parity rows.** The Arenas and Weather are done (session 7). Candidates for the next batch: the START menu with Help and saved Settings (`Settings` in `src/game.ts` already holds the Arena and Weather; nothing is written to `localStorage` yet, and the START icon still starts a new Battle), then Status marks and sparks, then the git bisect and Friday hotfix props, then the Finales. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
+**Next: the remaining parity rows.** The Arenas and Weather (session 7) and the START menu, Help and saved Settings (session 8) are done. Next batch: Status marks and sparks, then the git bisect and Friday hotfix props, then the Finales. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
 Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
+
+Session 8 (built, not yet seen by the user): the START menu sits on the right of the field and covers part of Tux's status box and the Opponent while open; Help is a full-screen box. The user should try both (`bun run dev`, Esc at the Actions, `?`).
 
 Settled in session 7:
 
@@ -343,3 +347,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 - **Session 5 (2026-12-01):** hand-pixelled the Heisenbug, Fork Bomb, Expired Cert and DNS (by subagents, reviewed here) and gave each its own idle animation (`IDLES` in `src/field.ts`); `tools/frames.ts` takes snake-case ids. Interrupted before committing or updating this spec.
 - **Session 6 (2026-12-01):** committed session 5's work, one commit per Opponent, after the user accepted the art; brought this spec up to date.
 - **Session 7 (2026-12-01):** the Arenas and Weather: split `src/arenas/` into one file per Arena; the NOC, 3 AM, Route 404 and The Cloud (by subagents, reviewed here); `b` and `w` with Toasts; hits spike the Arena; thunder cued by lightning strikes. In our layout the NOC's SLA panel and the 3 AM window sit in the gap between the Opponent's status box and the Opponent, and bolts strike in that gap or right of the Opponent.
+- **Session 8 (2026-12-02):** saved Settings in `localStorage`; the START menu (Gen 3 style, pausing the Turn) and Help, built by a subagent and reviewed here.

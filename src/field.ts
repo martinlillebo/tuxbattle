@@ -107,6 +107,7 @@ export const ICONS: Record<"music" | "sound" | "start", Rect> = {
 };
 
 export class Field {
+  startLit = false;
   arena: Arena = ARENAS[0] as Arena;
   readonly actors: Record<Side, ActorView>;
   readonly tracker: ActorView;
@@ -278,7 +279,7 @@ export class Field {
   private drawIcons(fb: Framebuffer): void {
     drawMusicNote(fb, ICONS.music.x, ICONS.music.y, this.musicLevel);
     drawSpeaker(fb, ICONS.sound.x, ICONS.sound.y, this.soundOn);
-    drawStartIcon(fb, ICONS.start.x, ICONS.start.y, false);
+    drawStartIcon(fb, ICONS.start.x, ICONS.start.y, this.startLit);
   }
 
   /** Float text over a side, on the edge facing the other side. */

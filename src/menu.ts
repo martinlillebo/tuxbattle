@@ -14,11 +14,11 @@ const TEXT_X = 10;
 export const CHARS_PER_SECOND = 90;
 const MORE_PERIOD = 0.8;
 const MORE_SHOWN = 0.5;
-const NUDGE_PERIOD = 0.8;
-const NUDGE_AT = 0.55;
+export const NUDGE_PERIOD = 0.8;
+export const NUDGE_AT = 0.55;
 
 const WHITE = hex("#f8f8f8");
-const TEXT_SHADOW = hex("#18303c");
+export const TEXT_SHADOW = hex("#18303c");
 const DARK_TEXT = hex("#404040");
 const DARK_SHADOW = hex("#d0d0c8");
 const DISABLED = hex("#b8b8b8");
@@ -212,25 +212,42 @@ export class Menu {
   }
 
   private drawList(fb: Framebuffer): void {
-    drawBox(fb, PANEL.x, PANEL.y, PANEL.w, PANEL.h, DIALOG_BOX);
     const entry = this.entries[this.cursor];
-    const lines: Line[] = [];
-    if (this.note) lines.push({ text: this.note, color: WHITE });
-    else if (entry?.info) lines.push(...wrap(entry.info, COLUMNS).map((text) => ({ text, color: INFO })));
-    if (entry?.flavor) lines.push(...wrap(entry.flavor, COLUMNS).map((text) => ({ text, color: FLAVOR })));
-    // four tighter lines when an entry's info and flavour need them
-    const ys = lines.length > LINES_PER_PAGE ? [116, 126, 136, 146] : LINE_YS;
-    lines.slice(0, ys.length).forEach((line, i) => {
-      drawText(fb, line.text, TEXT_X, ys[i] ?? 0, line.color, TEXT_SHADOW);
-    });
-    drawBox(fb, LIST_BOX.x, LIST_BOX.y, LIST_BOX.w, LIST_BOX.h, MENU_BOX);
-    this.entries.forEach((e, i) => {
-      const r = ENTRY_RECTS[i] as Rect;
-      const y = r.y + 2;
-      if (i === this.cursor) drawText(fb, "▶", r.x + 2 + (this.nudged() ? 1 : 0), y, DARK_TEXT, DARK_SHADOW);
-      drawText(fb, e.label, r.x + 10, y, e.enabled ? DARK_TEXT : DISABLED, e.enabled ? DARK_SHADOW : undefined);
-    });
+    drawInfoPanel(fb, entry?.info ?? "", entry?.flavor ?? "", this.note);
+    drawEntryList(fb, LIST_BOX, ENTRY_RECTS, this.entries, this.cursor, this.nudged());
   }
+}
+
+/** The teal bottom panel of a list: the highlighted entry's info (or a note), then its flavour. */
+export function drawInfoPanel(fb: Framebuffer, info: string, flavor: string, note = ""): void {
+  drawBox(fb, PANEL.x, PANEL.y, PANEL.w, PANEL.h, DIALOG_BOX);
+  const lines: Line[] = [];
+  if (note) lines.push({ text: note, color: WHITE });
+  else if (info) lines.push(...wrap(info, COLUMNS).map((text) => ({ text, color: INFO })));
+  if (flavor) lines.push(...wrap(flavor, COLUMNS).map((text) => ({ text, color: FLAVOR })));
+  // four tighter lines when an entry's info and flavour need them
+  const ys = lines.length > LINES_PER_PAGE ? [116, 126, 136, 146] : LINE_YS;
+  lines.slice(0, ys.length).forEach((line, i) => {
+    drawText(fb, line.text, TEXT_X, ys[i] ?? 0, line.color, TEXT_SHADOW);
+  });
+}
+
+/** A lavender list box with one row per entry and the ▶ cursor (which nudges when `nudged`). */
+export function drawEntryList(
+  fb: Framebuffer,
+  box: Rect,
+  rects: readonly Rect[],
+  entries: readonly Entry[],
+  cursor: number,
+  nudged: boolean,
+): void {
+  drawBox(fb, box.x, box.y, box.w, box.h, MENU_BOX);
+  entries.forEach((e, i) => {
+    const r = rects[i] as Rect;
+    const y = r.y + 2;
+    if (i === cursor) drawText(fb, "▶", r.x + 2 + (nudged ? 1 : 0), y, DARK_TEXT, DARK_SHADOW);
+    drawText(fb, e.label, r.x + 10, y, e.enabled ? DARK_TEXT : DISABLED, e.enabled ? DARK_SHADOW : undefined);
+  });
 }
 
 const PANEL_BACKGROUND = hex("#101418");

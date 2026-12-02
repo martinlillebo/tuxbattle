@@ -105,7 +105,7 @@ export class Game {
   }
 
   private toast(text: string): void {
-    if (this.scene instanceof BattleScene) this.scene.field.say(text);
+    if (this.scene instanceof BattleScene && !this.scene.startMenu.open) this.scene.field.say(text);
   }
 
   private applySound(): void {

@@ -56,6 +56,8 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **START menu**: The menu LOPS can open at any time, as on a handheld's START button: Arena, Weather, music, sound effects, a new Battle and the list of keys.
 
+**Help**: The screen listing the keys and pointer controls, opened from the START menu or with `?`. While it or the START menu is open, the Battle pauses.
+
 **Stage**: A modifier from -6 to +6 on Attack, Defense or Evasion, at 25% a step (an Attack stage, a Defense stage, an Evasion stage). CIS Hardening raises Tux's Defense stage; Configuration drift lowers it.
 
 **Evasion**: How hard a Combatant is to hit. Only its stage exists: each stage up shrinks the accuracy of Moves aimed at it.

@@ -1,0 +1,139 @@
+/** The START menu and the Help screen: UI only; the scene and the Game act on what it returns. */
+import { ARENAS } from "./arenas";
+import { DIALOG_BOX, drawBox } from "./chrome";
+import { drawText, hex, textWidth } from "./draw";
+import type { Framebuffer } from "./framebuffer";
+import { contains, type Rect } from "./input";
+import { drawEntryList, drawInfoPanel, type Entry, FLAVOR, INFO, NUDGE_AT, NUDGE_PERIOD, TEXT_SHADOW } from "./menu";
+import type { Settings } from "./settings";
+
+export type StartAction = "arena" | "weather" | "music" | "sound" | "newBattle" | "help" | "exit";
+const ACTIONS: readonly StartAction[] = ["arena", "weather", "music", "sound", "newBattle", "help", "exit"];
+const LABELS = ["ARENA", "WEATHER", "MUSIC", "SOUND", "NEW BATTLE", "HELP", "EXIT"];
+const MUSIC_NAMES = ["off", "quiet", "medium", "loud"];
+
+const WHITE = hex("#f8f8f8");
+const ROW = 12;
+const BOX_W = 8 + 10 + textWidth("NEW BATTLE") + 4;
+const BOX: Rect = { x: 240 - 2 - BOX_W, y: 13, w: BOX_W, h: 8 + ACTIONS.length * ROW };
+const ROWS: Rect[] = ACTIONS.map((_, i) => ({ x: BOX.x + 4, y: BOX.y + 4 + i * ROW, w: BOX.w - 8, h: ROW }));
+
+const HELP_ROWS: [string, string][] = [
+  ["Arrows hjkl", "Move the selection"],
+  ["Enter Space z", "Choose, continue"],
+  ["Esc Bksp x", "Back; START menu"],
+  ["1-4", "Choose an entry"],
+  ["m  s", "Music, sound effects"],
+  ["b  w", "Arena, Weather"],
+  ["r", "New Battle"],
+  ["?", "This help"],
+];
+const HELP_NOTES = ["Tap to choose. Right-click or tap", "outside a list to go back."];
+const HELP_COLUMN = 15 * 6 + 12;
+
+export class StartMenu {
+  open = false;
+  help = false;
+  cursor = 0;
+  private clock = 0;
+  private cursorAt = 0;
+  /** Whether Help was opened from the START menu (so it returns there). */
+  private helpFromStart = false;
+
+  /** Paused scenes freeze their Turn while this is true. */
+  get active(): boolean {
+    return this.open || this.help;
+  }
+
+  update(dt: number): void {
+    this.clock += dt;
+  }
+
+  show(): void {
+    this.open = true;
+  }
+
+  close(): void {
+    this.open = false;
+    this.help = false;
+  }
+
+  showHelp(): void {
+    this.helpFromStart = this.open;
+    this.help = true;
+  }
+
+  closeHelp(): void {
+    this.help = false;
+  }
+
+  get helpReturnsToStart(): boolean {
+    return this.helpFromStart;
+  }
+
+  setCursor(index: number): void {
+    if (index === this.cursor) return;
+    this.cursor = index;
+    this.cursorAt = this.clock;
+  }
+
+  move(dy: number): void {
+    this.setCursor(Math.max(0, Math.min(ACTIONS.length - 1, this.cursor + dy)));
+  }
+
+  action(index: number): StartAction | undefined {
+    return ACTIONS[index];
+  }
+
+  /** The entry under a point, "box" (inside the box, between entries) or "outside". */
+  hit(x: number, y: number): number | "box" | "outside" {
+    const i = ROWS.findIndex((r) => contains(r, x, y));
+    if (i >= 0) return i;
+    return contains(BOX, x, y) ? "box" : "outside";
+  }
+
+  entries(settings: Settings): Entry[] {
+    const arena = ARENAS[settings.arena];
+    const weather = !settings.weather
+      ? "Now: off"
+      : arena?.weather
+        ? `Now: ${arena.weather}`
+        : `Now: on, none in ${arena?.name}`;
+    const info = [
+      [`Now: ${arena?.name}`, "» Where the incident happens. Key: b"],
+      [weather, "» Packet loss on Route 404, storms in The Cloud. Key: w"],
+      [`Now: ${MUSIC_NAMES[settings.musicLevel] ?? "off"}`, "» Battle in Production. Key: m"],
+      [`Now: ${settings.sound ? "on" : "off"}`, "» Beeps, booms and doom. Key: s"],
+      ["Start over against a new Opponent.", "» Have you tried turning it off and on again? Key: r"],
+      ["List the keys.", "» RTFM. Key: ?"],
+      ["Back to the Battle.", "» Key: Esc"],
+    ] as const;
+    return LABELS.map((label, i) => ({ label, enabled: true, info: info[i]?.[0] ?? "", flavor: info[i]?.[1] ?? "" }));
+  }
+
+  draw(fb: Framebuffer, settings: Settings): void {
+    if (this.help) {
+      this.drawHelp(fb);
+      return;
+    }
+    if (!this.open) return;
+    const entries = this.entries(settings);
+    const entry = entries[this.cursor];
+    drawInfoPanel(fb, entry?.info ?? "", entry?.flavor ?? "");
+    const nudged = (this.clock - this.cursorAt) % NUDGE_PERIOD >= NUDGE_AT;
+    drawEntryList(fb, BOX, ROWS, entries, this.cursor, nudged);
+  }
+
+  private drawHelp(fb: Framebuffer): void {
+    drawBox(fb, 0, 0, 240, 160, DIALOG_BOX);
+    drawText(fb, "KEYS", 10, 8, INFO, TEXT_SHADOW);
+    HELP_ROWS.forEach(([keys, what], i) => {
+      const y = 24 + i * 12;
+      drawText(fb, keys, 10, y, INFO, TEXT_SHADOW);
+      drawText(fb, what, 10 + HELP_COLUMN, y, WHITE, TEXT_SHADOW);
+    });
+    HELP_NOTES.forEach((line, i) => {
+      drawText(fb, line, 10, 128 + i * 12, FLAVOR, TEXT_SHADOW);
+    });
+  }
+}

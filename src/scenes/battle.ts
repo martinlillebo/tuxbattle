@@ -8,7 +8,7 @@ import { hex, tintRect } from "../draw";
 import { type ActorView, type Banner, Field, ICONS } from "../field";
 import { type Color, type Framebuffer, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
-import { contains, type Input, PICKS } from "../input";
+import { type Command, contains, type Input, PICKS } from "../input";
 import { type Entry, FLAVOR, type Line, Menu } from "../menu";
 import {
   type BattleEvent,
@@ -22,6 +22,7 @@ import {
 } from "../model";
 import { all, easeIn, easeOut, Runner, type Script, sleep, tween } from "../script";
 import type { SheetName } from "../sprites";
+import { StartMenu } from "../start-menu";
 import { shoutNames, statusTags } from "../text";
 
 /** How long an Action button stays pushed in before the game acts on it. */
@@ -117,6 +118,7 @@ function moveEntry(move: Move, pp: number | undefined): Entry {
 export class BattleScene implements Scene {
   readonly field: Field;
   readonly menu = new Menu();
+  readonly startMenu = new StartMenu();
   private readonly runner: Runner;
   screen: Screen = "intro";
   /** Seconds of idle animation, which stop during a hit-stop. */
@@ -151,24 +153,28 @@ export class BattleScene implements Scene {
   // ---- the frame ----
 
   update(dt: number): void {
-    if (!this.frozen) {
+    if (!this.frozen || this.startMenu.active) {
       const before = this.field.moment(this.clock);
       this.clock += dt;
       this.field.update(dt);
       const cue = this.field.arena.cue?.(before, this.field.moment(this.clock));
       if (cue) this.game.audio.effect(cue);
     }
-    this.menu.update(this.instant ? 0 : dt);
-    this.runner.update(this.instant ? Number.POSITIVE_INFINITY : dt);
+    this.startMenu.update(dt);
+    if (!this.startMenu.active) {
+      this.menu.update(this.instant ? 0 : dt);
+      this.runner.update(this.instant ? Number.POSITIVE_INFINITY : dt);
+    }
     const tux = this.field.shown.TUX;
     this.field.alarm = this.field.banner === null && hpLevel(this.field.boxes.TUX.hp / tux.maxHp) === "low";
   }
 
   draw(fb: Framebuffer): void {
-    this.field.draw(fb, this.clock, this.frozen);
+    this.field.draw(fb, this.clock, this.frozen && !this.startMenu.active);
     const { x, y } = this.field.shake;
     if (x || y) shiftField(fb, Math.round(x), Math.round(y));
     this.menu.draw(fb);
+    this.startMenu.draw(fb, this.game.settings);
     if (this.field.flash > 0) tintRect(fb, 0, 0, fb.width, fb.height, HIT_FLASH, this.field.flash);
   }
 
@@ -180,6 +186,22 @@ export class BattleScene implements Scene {
       return;
     }
     const c = input.command;
+    if (this.startMenu.help) {
+      this.closeHelp();
+      return;
+    }
+    if (c === "help") {
+      this.startMenu.showHelp();
+      return;
+    }
+    if (this.startMenu.open) {
+      this.startInput(c);
+      return;
+    }
+    if (c === "back" && (this.screen === "actions" || this.screen === "over")) {
+      this.openStart();
+      return;
+    }
     if (c === "confirm" && !this.choosing) {
       this.acknowledge();
       return;
@@ -200,13 +222,90 @@ export class BattleScene implements Scene {
     }
   }
 
+  private openStart(): void {
+    this.startMenu.show();
+    this.field.startLit = true;
+  }
+
+  private closeStart(): void {
+    this.startMenu.close();
+    this.field.startLit = false;
+  }
+
+  private closeHelp(): void {
+    this.startMenu.closeHelp();
+    if (!this.startMenu.helpReturnsToStart) this.closeStart();
+  }
+
+  private startInput(c: Command): void {
+    const s = this.startMenu;
+    if (c === "up") s.move(-1);
+    else if (c === "down") s.move(1);
+    else if (c === "confirm") this.startChoose(s.cursor);
+    else if (c === "back" || c === "start") this.closeStart();
+    else if (PICKS.includes(c)) {
+      const index = PICKS.indexOf(c);
+      s.setCursor(index);
+      this.startChoose(index);
+    }
+  }
+
+  private startChoose(index: number): void {
+    switch (this.startMenu.action(index)) {
+      case "arena":
+        this.game.nextArena();
+        break;
+      case "weather":
+        this.game.toggleWeather();
+        break;
+      case "music":
+        this.game.cycleMusic();
+        break;
+      case "sound":
+        this.game.toggleSound();
+        break;
+      case "newBattle":
+        this.game.newBattle();
+        break;
+      case "help":
+        this.startMenu.showHelp();
+        break;
+      case "exit":
+        this.closeStart();
+        break;
+    }
+  }
+
+  private startPointer(kind: "hover" | "tap" | "secondary", x: number, y: number): void {
+    if (kind === "secondary") {
+      this.closeStart();
+      return;
+    }
+    const hit = this.startMenu.hit(x, y);
+    if (typeof hit === "number") {
+      this.startMenu.setCursor(hit);
+      if (kind === "tap") this.startChoose(hit);
+    } else if (kind === "tap" && hit === "outside") this.closeStart();
+  }
+
   private pointer(kind: "hover" | "tap" | "secondary", x: number, y: number): void {
+    if (this.startMenu.help) {
+      if (kind !== "hover") this.closeHelp();
+      return;
+    }
     if (kind === "tap") {
       const icon = (["music", "sound", "start"] as const).find((name) => contains(ICONS[name], x, y));
       if (icon === "music") this.game.cycleMusic();
       else if (icon === "sound") this.game.toggleSound();
-      else if (icon === "start") this.game.newBattle();
+      else if (icon === "start") {
+        if (this.startMenu.open) this.closeStart();
+        else this.openStart();
+      }
       if (icon) return;
+    }
+    if (this.startMenu.open) {
+      this.startPointer(kind, x, y);
+      return;
     }
     if (kind === "secondary") {
       if (this.choosing) this.back();

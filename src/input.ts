@@ -11,7 +11,7 @@ export type Command =
   | "pick2"
   | "pick3"
   | "pick4"
-  | "start"
+  | "menu"
   | "music"
   | "sound"
   | "arena"

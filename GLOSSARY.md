@@ -58,9 +58,9 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **Toast**: A short note on the field for two seconds naming a Setting LOPS just changed ("Arena: NOC", "Weather: packet loss"). Purely cosmetic.
 
-**START menu**: The menu LOPS can open at any time, as on a handheld's START button: Arena, Weather, music, sound effects, a new Battle and the list of keys.
+**Menu**: The menu LOPS can open at any time from the MENU icon or `Esc`, styled after a handheld's START menu: Arena, Weather, music, sound effects, a new Battle and Help. In code, `GameMenu` (`Menu` is the bottom panel).
 
-**Help**: The screen listing the keys and pointer controls, opened from the START menu or with `?`. While it or the START menu is open, the Battle pauses.
+**Help**: The screen listing the keys and pointer controls, opened from the Menu or with `?`. While it or the Menu is open, the Battle pauses.
 
 **Prop**: Something a Move animation draws on the field for a moment: git bisect's row of commits, Friday hotfix's calendar page and its flaming arrow. Purely cosmetic; gone by the end of the Turn.
 
@@ -76,4 +76,4 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **UPTIME bar**: The thin bar in the Responder's status box where Gen 3 shows EXP. Purely decorative: it never moves.
 
-_Avoid_: "stage" for backdrops (use Arena; a stage modifies a stat), "Pokémon" (use Combatant; the menu label is PARTY), "player" or "hero" for the Combatant LOPS sends out (use Responder; LOPS is the player), "attack" for non-damaging actions (use Move), "Ability" (no passive traits exist), "Potion" and other game item names (use the Item's own name), "Expired Certificate" (the Opponent is the Expired Cert; the full name doesn't fit a status box), "tuxbattle" in lower case (the game is Tuxbattle).
+_Avoid_: "stage" for backdrops (use Arena; a stage modifies a stat), "Pokémon" (use Combatant; the menu label is PARTY), "player" or "hero" for the Combatant LOPS sends out (use Responder; LOPS is the player), "attack" for non-damaging actions (use Move), "Ability" (no passive traits exist), "Potion" and other game item names (use the Item's own name), "Expired Certificate" (the Opponent is the Expired Cert; the full name doesn't fit a status box), "tuxbattle" in lower case (the game is Tuxbattle), "START menu" (the Menu's old name; PRESS START on the Title screen stays).

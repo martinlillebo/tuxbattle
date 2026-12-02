@@ -50,7 +50,7 @@ To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it
    - **PARTY**: shows the Party (the Responder). Choosing it says "TUX is already in battle!"
    - **RUN**: ends the Battle as Fled, with a random joke about losing the infrastructure.
 5. The Opponent answers with a Move. The Turn plays out as a series of messages and animations.
-6. The Battle ends with an Outcome: Won, Caught, Lost or Fled. A banner shows it, its Finale plays, and Enter, a tap, `r` or the START menu goes back to the Chooser for a new Battle.
+6. The Battle ends with an Outcome: Won, Caught, Lost or Fled. A banner shows it, its Finale plays, and Enter, a tap, `r` or the Menu goes back to the Chooser for a new Battle.
 
 Battle text types out letter by letter. Once a message has finished typing, a red ▼ blinks after it and the Battle waits until LOPS presses Enter (or Space, `z`), clicks or taps. Pressing during typing shows the rest of the line at once.
 
@@ -138,7 +138,7 @@ Measured in the rebuild (seeds 0–2999, sfc32): Bug 39.1 / 46.5 / 82.6 / 91.9, 
 
 ### Layout
 
-Gen 3's battle layout: the battlefield on top (240×112) and a 48-pixel panel at the bottom. The Opponent's status box top left and the Opponent on its platform top right; Tux on his platform bottom left, facing the Opponent; Tux's status box bottom right, above the panel. The ♪, speaker and START icons sit in the top right; the Opponent must never cover them.
+Gen 3's battle layout: the battlefield on top (240×112) and a 48-pixel panel at the bottom. The Opponent's status box top left and the Opponent on its platform top right; Tux on his platform bottom left, facing the Opponent; Tux's status box bottom right, above the panel. The ♪, speaker and MENU icons sit in the top right; the Opponent must never cover them.
 
 The bottom panel (confirmed by the user in session 3):
 
@@ -160,13 +160,13 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 ### Battlefield
 
 - **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name (words 4 pixels apart, tighter than monogram's space, so EXPIRED CERT clears its Level), the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage and Confused tags (`ATK+1 DEF-2 CONF`, or `A+1 D-2 ?` where that doesn't fit). Tux's box has a decorative UPTIME bar (always 90% full).
-- **Arenas** (cycled from the START menu or `b`; a Toast names the new one, with its Weather if that's on):
+- **Arenas** (cycled from the Menu or `b`; a Toast names the new one, with its Weather if that's on):
   - Server room: racks with blinking LEDs.
   - NOC: a wall of monitors graphing prod; every hit spikes the graphs red and drops the SLA panel from 99.9% to 97.3% for a moment.
   - 3 AM: the on-call engineer's dark bedroom: a moonlit window, a laptop on the floor scrolling a terminal and lighting the floor, a bed; every 6 s the phone on the windowsill buzzes with a page showing 03:14. Tux stands on a rug, the Opponent on a duvet it dragged off the bed.
   - Route 404: a grass route with swaying tufts.
   - The Cloud: a sea of clouds, cloud platforms, a passing airliner.
-- **Weather** (a Setting, from the START menu or `w`; a Toast names it, or says the Arena has none; it stays on across Arenas):
+- **Weather** (a Setting, from the Menu or `w`; a Toast names it, or says the Arena has none; it stays on across Arenas):
   - Route 404: packet-loss rain falling slightly left over everything but the status boxes and icons, under an overcast sky; one drop in four is lost mid-fall.
   - The Cloud: outage storms under a dark sky. Every 7–15 s a forked bolt strikes in open sky, with a 0.2 s flash of the whole backdrop and thunder; then "the cloud is down" for about 1.4 s (backdrop dark, the airliner's beacon off). Never more than one flash per strike.
 - **Opponents' looks**, all facing Tux, each with a worried and a gloating face:
@@ -207,10 +207,10 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 - The ▶ cursor rests for 0.55 s, then nudges one pixel column towards its entry and back.
 - A chosen Action button shows pushed in (flipped bevel, darker face) for 0.12 s before the game acts on it.
 - Text types at about 90 characters a second; ▼ blinks 0.5 s on, 0.3 s off.
-- **START menu**, opened with `Esc` at the Actions or after the Outcome (where there is nothing to go back to), or with the START icon at any time (the icon lights up while it's open). Gen 3's overworld START menu: a lavender list box on the right of the field with the entries ARENA, WEATHER, MUSIC, SOUND, NEW BATTLE, HELP and EXIT. The bottom panel shows the highlighted entry's current value (yellow, "Now: NOC") and a flavour line naming its key (light blue). The cursor stays where it was between openings within a Battle. ARENA, WEATHER, MUSIC and SOUND change the Setting and keep the menu open; NEW BATTLE starts one; EXIT, `Esc`/`Backspace`/`x`, right-click, a tap outside the box or the START icon close it. The shortcut keys keep working while it's open. Toasts are held back while it's open, since the panel already shows the value.
-- **Pausing:** while the START menu or Help is open, the Battle pauses: battle text stops typing and the Turn stops playing out. The field keeps moving (idle animations, Weather), so Arena and Weather changes show at once.
-- **Help** (HELP in the START menu, or `?` at any time in a Battle): a box over the whole screen listing the keys and pointer controls from Controls. Any other key, a click or a tap closes it (the shortcut keys act as usual), back to the START menu if it was opened from there.
-- **Icons**, top right: ♪ (music level, with a level bar), speaker (effects on or off), START.
+- **Menu** (called the START menu until session 12; the user renamed it), opened with `Esc` at the Actions or after the Outcome (where there is nothing to go back to), or with the MENU icon at any time (the icon lights up while it's open). Styled after Gen 3's overworld START menu: a lavender list box on the right of the field with the entries ARENA, WEATHER, MUSIC, SOUND, NEW BATTLE, HELP and EXIT. The bottom panel shows the highlighted entry's current value (yellow, "Now: NOC") and a flavour line naming its key (light blue). The cursor stays where it was between openings within a Battle. ARENA, WEATHER, MUSIC and SOUND change the Setting and keep the Menu open; NEW BATTLE starts one; EXIT, `Esc`/`Backspace`/`x`, right-click, a tap outside the box or the MENU icon close it. The shortcut keys keep working while it's open. Toasts are held back while it's open, since the panel already shows the value.
+- **Pausing:** while the Menu or Help is open, the Battle pauses: battle text stops typing and the Turn stops playing out. The field keeps moving (idle animations, Weather), so Arena and Weather changes show at once.
+- **Help** (HELP in the Menu, or `?` at any time in a Battle): a box over the whole screen listing the keys from Controls, then two lines for pointers: "Click: choose. Right-click: back." and, for phones, "Just hit stuff with your thumb." (the user's line). Any other key, a click or a tap closes it (the shortcut keys act as usual), back to the Menu if it was opened from there.
+- **Icons**, top right: ♪ (music level, with a level bar), speaker (effects on or off), MENU.
 
 ### Sound
 
@@ -227,15 +227,15 @@ Synthesised in the browser and played through Web Audio; no audio files ([ADR 00
 |---|---|---|
 | `↑↓←→` / `hjkl` | hover (mouse) | Move the selection |
 | `Enter` / `Space` / `z` | tap or click an entry; tap or click the dialog box | Choose; continue past battle text |
-| `Esc` / `Backspace` / `x` | right-click; tap outside the open list | Back to the Actions; at the Actions, `Esc` opens the START menu |
+| `Esc` / `Backspace` / `x` | right-click; tap outside the open list | Back to the Actions; at the Actions, `Esc` opens the Menu |
 | `1`–`4` | | Choose an entry directly |
-| `Esc` (at the Actions or after the Outcome) | START icon | START menu (`Esc` or the icon again closes it) |
+| `Esc` (at the Actions or after the Outcome) | MENU icon | Menu (`Esc` or the icon again closes it) |
 | `m` / `s` | ♪ / speaker icon | Music level / sound effects on and off |
-| `b` / `w` | START menu | Next Arena / Weather on and off |
-| `r` | START menu | New Battle |
-| `?` | START menu → HELP | List the keys (Help) |
+| `b` / `w` | Menu | Next Arena / Weather on and off |
+| `r` | Menu | New Battle |
+| `?` | Menu → HELP | List the keys (Help) |
 
-In the Chooser, the arrows, Enter, `1`–`4`, back, hover and taps work as in the lists; `m`, `s`, `b` and `w` work as everywhere; there is no START menu or Help.
+In the Chooser, the arrows, Enter, `1`–`4`, back, hover and taps work as in the lists; `m`, `s`, `b` and `w` work as everywhere; there is no Menu or Help.
 
 The browser's context menu is suppressed on the game. URL parameters: `?opponent=ID`, `?responder=ID`.
 
@@ -252,7 +252,7 @@ model.ts: domain types · rng.ts         │                   │     ├─ ef
                                      input.ts               │     ├─ marks       Status marks
                                   (keys, pointer)           │     ├─ props       Move animations (git log, calendar, arrow)
                                                             │     └─ arenas      backdrops, Weather
-                                                            ├─▶ menu       dialog box, Action buttons, lists, START menu
+                                                            ├─▶ menu       dialog box, Action buttons, lists, Menu
                                                             └─▶ audio      synth ─▶ sfx, music ─▶ Web Audio output
 framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ main.ts (game loop, canvas, scaling)
 ```
@@ -294,7 +294,7 @@ Updated with every change. Last updated 2026-12-02, at the end of session 11.
 | Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | Done (session 8): `src/marks.ts`, `src/effects.ts`, `animate()` in `src/scenes/battle.ts`; the Bug Tracker throw and rock follow the reference since session 10 |
 | Parity: git bisect and Friday hotfix animations | Done (session 8): `src/props.ts`, held as a pending strike in `src/scenes/battle.ts` |
 | Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Done (session 8): `src/finales.ts`, `playFinale()` in `src/scenes/battle.ts` |
-| Parity: START menu, Help, saved Settings, `?opponent=` | Done (session 8): `src/start-menu.ts`, `src/settings.ts` |
+| Parity: Menu, Help, saved Settings, `?opponent=` | Done (session 8): `src/game-menu.ts`, `src/settings.ts` |
 | Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
 | Chooser: the Responder (only Tux for now) and the Opponent (or RANDOM) before every Battle; the Responder as a concept in content, rules and UI | Done (session 11): `src/scenes/chooser.ts`; adding a Responder is content, art and balance work (see Next up) |
 | SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | Planned (sketched in session 11, under *Responders*) |

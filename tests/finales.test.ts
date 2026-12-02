@@ -146,13 +146,13 @@ test("Caught: the resting ticket keeps clear of the banner, both status boxes an
   expect(x + w).toBeLessThanOrEqual(240);
 });
 
-test("the START menu pauses a Finale", async () => {
+test("the Menu pauses a Finale", async () => {
   const { game, s, console } = await ended("lost");
   untilBanner(game, s);
   advance(game, 0.8);
   const printed = console().printed.length;
   game.input({ command: "back" });
-  expect(s.startMenu.open).toBe(true);
+  expect(s.gameMenu.open).toBe(true);
   advance(game, 1);
   expect(console().printed.length).toBe(printed);
   game.input({ command: "back" });

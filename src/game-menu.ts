@@ -1,4 +1,4 @@
-/** The START menu and the Help screen: UI only; the scene and the Game act on what it returns. */
+/** The Menu and the Help screen: UI only; the scene and the Game act on what it returns. */
 import { ARENAS } from "./arenas";
 import { DIALOG_BOX, drawBox } from "./chrome";
 import { drawText, hex, textWidth } from "./draw";
@@ -7,8 +7,8 @@ import { contains, type Rect } from "./input";
 import { drawEntryList, drawInfoPanel, type Entry, FLAVOR, INFO, NUDGE_AT, NUDGE_PERIOD, TEXT_SHADOW } from "./menu";
 import type { Settings } from "./settings";
 
-export type StartAction = "arena" | "weather" | "music" | "sound" | "newBattle" | "help" | "exit";
-const ACTIONS: readonly StartAction[] = ["arena", "weather", "music", "sound", "newBattle", "help", "exit"];
+export type MenuAction = "arena" | "weather" | "music" | "sound" | "newBattle" | "help" | "exit";
+const ACTIONS: readonly MenuAction[] = ["arena", "weather", "music", "sound", "newBattle", "help", "exit"];
 const LABELS = ["ARENA", "WEATHER", "MUSIC", "SOUND", "NEW BATTLE", "HELP", "EXIT"];
 const MUSIC_NAMES = ["off", "quiet", "medium", "loud"];
 
@@ -21,24 +21,24 @@ const ROWS: Rect[] = ACTIONS.map((_, i) => ({ x: BOX.x + 4, y: BOX.y + 4 + i * R
 const HELP_ROWS: [string, string][] = [
   ["Arrows hjkl", "Move the selection"],
   ["Enter Space z", "Choose, continue"],
-  ["Esc Bksp x", "Back; START menu"],
+  ["Esc Bksp x", "Back; Menu"],
   ["1-4", "Choose an entry"],
   ["m  s", "Music, sound effects"],
   ["b  w", "Arena, Weather"],
   ["r", "New Battle"],
   ["?", "This help"],
 ];
-const HELP_NOTES = ["Tap to choose. Right-click or tap", "outside a list to go back."];
+const HELP_NOTES = ["Click: choose. Right-click: back.", "Just hit stuff with your thumb."];
 const HELP_COLUMN = 15 * 6 + 12;
 
-export class StartMenu {
+export class GameMenu {
   open = false;
   help = false;
   cursor = 0;
   private clock = 0;
   private cursorAt = 0;
-  /** Whether Help was opened from the START menu (so it returns there). */
-  private helpFromStart = false;
+  /** Whether Help was opened from the Menu (so it returns there). */
+  private helpFromMenu = false;
 
   /** Paused scenes freeze their Turn while this is true. */
   get active(): boolean {
@@ -59,7 +59,7 @@ export class StartMenu {
   }
 
   showHelp(): void {
-    this.helpFromStart = this.open;
+    this.helpFromMenu = this.open;
     this.help = true;
   }
 
@@ -67,8 +67,8 @@ export class StartMenu {
     this.help = false;
   }
 
-  get helpReturnsToStart(): boolean {
-    return this.helpFromStart;
+  get helpReturnsToMenu(): boolean {
+    return this.helpFromMenu;
   }
 
   setCursor(index: number): void {
@@ -81,7 +81,7 @@ export class StartMenu {
     this.setCursor(Math.max(0, Math.min(ACTIONS.length - 1, this.cursor + dy)));
   }
 
-  action(index: number): StartAction | undefined {
+  action(index: number): MenuAction | undefined {
     return ACTIONS[index];
   }
 

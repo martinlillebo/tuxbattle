@@ -31,7 +31,7 @@ export interface Scene {
 export interface FieldScene extends Scene {
   readonly field: Field;
   syncSettings(): void;
-  readonly startMenu?: { readonly open: boolean };
+  readonly gameMenu?: { readonly open: boolean };
 }
 
 function hasField(scene: Scene): scene is FieldScene {
@@ -143,7 +143,7 @@ export class Game {
   }
 
   private toast(text: string): void {
-    if (hasField(this.scene) && !this.scene.startMenu?.open) this.scene.field.say(text);
+    if (hasField(this.scene) && !this.scene.gameMenu?.open) this.scene.field.say(text);
   }
 
   private applySound(): void {

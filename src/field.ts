@@ -3,9 +3,9 @@ import { ALARM_TINT, ARENAS, type Arena, FIELD_HEIGHT, FIELD_WIDTH, type Moment 
 import {
   drawBox,
   drawHpBar,
+  drawMenuIcon,
   drawMusicNote,
   drawSpeaker,
-  drawStartIcon,
   drawStatusBox,
   drawUptimeBar,
   hpLevel,
@@ -123,14 +123,14 @@ const FLOAT_SECONDS = 0.9;
 /** How long an Arena's reaction to a hit (the NOC's spiking graphs) takes to fade. */
 const SPIKE_SECONDS = 1.2;
 const TOAST_SECONDS = 2;
-export const ICONS: Record<"music" | "sound" | "start", Rect> = {
+export const ICONS: Record<"music" | "sound" | "menu", Rect> = {
   music: { x: 184, y: 2, w: ICON_SIZE.w, h: ICON_SIZE.h },
   sound: { x: 199, y: 2, w: ICON_SIZE.w, h: ICON_SIZE.h },
-  start: { x: 214, y: 2, w: 24, h: 8 },
+  menu: { x: 214, y: 2, w: 24, h: 8 },
 };
 
 export class Field {
-  startLit = false;
+  menuLit = false;
   arena: Arena = ARENAS[0] as Arena;
   readonly actors: Record<Side, ActorView>;
   readonly tracker: ActorView;
@@ -332,7 +332,7 @@ export class Field {
   private drawIcons(fb: Framebuffer): void {
     drawMusicNote(fb, ICONS.music.x, ICONS.music.y, this.musicLevel);
     drawSpeaker(fb, ICONS.sound.x, ICONS.sound.y, this.soundOn);
-    drawStartIcon(fb, ICONS.start.x, ICONS.start.y, this.startLit);
+    drawMenuIcon(fb, ICONS.menu.x, ICONS.menu.y, this.menuLit);
   }
 
   /** Float text over a side, on the edge facing the other side. */

@@ -237,13 +237,13 @@ export function drawMusicNote(fb: Framebuffer, x: number, y: number, level: numb
   vline(fb, x + 11, y + 7 - bar, bar, ICON_COLORS.n ?? 0);
 }
 
-const START_FACE = hex("#5a6a80");
-const START_TEXT = hex("#e8eef8");
+const MENU_FACE = hex("#5a6a80");
+const MENU_TEXT = hex("#e8eef8");
 
-/** The START icon: a small grey pill, like a handheld's START button. */
-export function drawStartIcon(fb: Framebuffer, x: number, y: number, lit: boolean): void {
-  const face = lit ? hex("#8898b0") : START_FACE;
+/** The MENU icon: a small grey pill, like a handheld's START button. */
+export function drawMenuIcon(fb: Framebuffer, x: number, y: number, lit: boolean): void {
+  const face = lit ? hex("#8898b0") : MENU_FACE;
   fillRect(fb, x + 1, y, 22, 8, face);
   fillRect(fb, x, y + 1, 24, 6, face);
-  drawTiny(fb, "START", x + 3, y + 2, START_TEXT);
+  drawTiny(fb, "MENU", x + 5, y + 2, MENU_TEXT);
 }

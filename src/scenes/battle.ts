@@ -9,6 +9,7 @@ import { type ActorView, type Banner, BOX_WIDTH, BOXES, Field, ICONS } from "../
 import { kernelPanic, PanicConsole, STAMP_SCALES, StampCard, TICKET } from "../finales";
 import { type Color, type Framebuffer, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
+import { GameMenu } from "../game-menu";
 import { type Command, contains, type Input, PICKS } from "../input";
 import { type Entry, FLAVOR, type Line, Menu } from "../menu";
 import {
@@ -38,7 +39,6 @@ import {
   PUSH_EDGE,
 } from "../props";
 import { all, easeIn, easeOut, Runner, type Script, sleep, tween } from "../script";
-import { StartMenu } from "../start-menu";
 import { shoutNames, statusTags } from "../text";
 
 /** How long an Action button stays pushed in before the game acts on it. */
@@ -157,7 +157,7 @@ function moveEntry(move: Move, pp: number | undefined): Entry {
 export class BattleScene implements Scene {
   readonly field: Field;
   readonly menu = new Menu();
-  readonly startMenu = new StartMenu();
+  readonly gameMenu = new GameMenu();
   private readonly runner: Runner;
   screen: Screen = "intro";
   /** Seconds of idle animation, which stop during a hit-stop. */
@@ -194,15 +194,15 @@ export class BattleScene implements Scene {
   // ---- the frame ----
 
   update(dt: number): void {
-    if (!this.frozen || this.startMenu.active) {
+    if (!this.frozen || this.gameMenu.active) {
       const before = this.field.moment(this.clock);
       this.clock += dt;
       this.field.update(dt);
       const cue = this.field.arena.cue?.(before, this.field.moment(this.clock));
       if (cue) this.game.audio.effect(cue);
     }
-    this.startMenu.update(dt);
-    if (!this.startMenu.active) {
+    this.gameMenu.update(dt);
+    if (!this.gameMenu.active) {
       this.menu.update(this.instant ? 0 : dt);
       this.runner.update(this.instant ? Number.POSITIVE_INFINITY : dt);
     }
@@ -212,11 +212,11 @@ export class BattleScene implements Scene {
   }
 
   draw(fb: Framebuffer): void {
-    this.field.draw(fb, this.clock, this.frozen && !this.startMenu.active);
+    this.field.draw(fb, this.clock, this.frozen && !this.gameMenu.active);
     const { x, y } = this.field.shake;
     if (x || y) shiftField(fb, Math.round(x), Math.round(y));
     this.menu.draw(fb);
-    this.startMenu.draw(fb, this.game.settings);
+    this.gameMenu.draw(fb, this.game.settings);
     if (this.field.flash > 0) tintRect(fb, 0, 0, fb.width, fb.height, HIT_FLASH, this.field.flash);
   }
 
@@ -228,20 +228,20 @@ export class BattleScene implements Scene {
       return;
     }
     const c = input.command;
-    if (this.startMenu.help) {
+    if (this.gameMenu.help) {
       this.closeHelp();
       return;
     }
     if (c === "help") {
-      this.startMenu.showHelp();
+      this.gameMenu.showHelp();
       return;
     }
-    if (this.startMenu.open) {
-      this.startInput(c);
+    if (this.gameMenu.open) {
+      this.menuInput(c);
       return;
     }
     if (c === "back" && (this.screen === "actions" || this.screen === "over")) {
-      this.openStart();
+      this.openMenu();
       return;
     }
     if (c === "confirm" && !this.choosing) {
@@ -264,36 +264,36 @@ export class BattleScene implements Scene {
     }
   }
 
-  private openStart(): void {
-    this.startMenu.show();
-    this.field.startLit = true;
+  private openMenu(): void {
+    this.gameMenu.show();
+    this.field.menuLit = true;
   }
 
-  private closeStart(): void {
-    this.startMenu.close();
-    this.field.startLit = false;
+  private closeMenu(): void {
+    this.gameMenu.close();
+    this.field.menuLit = false;
   }
 
   private closeHelp(): void {
-    this.startMenu.closeHelp();
-    if (!this.startMenu.helpReturnsToStart) this.closeStart();
+    this.gameMenu.closeHelp();
+    if (!this.gameMenu.helpReturnsToMenu) this.closeMenu();
   }
 
-  private startInput(c: Command): void {
-    const s = this.startMenu;
+  private menuInput(c: Command): void {
+    const s = this.gameMenu;
     if (c === "up") s.move(-1);
     else if (c === "down") s.move(1);
-    else if (c === "confirm") this.startChoose(s.cursor);
-    else if (c === "back" || c === "start") this.closeStart();
+    else if (c === "confirm") this.menuChoose(s.cursor);
+    else if (c === "back" || c === "menu") this.closeMenu();
     else if (PICKS.includes(c)) {
       const index = PICKS.indexOf(c);
       s.setCursor(index);
-      this.startChoose(index);
+      this.menuChoose(index);
     }
   }
 
-  private startChoose(index: number): void {
-    switch (this.startMenu.action(index)) {
+  private menuChoose(index: number): void {
+    switch (this.gameMenu.action(index)) {
       case "arena":
         this.game.nextArena();
         break;
@@ -310,43 +310,43 @@ export class BattleScene implements Scene {
         this.game.newBattle();
         break;
       case "help":
-        this.startMenu.showHelp();
+        this.gameMenu.showHelp();
         break;
       case "exit":
-        this.closeStart();
+        this.closeMenu();
         break;
     }
   }
 
-  private startPointer(kind: "hover" | "tap" | "secondary", x: number, y: number): void {
+  private menuPointer(kind: "hover" | "tap" | "secondary", x: number, y: number): void {
     if (kind === "secondary") {
-      this.closeStart();
+      this.closeMenu();
       return;
     }
-    const hit = this.startMenu.hit(x, y);
+    const hit = this.gameMenu.hit(x, y);
     if (typeof hit === "number") {
-      this.startMenu.setCursor(hit);
-      if (kind === "tap") this.startChoose(hit);
-    } else if (kind === "tap" && hit === "outside") this.closeStart();
+      this.gameMenu.setCursor(hit);
+      if (kind === "tap") this.menuChoose(hit);
+    } else if (kind === "tap" && hit === "outside") this.closeMenu();
   }
 
   private pointer(kind: "hover" | "tap" | "secondary", x: number, y: number): void {
-    if (this.startMenu.help) {
+    if (this.gameMenu.help) {
       if (kind !== "hover") this.closeHelp();
       return;
     }
     if (kind === "tap") {
-      const icon = (["music", "sound", "start"] as const).find((name) => contains(ICONS[name], x, y));
+      const icon = (["music", "sound", "menu"] as const).find((name) => contains(ICONS[name], x, y));
       if (icon === "music") this.game.cycleMusic();
       else if (icon === "sound") this.game.toggleSound();
-      else if (icon === "start") {
-        if (this.startMenu.open) this.closeStart();
-        else this.openStart();
+      else if (icon === "menu") {
+        if (this.gameMenu.open) this.closeMenu();
+        else this.openMenu();
       }
       if (icon) return;
     }
-    if (this.startMenu.open) {
-      this.startPointer(kind, x, y);
+    if (this.gameMenu.open) {
+      this.menuPointer(kind, x, y);
       return;
     }
     if (kind === "secondary") {
@@ -578,7 +578,7 @@ export class BattleScene implements Scene {
         field.effects.confetti(WIDTH, CONFETTI);
         break;
       case "caught": {
-        const top = ICONS.start.y + ICONS.start.h + 2;
+        const top = ICONS.menu.y + ICONS.menu.h + 2;
         const bannerTop = BOXES.OPPONENT.y + BOXES.OPPONENT.h;
         const left = BOXES.OPPONENT.x + BOX_WIDTH + TAIL;
         const w = TICKET.w;

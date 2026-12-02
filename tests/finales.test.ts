@@ -8,7 +8,7 @@ import type { BattleScene } from "../src/scenes/battle";
 import { advance, headlessGame, settle } from "../tools/headless";
 
 async function ended(outcome: Outcome, instant = false) {
-  const game = await headlessGame({ rng: new SeededRandom(1), instant });
+  const game = await headlessGame({ rng: new SeededRandom(1), opponent: "bug", instant });
   settle(game);
   const s = game.scene as BattleScene;
   s.battle.outcome = outcome;

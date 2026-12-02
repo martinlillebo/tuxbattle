@@ -4,6 +4,7 @@ import type { Game } from "../src/game";
 import type { Command } from "../src/input";
 import { SeededRandom } from "../src/rng";
 import { BattleScene } from "../src/scenes/battle";
+import { ChooserScene } from "../src/scenes/chooser";
 import { TitleScene } from "../src/scenes/title";
 import { advance, FRAME, headlessGame, render, settle } from "../tools/headless";
 
@@ -26,13 +27,13 @@ async function battle(seed = 1, opponent: (typeof OPPONENT_IDS)[number] = "bug")
   return game;
 }
 
-test("the Title screen waits for any key, which starts a Battle and unlocks audio", async () => {
-  const game = await headlessGame({ title: true });
+test("the Title screen waits for any key, which opens the Chooser and unlocks audio", async () => {
+  const game = await headlessGame({ title: true, responder: undefined });
   expect(game.scene).toBeInstanceOf(TitleScene);
   game.input({ pointer: { kind: "hover", x: 10, y: 10 } });
   expect(game.scene).toBeInstanceOf(TitleScene);
   game.input({ command: "confirm" });
-  expect(game.scene).toBeInstanceOf(BattleScene);
+  expect(game.scene).toBeInstanceOf(ChooserScene);
 });
 
 test("the intro ends at the Actions with both Combatants and boxes in place", async () => {

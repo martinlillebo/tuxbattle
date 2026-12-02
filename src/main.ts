@@ -1,7 +1,7 @@
 /** The browser: load the sprites, run the game loop on a scaled canvas, and turn keys, mouse and touch into Input. */
 
 import { WebAudio } from "./audio/webaudio";
-import { isOpponentId } from "./content";
+import { isOpponentId, isResponderId } from "./content";
 import { Framebuffer, HEIGHT, WIDTH } from "./framebuffer";
 import { Game } from "./game";
 import { commandForKey } from "./input";
@@ -41,11 +41,14 @@ function storage(): Storage | undefined {
 
 async function main(): Promise<void> {
   const sheets = await loadSheets(async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer()));
-  const wanted = new URLSearchParams(location.search).get("opponent") ?? "";
+  const params = new URLSearchParams(location.search);
+  const wanted = params.get("opponent") ?? "";
+  const responder = params.get("responder") ?? "";
   const game = new Game({
     sheets,
     audio: new WebAudio(),
     opponent: isOpponentId(wanted) ? wanted : undefined,
+    responder: isResponderId(responder) ? responder : undefined,
     storage: storage(),
   });
 

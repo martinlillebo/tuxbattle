@@ -1,0 +1,211 @@
+/** The Chooser: before every Battle, LOPS picks the Responder to send out and then the Opponent (or RANDOM). */
+import { drawBox, STATUS_BOX } from "../chrome";
+import {
+  CHOOSER_OPPONENTS,
+  COMBATANTS,
+  type CombatantId,
+  type OpponentId,
+  RESPONDER_IDS,
+  type ResponderId,
+} from "../content";
+import { drawText, hex, textWidth } from "../draw";
+import { Field, ICONS } from "../field";
+import type { Framebuffer } from "../framebuffer";
+import type { Game, Scene } from "../game";
+import { contains, type Input, PICKS, type Rect } from "../input";
+import { drawEntryList, drawInfoPanel, type Entry, NUDGE_AT, NUDGE_PERIOD } from "../menu";
+import { Combatant } from "../model";
+import { sheetFor } from "../sprites";
+
+export type Step = "responder" | "opponent";
+
+const SILHOUETTE = hex("#101018");
+const SILHOUETTE_SECONDS = 0.4;
+const ROW = 12;
+const LIST_W = 8 + 10 + textWidth("EXPIRED CERT") + 4;
+const LIST_Y = 68;
+const LIST_BOX: Rect = { x: 240 - LIST_W, y: LIST_Y, w: LIST_W, h: 160 - LIST_Y };
+const INFO_BOX: Rect = { x: 0, y: 112, w: 240 - LIST_W, h: 48 };
+export const CHOOSER_ROWS: Rect[] = [0, 1, 2, 3, 4, 5].map((i) => ({
+  x: LIST_BOX.x + 4,
+  y: LIST_Y + 4 + i * ROW,
+  w: LIST_W - 8,
+  h: ROW,
+}));
+const HEADERS: Record<Step, string> = { responder: "WHO'S ON CALL?", opponent: "WHAT BROKE?" };
+
+const label = (id: CombatantId) => COMBATANTS[id].name.toUpperCase();
+const facts = (id: CombatantId) => `${COMBATANTS[id].level}, HP ${COMBATANTS[id].hp}`;
+
+export class ChooserScene implements Scene {
+  readonly field: Field;
+  step: Step;
+  clock = 0;
+  private cursorAt = 0;
+  private shownIds: Record<"RESPONDER" | "OPPONENT", string> = { RESPONDER: "", OPPONENT: "" };
+
+  constructor(private readonly game: Game) {
+    this.field = new Field(
+      game.sheets,
+      Combatant.spawn(COMBATANTS[RESPONDER_IDS[0] as ResponderId]),
+      Combatant.spawn(COMBATANTS[CHOOSER_OPPONENTS[0] as OpponentId]),
+    );
+    this.step = game.responder ? "opponent" : "responder";
+    this.syncSettings();
+    this.sync();
+  }
+
+  syncSettings(): void {
+    this.game.applyArena(this.field);
+  }
+
+  get entries(): Entry[] {
+    if (this.step === "responder") {
+      return RESPONDER_IDS.map((id) => ({
+        label: label(id),
+        enabled: true,
+        info: facts(id),
+        flavor: `» ${COMBATANTS[id].blurb}`,
+      }));
+    }
+    const random: Entry = {
+      label: "RANDOM",
+      enabled: true,
+      info: `Any of ${CHOOSER_OPPONENTS.length} Opponents`,
+      flavor: "» Let the pager decide.",
+    };
+    return [
+      random,
+      ...CHOOSER_OPPONENTS.map((id) => ({
+        label: label(id),
+        enabled: true,
+        info: facts(id),
+        flavor: `» ${COMBATANTS[id].blurb}`,
+      })),
+    ];
+  }
+
+  get cursor(): number {
+    return this.game.picks[this.step];
+  }
+
+  private set cursor(index: number) {
+    if (index === this.cursor) return;
+    this.game.picks[this.step] = index;
+    this.cursorAt = this.clock;
+  }
+
+  /** The Responder going into the Battle: the fixed one, or the one highlighted/chosen. */
+  get responder(): ResponderId {
+    return this.game.responder ?? (RESPONDER_IDS[this.game.picks.responder] as ResponderId);
+  }
+
+  private show(side: "RESPONDER" | "OPPONENT", id: string | null): void {
+    const actor = this.field.actors[side];
+    actor.visible = id !== null;
+    if (id === null || this.shownIds[side] === id) return;
+    this.shownIds[side] = id;
+    actor.sheet = sheetFor(this.game.sheets, id);
+    const c = Combatant.spawn(COMBATANTS[id as CombatantId]);
+    this.field.shown[side] = c;
+    this.field.boxes[side].hp = c.hp;
+  }
+
+  /** Put the Combatants on their platforms for the step and cursor. */
+  private sync(): void {
+    const f = this.field;
+    if (this.step === "responder") {
+      this.show("RESPONDER", RESPONDER_IDS[this.cursor] ?? null);
+      this.show("OPPONENT", this.game.opponent ?? null);
+      return;
+    }
+    this.show("RESPONDER", this.responder);
+    const random = this.cursor === 0;
+    const id = random
+      ? CHOOSER_OPPONENTS[Math.floor(this.clock / SILHOUETTE_SECONDS) % CHOOSER_OPPONENTS.length]
+      : CHOOSER_OPPONENTS[this.cursor - 1];
+    this.show("OPPONENT", id ?? null);
+    f.actors.OPPONENT.tint = random ? SILHOUETTE : undefined;
+    f.actors.OPPONENT.tintAmount = random ? 1 : 0;
+  }
+
+  update(dt: number): void {
+    const before = this.field.moment(this.clock);
+    this.clock += dt;
+    this.field.update(dt);
+    const cue = this.field.arena.cue?.(before, this.field.moment(this.clock));
+    if (cue) this.game.audio.effect(cue);
+    this.sync();
+  }
+
+  draw(fb: Framebuffer): void {
+    this.field.draw(fb, this.clock, false);
+    const entries = this.entries;
+    const entry = entries[this.cursor];
+    drawInfoPanel(fb, entry?.info ?? "", entry?.flavor ?? "", "", INFO_BOX);
+    const nudged = (this.clock - this.cursorAt) % NUDGE_PERIOD >= NUDGE_AT;
+    drawEntryList(fb, LIST_BOX, CHOOSER_ROWS, entries, this.cursor, nudged);
+    const text = HEADERS[this.step];
+    const w = textWidth(text) + 10;
+    drawBox(fb, 4, 6, w, 13, { ...STATUS_BOX, fill: hex("#202830") }, 1);
+    drawText(fb, text, 9, 8, hex("#e8eef8"), hex("#000000"));
+  }
+
+  input(input: Input): void {
+    if ("pointer" in input) {
+      this.pointer(input.pointer.kind, input.pointer.x, input.pointer.y);
+      return;
+    }
+    const count = this.entries.length;
+    const c = input.command;
+    if (c === "up") this.cursor = Math.max(0, this.cursor - 1);
+    else if (c === "down") this.cursor = Math.min(count - 1, this.cursor + 1);
+    else if (c === "confirm") this.choose(this.cursor);
+    else if (c === "back") this.back();
+    else {
+      const pick = PICKS.indexOf(c);
+      if (pick >= 0 && pick < count) this.choose(pick);
+    }
+    this.sync();
+  }
+
+  private pointer(kind: "hover" | "tap" | "secondary", x: number, y: number): void {
+    if (kind === "secondary") {
+      this.back();
+      return;
+    }
+    if (kind === "tap") {
+      const icon = (["music", "sound"] as const).find((name) => contains(ICONS[name], x, y));
+      if (icon === "music") this.game.cycleMusic();
+      else if (icon === "sound") this.game.toggleSound();
+      if (icon) return;
+    }
+    const row = CHOOSER_ROWS.slice(0, this.entries.length).findIndex((r) => contains(r, x, y));
+    if (row >= 0) {
+      this.cursor = row;
+      if (kind === "tap") this.choose(row);
+    } else if (kind === "tap" && !contains(LIST_BOX, x, y)) {
+      this.back();
+    }
+    this.sync();
+  }
+
+  private choose(index: number): void {
+    if (index >= this.entries.length) return;
+    this.cursor = index;
+    if (this.step === "responder" && !this.game.opponent) {
+      this.step = "opponent";
+      this.cursorAt = this.clock;
+      return;
+    }
+    const opponent = this.step === "responder" ? this.game.opponent : CHOOSER_OPPONENTS[index - 1];
+    this.game.startBattle(this.responder, opponent);
+  }
+
+  private back(): void {
+    if (this.step === "opponent" && !this.game.responder) {
+      this.step = "responder";
+      this.cursorAt = this.clock;
+    }
+  }
+}

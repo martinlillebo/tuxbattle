@@ -2,12 +2,14 @@
 import { ARENAS } from "./arenas";
 import type { AudioOutput } from "./audio/output";
 import { Battle } from "./battle";
-import type { OpponentId } from "./content";
+import type { OpponentId, ResponderId } from "./content";
+import type { Field } from "./field";
 import type { Framebuffer } from "./framebuffer";
 import type { Input } from "./input";
 import type { Random } from "./rng";
 import { SeededRandom } from "./rng";
 import { BattleScene } from "./scenes/battle";
+import { ChooserScene } from "./scenes/chooser";
 import { TitleScene } from "./scenes/title";
 import {
   DEFAULT_SETTINGS,
@@ -25,12 +27,25 @@ export interface Scene {
   input(input: Input): void;
 }
 
+/** A scene that shows a Field, so the Settings and Toasts reach it. */
+export interface FieldScene extends Scene {
+  readonly field: Field;
+  syncSettings(): void;
+  readonly startMenu?: { readonly open: boolean };
+}
+
+function hasField(scene: Scene): scene is FieldScene {
+  return "field" in scene && "syncSettings" in scene;
+}
+
 export interface GameOptions {
   sheets: Sheets;
   audio: AudioOutput;
   rng?: Random;
   /** Fight this Opponent every Battle; by default each Battle picks one at random. */
   opponent?: OpponentId;
+  /** Send out this Responder every Battle; by default LOPS chooses in the Chooser. */
+  responder?: ResponderId;
   /** No waiting: animations and text finish at once and messages don't wait for LOPS (tests and tools). */
   instant?: boolean;
   /** Start with the Title screen (the default) or straight in a Battle. */
@@ -45,6 +60,9 @@ export class Game {
   readonly audio: AudioOutput;
   readonly rng: Random;
   readonly opponent: OpponentId | undefined;
+  readonly responder: ResponderId | undefined;
+  /** The Chooser's cursors (the Opponent's 0 is RANDOM), remembered between Battles. */
+  readonly picks = { responder: 0, opponent: 0 };
   instant: boolean;
   settings: Settings;
   scene: Scene;
@@ -55,14 +73,21 @@ export class Game {
     this.audio = options.audio;
     this.rng = options.rng ?? new SeededRandom();
     this.opponent = options.opponent;
+    this.responder = options.responder;
     this.instant = options.instant ?? false;
     this.storage = options.storage;
     this.settings = options.settings ?? (this.storage ? loadSettings(this.storage) : { ...DEFAULT_SETTINGS });
-    this.scene = options.title === false ? this.battleScene() : new TitleScene(this);
+    this.scene = options.title === false ? this.nextScene() : new TitleScene(this);
   }
 
-  private battleScene(): BattleScene {
-    return new BattleScene(this, new Battle({ rng: this.rng, opponent: this.opponent }));
+  /** The Chooser, or straight the Battle when both Combatants are fixed. */
+  private nextScene(): Scene {
+    if (this.responder && this.opponent) return this.battleScene(this.responder, this.opponent);
+    return new ChooserScene(this);
+  }
+
+  private battleScene(responder: ResponderId, opponent: OpponentId | undefined): BattleScene {
+    return new BattleScene(this, new Battle({ rng: this.rng, responder, opponent }));
   }
 
   /** Leave the Title screen: the first key, click or tap also unlocks audio. */
@@ -73,8 +98,21 @@ export class Game {
   }
 
   newBattle(): void {
-    this.scene = this.battleScene();
+    this.scene = this.nextScene();
+    if (this.scene instanceof BattleScene) this.audio.restartMusic();
+  }
+
+  /** The Chooser is done: fight. An undefined Opponent is picked at random. */
+  startBattle(responder: ResponderId, opponent: OpponentId | undefined): void {
+    this.scene = this.battleScene(responder, opponent);
     this.audio.restartMusic();
+  }
+
+  applyArena(field: Field): void {
+    field.musicLevel = this.settings.musicLevel;
+    field.soundOn = this.settings.sound;
+    field.arena = ARENAS[this.settings.arena] ?? field.arena;
+    field.weather = this.settings.weather;
   }
 
   cycleMusic(): void {
@@ -105,7 +143,7 @@ export class Game {
   }
 
   private toast(text: string): void {
-    if (this.scene instanceof BattleScene && !this.scene.startMenu.open) this.scene.field.say(text);
+    if (hasField(this.scene) && !this.scene.startMenu?.open) this.scene.field.say(text);
   }
 
   private applySound(): void {
@@ -116,7 +154,7 @@ export class Game {
 
   private applySettings(): void {
     if (this.storage) saveSettings(this.storage, this.settings);
-    if (this.scene instanceof BattleScene) this.scene.syncSettings();
+    if (hasField(this.scene)) this.scene.syncSettings();
   }
 
   update(dt: number): void {
@@ -128,19 +166,21 @@ export class Game {
   }
 
   input(input: Input): void {
-    if (this.scene instanceof BattleScene && "command" in input) {
+    if (hasField(this.scene) && "command" in input) {
       const c = input.command;
+      const inBattle = this.scene instanceof BattleScene;
       const global = {
         music: () => this.cycleMusic(),
         sound: () => this.toggleSound(),
         arena: () => this.nextArena(),
         weather: () => this.toggleWeather(),
-        restart: () => this.newBattle(),
+        restart: () => inBattle && this.newBattle(),
       };
       if (c in global) {
         global[c as keyof typeof global]();
         return;
       }
+      if (!inBattle && c === "help") return;
     }
     this.scene.input(input);
   }

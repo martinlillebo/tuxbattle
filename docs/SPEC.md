@@ -1,13 +1,13 @@
 # Tuxbattle: spec and status
 
-A Pokémon-style battle in the browser. LOPS (the player) sends out Tux, the Linux penguin, against trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert or DNS. A hobby project, shared with friends as a link (later on a homepage).
+A Pokémon-style battle in the browser. LOPS (the player) sends out a Responder (for now Tux, the Linux penguin) against trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert or DNS. A hobby project, shared with friends as a link (later on a homepage).
 
 Tuxbattle is a rebuild of a terminal game, **the reference**: `~/repos/pokemon`, frozen at commit `95582d5`. The rebuild carries over the *idea* of the game, not its code. Domain terms are defined in [`GLOSSARY.md`](../GLOSSARY.md); decisions that would surprise a newcomer are in [`docs/adr/`](adr/).
 
 ## Scope
 
-- **In scope:** one Battle scene, from the Title screen through the intro to an Outcome and its Finale, then a new Battle. Tux against a random Opponent, turn-based. Pixel-art battlefield, Gen 3-style menus, chiptune music and sound effects. Keyboard, mouse and touch. Settings remembered between visits. A static web build.
-- **Out of scope for now:** overworld, several Battles or progression, switching Combatants (the Party holds only Tux), saving games, desktop builds, choosing a host.
+- **In scope:** one Battle scene, from the Title screen through the Chooser and the intro to an Outcome and its Finale, then a new Battle. A Responder against an Opponent LOPS chooses (or a random one), turn-based. Pixel-art battlefield, Gen 3-style menus, chiptune music and sound effects. Keyboard, mouse and touch. Settings remembered between visits. A static web build.
+- **Out of scope for now:** overworld, several Battles or progression, switching Combatants (the Party holds only the chosen Responder), saving games, desktop builds, choosing a host.
 
 ## The rebuild and the reference
 
@@ -37,15 +37,20 @@ To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it
 
 ### Flow
 
-1. **Title screen**, once per visit: Tux, the TUXBATTLE logo and a blinking PRESS START. Any key, click or tap starts audio (browsers allow sound only after one) and the first Battle.
-2. **Intro**, Gen 3 style: black blinds open on the Arena, and both platforms slide in from opposite sides, the Opponent riding its own as a black silhouette. The Opponent fills in with colour with its own line (the Bug's: "A wild BUG appeared in production!") and its status box slides in. Then Tux pops out in a white flash ("LOPS sent out TUX!") and his box slides in.
-3. Each Turn, the opening menu asks "What will TUX do?" with four Actions:
-   - **FIGHT**: choose one of Tux's four Moves.
+1. **Title screen**, once per visit: Tux, the TUXBATTLE logo and a blinking PRESS START. Any key, click or tap starts audio (browsers allow sound only after one) and opens the Chooser.
+2. **Chooser**, before every Battle, in two steps over the current Arena:
+   - "WHO'S ON CALL?": the Responder. Only TUX for now, but the step shows anyway (the user's call): roles such as SysAdmin and Tech Lead will join the list.
+   - "WHAT BROKE?": the Opponent: RANDOM, then the five Opponents, the boss last. The chosen Responder stands on its platform; the highlighted Opponent idles on its own (RANDOM: a black silhouette cycling through them).
+   - A lavender list box on the right; the teal info box shows the highlighted entry's Level and HP, and its blurb. Back from the second step returns to the first. The picks are remembered for the visit (first time, the cursor rests on RANDOM).
+   - `?responder=ID` and `?opponent=ID` fix a pick and skip its step.
+3. **Intro**, Gen 3 style: black blinds open on the Arena, and both platforms slide in from opposite sides, the Opponent riding its own as a black silhouette. The Opponent fills in with colour with its own line (the Bug's: "A wild BUG appeared in production!") and its status box slides in. Then the Responder pops out in a white flash ("LOPS sent out TUX!") and its box slides in.
+4. Each Turn, the opening menu asks "What will TUX do?" (the Responder's name) with four Actions:
+   - **FIGHT**: choose one of the Responder's Moves (Tux has four).
    - **BAG**: choose an Item. An Item that would have no effect is refused, and no Turn passes.
-   - **PARTY**: shows the Party (Tux). Choosing Tux says "TUX is already in battle!"
+   - **PARTY**: shows the Party (the Responder). Choosing it says "TUX is already in battle!"
    - **RUN**: ends the Battle as Fled, with a random joke about losing the infrastructure.
-4. The Opponent answers with a Move. The Turn plays out as a series of messages and animations.
-5. The Battle ends with an Outcome: Won, Caught, Lost or Fled. A banner shows it, its Finale plays, and Enter, a tap, `r` or the START menu starts a new Battle against a new random Opponent.
+5. The Opponent answers with a Move. The Turn plays out as a series of messages and animations.
+6. The Battle ends with an Outcome: Won, Caught, Lost or Fled. A banner shows it, its Finale plays, and Enter, a tap, `r` or the START menu goes back to the Chooser for a new Battle.
 
 Battle text types out letter by letter. Once a message has finished typing, a red ▼ blinks after it and the Battle waits until LOPS presses Enter (or Space, `z`), clicks or taps. Pressing during typing shows the rest of the line at once.
 
@@ -58,7 +63,7 @@ Battle text types out letter by letter. Once a message has finished typing, a re
 - Confused: 2–4 Turns; each Turn there's a 1/3 chance of hitting itself (power 30).
 - Catch chance: `0.08 + 0.85 × (1 − hp/max_hp)`, rolled as three wobbles.
 - Opponent AI: random choice among its Moves. It skips confusing Tux while he's confused, and any Move that would push a stage beyond ±2 (raising its own Attack at +2, lowering Tux's Defense at -2, and so on).
-- Each Battle is against a random Opponent, all equally likely. The URL parameter `?opponent=ID` (a content id: `bug`, `heisenbug`, `fork_bomb`, `expired_cert`, `dns`) picks one for every Battle.
+- Each Battle is against the Opponent LOPS chose; RANDOM picks one, all equally likely, with the Battle's random number generator. The URL parameter `?opponent=ID` (a content id: `bug`, `heisenbug`, `fork_bomb`, `expired_cert`, `dns`) picks one for every Battle, and `?responder=ID` (`tux`) the Responder.
 - All randomness goes through one seedable random number generator that tests can replace (the reference's tests use `FixedRandom` and `AlwaysLow`).
 
 Details not listed here (PP, ticket numbers, message choice, the exact Event sequence) follow the reference's `battle.py`.
@@ -73,7 +78,7 @@ Details not listed here (PP, ticket numbers, message choice, the exact Event seq
 | Expired Cert | SEV2 | A wall: lowers Tux's Attack and raises its Defense; git bisect barely scratches it, so it takes Friday hotfix or a Playbook | Untrusted (Attack down), Self-signed (Defense up), Handshake failure, Midnight UTC |
 | DNS | SEV0 | The boss, drawn bigger: big, inaccurate hits and confusion | Cache poisoning (confuse), NXDOMAIN, Propagation delay, It's always DNS |
 
-Tux's Moves: Patch (heals, PP), CIS Hardening (Defense up, PP), Friday hotfix (the gamble) and git bisect (never misses unless the target's Evasion is raised). Items: VM Snapshot, Playbook, Bug Tracker.
+Tux's Moves: Patch (heals, PP), CIS Hardening (Defense up, PP), Friday hotfix (the gamble) and git bisect (never misses unless the target's Evasion is raised). Items: VM Snapshot, Playbook, Bug Tracker. Every Responder shares the Bag.
 
 ### Content
 
@@ -87,7 +92,7 @@ Measured with `bun tools/balance.ts` (3,000 seeded Battles per Opponent and stra
 - **Careful:** CIS Hardening ×2, Patch when below 40% HP, otherwise git bisect.
 - **Careful + Items:** the same, plus a Playbook on any lowered stage or confusion, a VM Snapshot when low and out of Patch, and a Bug Tracker when the Opponent is below 25% HP.
 
-Every Opponent must be a fight (spamming one attack wins about half the time at most) and beatable with good play (careful + Items wins at least 85%). These ranges are the acceptance test. If a rate lands outside, tune the stats (and record why).
+Every Opponent must be a fight (spamming one attack wins about half the time at most) and beatable with good play (careful + Items wins at least 85%). These ranges are the acceptance test. They are Tux's; a new Responder gets its own strategies and targets in the same spirit before it ships. If a rate lands outside, tune the stats (and record why).
 
 | Opponent | Spam git bisect | Spam Friday hotfix | Careful | Careful + Items |
 |---|---|---|---|---|
@@ -209,7 +214,9 @@ Synthesised in the browser and played through Web Audio; no audio files ([ADR 00
 | `r` | START menu | New Battle |
 | `?` | START menu → HELP | List the keys (Help) |
 
-The browser's context menu is suppressed on the game. URL parameter: `?opponent=ID`.
+In the Chooser, the arrows, Enter, `1`–`4`, back, hover and taps work as in the lists; `m`, `s`, `b` and `w` work as everywhere; there is no START menu or Help.
+
+The browser's context menu is suppressed on the game. URL parameters: `?opponent=ID`, `?responder=ID`.
 
 ## Settings
 
@@ -218,7 +225,7 @@ Sound effects, music level, Arena and Weather are saved in the browser (`localSt
 ## Architecture (planned; the slice settles it)
 
 ```
-content.ts ─▶ battle.ts ──Events──▶ scenes (title, battle) ─┬─▶ field      Arena, platforms, sprites, boxes, compositing
+content.ts ─▶ battle.ts ──Events──▶ scenes (title, chooser, battle) ─┬─▶ field      Arena, platforms, sprites, boxes, compositing
  (data)        (rules)                  ▲                   │     ├─ animation   what each Event and Finale looks like
 model.ts: domain types · rng.ts         │                   │     ├─ effects     particles, floating text, shake
                                      input.ts               │     ├─ marks       Status marks
@@ -241,12 +248,12 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 - `bun tools/balance.ts [battles] [opponent-id …]`: win rates per Opponent and strategy, for the balance targets.
 - `bun tools/sprites.ts`: regenerates every sprite sheet in `src/sprites/` and `sheets.json` from the grids in `art/`.
 - `bun tools/frames.ts NAME OUT.png [--zoom N] [--only a,b]`: renders a sheet's frames from `art/` side by side on a dark and a light background, for judging art.
-- `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title] [--sheet NAME=PATH]`: renders the framebuffer to a PNG headless, without a browser. The intro plays first; `wait` plays on until LOPS has to choose, `@0.5` plays on for half a second. `--sheet tux=art/tux-hand` swaps in a candidate sheet (`PATH.png` plus its layout in `PATH.json`), for comparing art.
+- `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title] [--chooser] [--sheet NAME=PATH]`: renders the framebuffer to a PNG headless, without a browser. `--chooser` starts at the Chooser (keys then pick in it); otherwise the Battle is Tux against `--opponent` and its intro plays first; `wait` plays on until LOPS has to choose, `@0.5` plays on for half a second. `--sheet tux=art/tux-hand` swaps in a candidate sheet (`PATH.png` plus its layout in `PATH.json`), for comparing art.
 - Tests to carry over as behaviour: the reference's `test_battle.py` (rules), `test_content.py`, the pure parts of `test_sound.py` and `test_graphics.py`, and the flows in `test_app.py`.
 
 ## Status
 
-Updated with every change. Last updated 2026-12-02, at the end of session 10.
+Updated with every change. Last updated 2026-12-02, in session 11.
 
 | Area | Status |
 |---|---|
@@ -268,6 +275,7 @@ Updated with every change. Last updated 2026-12-02, at the end of session 10.
 | Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Done (session 8): `src/finales.ts`, `playFinale()` in `src/scenes/battle.ts` |
 | Parity: START menu, Help, saved Settings, `?opponent=` | Done (session 8): `src/start-menu.ts`, `src/settings.ts` |
 | Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
+| Chooser: the Responder (only Tux for now) and the Opponent (or RANDOM) before every Battle; the Responder as a concept in content, rules and UI | Done (session 11): `src/scenes/chooser.ts`; adding a Responder is content, art and balance work (see Next up) |
 | Hosting | Deferred |
 
 ### Next up
@@ -276,7 +284,9 @@ Updated with every change. Last updated 2026-12-02, at the end of session 10.
 
 **Parity is done** (session 8): every Status row but Hosting. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
-**TODO** (from session 10; nothing is half-done, so start session 11 by asking the user which to pick):
+**Session 11** added the Chooser and the Responder concept (nothing half-done). Next: the user plays the Chooser and accepts or adjusts it; then the first new Responder (SysAdmin or Tech Lead, see *Adding a Responder* below).
+
+**TODO** (from session 10):
 
 - [ ] **Playtest on phones:** touch, landscape, the rotate hint. Serve on the LAN (`bun run dev --host`) and play on a phone.
 - [ ] **Hosting:** deferred. The build is static and works from any sub-path and in an iframe, so any static host will do; the user picks one.
@@ -285,6 +295,8 @@ Updated with every change. Last updated 2026-12-02, at the end of session 10.
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
 Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
+
+Adding a Responder (SysAdmin, Tech Lead, …): an entry in `RESPONDER_DATA` (`src/content.ts`; name, Level up to 6 characters, blurb, stats, four Moves, new Moves in `MOVE_DATA` with sounds); art drawn facing right like Tux (frames `rest`, `blink`, its idle pose, `worried-` variants; no `gloat-`), wired in as above with an idle in `IDLES`; balance strategies for it in `tools/balance.ts` and its own target table here. Open questions for that session: whether Responders have their own Bag, whether Moves with Move animations (git bisect, Friday hotfix) are shared, and what the Title screen shows. Rules, the Chooser and the battle text already take any Responder.
 
 Settled in session 8: the user accepted the START menu and Help as built.
 
@@ -346,7 +358,7 @@ Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin
 
 ### Backlog
 
-- More Combatants for LOPS: Ferris (Rust), Go Gopher, Puffy (OpenBSD), Beastie (BSD), Moby Dock (Docker), Phippy (Kubernetes).
+- More Responders (the user's plan): roles such as SysAdmin and Tech Lead. Earlier ideas: Ferris (Rust), Go Gopher, Puffy (OpenBSD), Beastie (BSD), Moby Dock (Docker), Phippy (Kubernetes).
 - A Tux back sprite (Gen 3 convention; the user's call, since Tux's face is his charm); Move animations for the remaining six Moves.
 - More Opponents: Race Condition, Zombie Process, Technical Debt. Move animations for the Opponents' signature Moves.
 - A smarter Opponent AI; types and effectiveness; a meaningful Speed stat.
@@ -367,3 +379,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 - **Session 8 (2026-12-02):** saved Settings in `localStorage`; the START menu (Gen 3 style, pausing the Turn) and Help; Status marks; effects (sparks, sparkles, rings, stars, dust, glitch) and the proper Event animations; the git bisect and Friday hotfix animations; the Finales. Built by subagents, reviewed here.
 - **Session 9 (2026-12-02):** the lists moved into the bottom panel beside their info, without flavour lines; git bisect's commit row shrunk and moved beside Tux; its flavour line is now "'fix thing', by you, 3 years ago".
 - **Session 10 (2026-12-02):** the user accepted session 8's work; status-box names got a narrower word space (EXPIRED CERT clears SEV2); the Bug Tracker's throw, drop, bounce and rock follow the reference; a TODO for the next session.
+- **Session 11 (2026-12-02):** the Responder: Tux became the first of several planned Responders (roles such as SysAdmin and Tech Lead), in content, rules, battle text and sprites; the Chooser before every Battle (Responder, then Opponent or RANDOM), with `?responder=`.

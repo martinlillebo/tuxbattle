@@ -17,6 +17,8 @@ export class SilentAudio implements AudioOutput {
   readonly played: string[] = [];
   volume = 0;
   effectsOn = true;
+  /** How often the Track was restarted from its intro. */
+  restarts = 0;
 
   unlock(): void {}
 
@@ -28,5 +30,7 @@ export class SilentAudio implements AudioOutput {
     this.volume = volume;
   }
 
-  restartMusic(): void {}
+  restartMusic(): void {
+    this.restarts++;
+  }
 }

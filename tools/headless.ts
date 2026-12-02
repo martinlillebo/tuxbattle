@@ -1,5 +1,7 @@
 /** Running the game without a browser, for tools and tests: sprites from disk, silent audio, a hand-stepped clock. */
+
 import { SilentAudio } from "../src/audio/output";
+import { DEFAULT_RESPONDER } from "../src/content";
 import { Framebuffer } from "../src/framebuffer";
 import { Game, type GameOptions } from "../src/game";
 import { BattleScene } from "../src/scenes/battle";
@@ -10,7 +12,13 @@ export const FRAME = 1 / 60;
 
 export async function headlessGame(options: Partial<GameOptions> = {}): Promise<Game & { audio: SilentAudio }> {
   const sheets = await loadSheets(readFile);
-  return new Game({ sheets, audio: new SilentAudio(), title: false, ...options }) as Game & { audio: SilentAudio };
+  return new Game({
+    sheets,
+    audio: new SilentAudio(),
+    title: false,
+    responder: DEFAULT_RESPONDER,
+    ...options,
+  }) as Game & { audio: SilentAudio };
 }
 
 /** Step the clock by `seconds`, a frame at a time. */

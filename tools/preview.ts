@@ -1,7 +1,7 @@
 /**
  * Render the game to a PNG without a browser.
  *
- * Usage: bun tools/preview.ts OUT.png [--keys "1 4 wait"] [--opponent ID] [--seed N] [--zoom N] [--title]
+ * Usage: bun tools/preview.ts OUT.png [--keys "1 4 wait"] [--opponent ID] [--seed N] [--zoom N] [--title] [--chooser]
  *        [--sheet NAME=PATH …]
  *
  * `--sheet tux=art/tux-hand` swaps in a candidate sheet: PATH.png laid out as described by PATH.json (the
@@ -37,6 +37,7 @@ const { values, positionals } = parseArgs({
     seed: { type: "string", default: "1" },
     zoom: { type: "string", default: "3" },
     title: { type: "boolean", default: false },
+    chooser: { type: "boolean", default: false },
     sheet: { type: "string", multiple: true, default: [] },
   },
 });
@@ -59,11 +60,11 @@ for (const option of values.sheet) {
 
 const game = await headlessGame({
   sheets,
-  opponent: values.opponent,
+  ...(values.chooser ? { responder: undefined } : { opponent: values.opponent }),
   rng: new SeededRandom(Number(values.seed)),
   title: values.title,
 });
-if (!values.title) settle(game);
+if (!values.title && !values.chooser) settle(game);
 for (const key of values.keys.split(" ").filter(Boolean)) {
   if (key === "wait") settle(game);
   else if (key.startsWith("@")) advance(game, Number(key.slice(1)));

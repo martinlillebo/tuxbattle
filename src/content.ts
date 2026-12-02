@@ -111,6 +111,8 @@ export const DEFAULT_RESPONDER: ResponderId = "tux";
 
 /** The Opponents a Battle can be against, sorted by id. */
 export const OPPONENT_IDS = (Object.keys(OPPONENT_DATA) as OpponentId[]).sort();
+/** The Opponents in the Chooser's order: as written above, the boss last. */
+export const CHOOSER_OPPONENTS = Object.keys(OPPONENT_DATA) as OpponentId[];
 
 export function isResponderId(id: string): id is ResponderId {
   return (RESPONDER_IDS as readonly string[]).includes(id);

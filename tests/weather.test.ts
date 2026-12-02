@@ -90,7 +90,10 @@ test("rain falls only with Weather", () => {
 });
 
 test("in a Battle on The Cloud, the first strike plays thunder", async () => {
-  const game = await headlessGame({ settings: { musicLevel: 0, sound: true, arena: 4, weather: true } });
+  const game = await headlessGame({
+    opponent: "bug",
+    settings: { musicLevel: 0, sound: true, arena: 4, weather: true },
+  });
   expect(game.audio.played).not.toContain("thunder");
   advance(game, strikeTime(0) + 1);
   expect(game.audio.played).toContain("thunder");

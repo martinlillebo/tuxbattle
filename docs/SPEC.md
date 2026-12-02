@@ -245,7 +245,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-02, at the end of session 8.
+Updated with every change. Last updated 2026-12-02, at the end of session 9.
 
 | Area | Status |
 |---|---|
@@ -281,9 +281,12 @@ Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug
 
 Settled in session 8: the user accepted the START menu and Help as built.
 
-Settled in session 9: the Move, Bag and Party lists moved from over Tux into the bottom panel (as in the reference), without flavour lines. The git bisect row got smaller and moved beside Tux's head; its flavour line became "'fix thing', by you, 3 years ago".
+Settled in session 9 (small fixes from the user's playtest; nothing half-done):
 
-**User checks to do** (session 8's work the user hasn't seen; start the next session by asking about these). Run `bun run dev` and:
+- The Move, Bag and Party lists moved from over Tux into the bottom panel (as in the reference), without flavour lines. The user called it "much better".
+- The git bisect row got smaller and moved beside Tux's head; its flavour line became "'fix thing', by you, 3 years ago" (the user's pick).
+
+**User checks to do** (session 8's work; the user hasn't given verdicts yet, so start session 10 by asking about these). Run `bun run dev` and:
 
 - [ ] **Status marks:** let the Bug confuse Tux (circling `?` on his head) and lower his Defense (grey-purple sag under him); use CIS Hardening (glint on his shoulder every 2.5 s). Against the Fork Bomb, its Fork raises its Attack (orange chevrons behind it); against the Heisenbug, Cannot reproduce raises its Evasion (checkerboard shimmer); against the Expired Cert, Untrusted lowers Tux's Attack (his colours fade grey).
 - [ ] **Effects and Event animations:** hit sparks after the hit-stop, sparkles on Patch, the blue shield ring on CIS Hardening, the 0-day exploit glitch on the Bug, dust when someone faints. Are they too much, too little, or right?
@@ -292,7 +295,7 @@ Settled in session 9: the Move, Bag and Party lists moved from over Tux into the
 - [ ] **Finales:** win once (confetti), catch once with a Bug Tracker when the Opponent is weak (FILED stamp on the ticket in the top right), lose once (kernel panic console, Caps and Scroll Lock blinking; `r` reboots), run once (the Arena stays red; the Server room's LEDs flash red).
 - [ ] **Pausing:** open the START menu during a Turn or the kernel panic: everything waits and resumes on closing.
 
-Record the verdicts under "Settled in session 9" and turn any rejections into work.
+Record the verdicts under "Settled in session 10" and turn any rejections into work.
 
 Settled in session 7:
 
@@ -361,3 +364,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 - **Session 6 (2026-12-01):** committed session 5's work, one commit per Opponent, after the user accepted the art; brought this spec up to date.
 - **Session 7 (2026-12-01):** the Arenas and Weather: split `src/arenas/` into one file per Arena; the NOC, 3 AM, Route 404 and The Cloud (by subagents, reviewed here); `b` and `w` with Toasts; hits spike the Arena; thunder cued by lightning strikes. In our layout the NOC's SLA panel and the 3 AM window sit in the gap between the Opponent's status box and the Opponent, and bolts strike in that gap or right of the Opponent.
 - **Session 8 (2026-12-02):** saved Settings in `localStorage`; the START menu (Gen 3 style, pausing the Turn) and Help; Status marks; effects (sparks, sparkles, rings, stars, dust, glitch) and the proper Event animations; the git bisect and Friday hotfix animations; the Finales. Built by subagents, reviewed here.
+- **Session 9 (2026-12-02):** the lists moved into the bottom panel beside their info, without flavour lines; git bisect's commit row shrunk and moved beside Tux; its flavour line is now "'fix thing', by you, 3 years ago".

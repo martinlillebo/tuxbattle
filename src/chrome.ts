@@ -24,7 +24,7 @@ export const MENU_BOX: BoxStyle = {
   dark: hex("#6a60a0"),
   fill: hex("#f8f8f8"),
 };
-/** "What will TUX do?": grey frame, white inside. */
+/** "What will TUX do?" (the Responder's name): grey frame, white inside. */
 export const PROMPT_BOX: BoxStyle = {
   outline: hex("#383840"),
   light: hex("#c8c8d0"),

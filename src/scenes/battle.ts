@@ -6,7 +6,7 @@ import { hpLevel, TAIL } from "../chrome";
 import { fill, ITEMS } from "../content";
 import { hex, tintRect } from "../draw";
 import { type ActorView, type Banner, BOX_WIDTH, BOXES, Field, ICONS } from "../field";
-import { KERNEL_PANIC, PanicConsole, STAMP_SCALES, StampCard, TICKET } from "../finales";
+import { kernelPanic, PanicConsole, STAMP_SCALES, StampCard, TICKET } from "../finales";
 import { type Color, type Framebuffer, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
 import { type Command, contains, type Input, PICKS } from "../input";
@@ -38,7 +38,6 @@ import {
   PUSH_EDGE,
 } from "../props";
 import { all, easeIn, easeOut, Runner, type Script, sleep, tween } from "../script";
-import type { SheetName } from "../sprites";
 import { StartMenu } from "../start-menu";
 import { shoutNames, statusTags } from "../text";
 
@@ -113,8 +112,13 @@ const BANNERS: Record<Outcome, Omit<Banner, "subtitle"> & { subtitle: string }> 
     over: "OPPONENT",
   },
   caught: { title: "✔ GOTCHA!", subtitle: "{opponent} is in the backlog now", color: hex("#7cf09a"), over: "OPPONENT" },
-  lost: { title: "✖ KERNEL PANIC", subtitle: "TUX needs a reboot", color: hex("#ff8a7a"), over: "TUX" },
-  fled: { title: "✖ INFRASTRUCTURE LOST", subtitle: "{opponent} owns prod now", color: hex("#ff8a7a"), over: "TUX" },
+  lost: { title: "✖ KERNEL PANIC", subtitle: "{responder} needs a reboot", color: hex("#ff8a7a"), over: "RESPONDER" },
+  fled: {
+    title: "✖ INFRASTRUCTURE LOST",
+    subtitle: "{opponent} owns prod now",
+    color: hex("#ff8a7a"),
+    over: "RESPONDER",
+  },
 };
 
 type Screen = "intro" | "busy" | "actions" | "fight" | "bag" | "party" | "over";
@@ -122,7 +126,7 @@ const SCREEN_ACTION: Partial<Record<Screen, number>> = { fight: 0, bag: 1, party
 
 /** The battle text for an Event: the headline, then the flavour line of a Move or Item. */
 export function dialogLines(event: BattleEvent): Line[] {
-  const names = [event.tux.name, event.opponent.name];
+  const names = [event.responder.name, event.opponent.name];
   if (event.kind === "move_used" || event.kind === "item_used") {
     const [headline = "", flavor] = event.text.split("\n");
     const lines = [{ text: shoutNames(headline, names), color: WHITE }];
@@ -171,9 +175,7 @@ export class BattleScene implements Scene {
     readonly battle: Battle,
   ) {
     this.runner = new Runner(game.instant);
-    const id = battle.opponent.id;
-    const opponentSheet: SheetName = id in game.sheets ? (id as SheetName) : "bug";
-    this.field = new Field(game.sheets, battle.tux.snapshot(), battle.opponent.snapshot(), opponentSheet);
+    this.field = new Field(game.sheets, battle.responder.snapshot(), battle.opponent.snapshot());
     this.syncSettings();
     this.runner.start(this.intro());
   }
@@ -204,9 +206,9 @@ export class BattleScene implements Scene {
       this.menu.update(this.instant ? 0 : dt);
       this.runner.update(this.instant ? Number.POSITIVE_INFINITY : dt);
     }
-    const tux = this.field.shown.TUX;
+    const me = this.field.shown.RESPONDER;
     this.field.alarm =
-      this.alarmHeld || (this.field.banner === null && hpLevel(this.field.boxes.TUX.hp / tux.maxHp) === "low");
+      this.alarmHeld || (this.field.banner === null && hpLevel(this.field.boxes.RESPONDER.hp / me.maxHp) === "low");
   }
 
   draw(fb: Framebuffer): void {
@@ -384,19 +386,19 @@ export class BattleScene implements Scene {
 
   private showActions(cursor = 0): void {
     this.screen = "actions";
-    this.menu.showActions(cursor);
+    this.menu.showActions(this.battle.responder.name, cursor);
   }
 
   private showFight(): void {
     this.screen = "fight";
-    const tux = this.battle.tux;
-    this.menu.showList(tux.moves.map((m) => moveEntry(m, tux.pp[m.id])));
+    const me = this.battle.responder;
+    this.menu.showList(me.moves.map((m) => moveEntry(m, me.pp[m.id])));
   }
 
   private showBag(): void {
     this.screen = "bag";
     const b = this.battle;
-    const names = [b.tux.name, b.opponent.name];
+    const names = [b.responder.name, b.opponent.name];
     this.menu.showList(
       Object.values(ITEMS).map((item) => ({
         label: `${item.name} ×${b.bag[item.id as keyof typeof b.bag]}`,
@@ -408,9 +410,9 @@ export class BattleScene implements Scene {
 
   private showParty(): void {
     this.screen = "party";
-    const tux = this.battle.tux;
-    const status = [`HP ${tux.hp}/${tux.maxHp}`, statusTags(tux)].filter(Boolean).join(" · ");
-    this.menu.showList([{ label: "TUX", enabled: true, info: status }]);
+    const me = this.battle.responder;
+    const status = [`HP ${me.hp}/${me.maxHp}`, statusTags(me)].filter(Boolean).join(" · ");
+    this.menu.showList([{ label: me.name.toUpperCase(), enabled: true, info: status }]);
   }
 
   private choose(index: number): void {
@@ -421,8 +423,8 @@ export class BattleScene implements Scene {
         this.runner.start(this.press(index));
         return;
       case "fight": {
-        const move = b.tux.moves[index];
-        if (move && b.tux.canUse(move)) this.play(b.playTurn(move));
+        const move = b.responder.moves[index];
+        if (move && b.responder.canUse(move)) this.play(b.playTurn(move));
         return;
       }
       case "bag": {
@@ -433,7 +435,7 @@ export class BattleScene implements Scene {
         return;
       }
       case "party":
-        this.menu.note = "TUX is already in battle!";
+        this.menu.note = `${b.responder.name.toUpperCase()} is already in battle!`;
         return;
     }
   }
@@ -482,7 +484,7 @@ export class BattleScene implements Scene {
   private *intro(): Script {
     const f = this.field;
     const foe = f.actors.OPPONENT;
-    const tux = f.actors.TUX;
+    const me = f.actors.RESPONDER;
     f.blinds = 1;
     foe.visible = true;
     foe.tint = SILHOUETTE;
@@ -492,7 +494,7 @@ export class BattleScene implements Scene {
       const k = 1 - easeOut(p);
       f.platformDx.OPPONENT = -far * k;
       foe.dx = -far * k;
-      f.platformDx.TUX = far * k;
+      f.platformDx.RESPONDER = far * k;
     };
     slide(0);
     yield* tween(0.45, (p) => {
@@ -507,14 +509,15 @@ export class BattleScene implements Scene {
     yield* this.say([{ text: appeared, color: WHITE }], all(fillIn, this.slideBox("OPPONENT")));
     foe.tint = undefined;
     this.game.audio.effect("pop");
-    yield* this.say([{ text: "LOPS sent out TUX!", color: WHITE }], all(this.popOut(tux), this.slideBox("TUX")));
+    const sentOut = `LOPS sent out ${this.battle.responder.name.toUpperCase()}!`;
+    yield* this.say([{ text: sentOut, color: WHITE }], all(this.popOut(me), this.slideBox("RESPONDER")));
     this.showActions();
   }
 
   private *slideBox(side: Side): Script {
     const box = this.field.boxes[side];
     box.visible = true;
-    const from = side === "TUX" ? 130 : -130;
+    const from = side === "RESPONDER" ? 130 : -130;
     yield* tween(0.35, (p) => {
       box.dx = from * (1 - easeOut(p));
     });
@@ -542,7 +545,7 @@ export class BattleScene implements Scene {
         a.dx = 0;
         a.dy = 0;
       }
-      this.field.shown = { TUX: event.tux, OPPONENT: event.opponent };
+      this.field.shown = { RESPONDER: event.responder, OPPONENT: event.opponent };
     }
     this.strike = undefined;
     this.field.props = [];
@@ -556,7 +559,9 @@ export class BattleScene implements Scene {
 
   private *finish(outcome: Outcome): Script {
     const b = BANNERS[outcome];
-    this.field.banner = { ...b, subtitle: fill(b.subtitle, this.battle.opponent.name.toUpperCase()) };
+    const { opponent, responder } = this.battle;
+    const subtitle = fill(b.subtitle, opponent.name.toUpperCase(), responder.name.toUpperCase());
+    this.field.banner = { ...b, subtitle };
     const restart = outcome === "lost" ? "Press R to reboot." : "Press R for a new battle.";
     this.menu.show([{ text: restart, color: WHITE }]);
     this.screen = "over";
@@ -594,7 +599,7 @@ export class BattleScene implements Scene {
         yield* tween(0.5, (p) => {
           console.fade = p;
         });
-        for (const line of KERNEL_PANIC) {
+        for (const line of kernelPanic(this.battle.responder.id)) {
           console.print(line);
           yield* sleep(0.08);
         }
@@ -615,7 +620,7 @@ export class BattleScene implements Scene {
   }
 
   private *animateEvent(event: BattleEvent, strike: ((hits: boolean) => Script) | undefined): Script {
-    const side = event.subject ?? "TUX";
+    const side = event.subject ?? "RESPONDER";
     const a = this.field.actors[side];
     switch (event.kind) {
       case "move_used":
@@ -729,7 +734,7 @@ export class BattleScene implements Scene {
     if (stat === "evasion") {
       a.tint = TINTS.evasion;
       yield* tween(0.6, (p) => {
-        a.dx = (side === "TUX" ? 1 : -1) * Math.round(8 * Math.sin(p * Math.PI));
+        a.dx = (side === "RESPONDER" ? 1 : -1) * Math.round(8 * Math.sin(p * Math.PI));
         a.visible = Math.floor(p * 8) % 2 === 0;
         a.tintAmount = 0.4 * Math.sin(p * Math.PI);
       });
@@ -761,7 +766,7 @@ export class BattleScene implements Scene {
 
   private *lunge(side: Side): Script {
     const a = this.field.actors[side];
-    const toward = side === "TUX" ? 1 : -1;
+    const toward = side === "RESPONDER" ? 1 : -1;
     yield* tween(0.12, (p) => {
       a.dx = toward * 12 * easeOut(p);
       a.dy = -toward * 4 * easeOut(p);
@@ -776,8 +781,8 @@ export class BattleScene implements Scene {
   private *bisect(user: Side): Script {
     const f = this.field;
     const a = f.actors[user];
-    const foe: Side = user === "TUX" ? "OPPONENT" : "TUX";
-    const near = f.bounds("TUX");
+    const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
+    const near = f.bounds("RESPONDER");
     // beside his head, clear of his status box below
     const y = near.y + 10;
     const xs = commitRow(near.x + near.w - 6, near.x + near.w + 42, BISECT_COMMITS);
@@ -846,9 +851,9 @@ export class BattleScene implements Scene {
   private *fridayHotfix(user: Side, sound: string): Script {
     const f = this.field;
     const a = f.actors[user];
-    const foe: Side = user === "TUX" ? "OPPONENT" : "TUX";
+    const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
     const me = f.bounds(user);
-    const left = Math.round(user === "TUX" ? me.x + me.w + 2 : me.x - PAGE_SIZE.width - 2);
+    const left = Math.round(user === "RESPONDER" ? me.x + me.w + 2 : me.x - PAGE_SIZE.width - 2);
     const top = Math.round(Math.min(me.y + me.h * 0.3, 66 - PAGE_HEIGHT));
     let drop = -10;
     f.props = [(fb) => drawCalendarPage(fb, left, top + drop, Math.floor(this.clock / 0.25) % 2 === 0)];
@@ -867,7 +872,7 @@ export class BattleScene implements Scene {
     f.props = [];
     if (sound) this.game.audio.effect(sound);
     const me = f.bounds(user);
-    const sx = me.x + me.w * (user === "TUX" ? 0.75 : 0.25);
+    const sx = me.x + me.w * (user === "RESPONDER" ? 0.75 : 0.25);
     const sy = me.y + me.h * 0.4;
     const r = f.bounds(target);
     const tx = hits ? r.x + r.w / 2 : r.x + r.w + 4;
@@ -900,7 +905,7 @@ export class BattleScene implements Scene {
 
   private *dodge(side: Side): Script {
     const a = this.field.actors[side];
-    const away = side === "TUX" ? -1 : 1;
+    const away = side === "RESPONDER" ? -1 : 1;
     yield* tween(0.35, (p) => {
       a.dx = away * 10 * Math.sin(p * Math.PI);
     });
@@ -944,7 +949,7 @@ export class BattleScene implements Scene {
     this.frozen = false;
     a.solid = undefined;
     const r = this.field.bounds(side);
-    const toward = side === "TUX" ? 1 : -1;
+    const toward = side === "RESPONDER" ? 1 : -1;
     const edge = toward > 0 ? r.x + r.w - 4 : r.x + 4;
     this.field.effects.sparks(
       edge,
@@ -958,7 +963,7 @@ export class BattleScene implements Scene {
     const shake = weight === "normal" ? undefined : this.shakeScreen();
     const blink = tween(0.45, (p) => {
       a.visible = Math.floor(p * 6) % 2 === 1 || p === 1;
-      a.dx = (side === "TUX" ? -1 : 1) * Math.round(2 * Math.sin(p * Math.PI * 4));
+      a.dx = (side === "RESPONDER" ? -1 : 1) * Math.round(2 * Math.sin(p * Math.PI * 4));
     });
     yield* all(blink, this.drain(side, event), ...(shake ? [shake] : []));
     a.visible = true;
@@ -975,7 +980,7 @@ export class BattleScene implements Scene {
 
   /** Float the HP change ("-27", "+42"); critical hits get "!" and their own colour. */
   private floatChange(side: Side, event: BattleEvent): void {
-    const after = side === "TUX" ? event.tux.hp : event.opponent.hp;
+    const after = side === "RESPONDER" ? event.responder.hp : event.opponent.hp;
     const change = Math.round(after - this.field.boxes[side].hp);
     if (!change) return;
     const color = event.crit ? CRIT_TEXT : change > 0 ? HEAL_TEXT : DAMAGE_TEXT;
@@ -985,7 +990,7 @@ export class BattleScene implements Scene {
   /** The HP bar drains (or fills) smoothly to the Event's snapshot. */
   private *drain(side: Side, event: BattleEvent): Script {
     const box = this.field.boxes[side];
-    const target: Combatant = side === "TUX" ? event.tux : event.opponent;
+    const target: Combatant = side === "RESPONDER" ? event.responder : event.opponent;
     const from = box.hp;
     const seconds = 0.3 + (0.7 * Math.abs(target.hp - from)) / target.maxHp;
     yield* tween(seconds, (p) => {
@@ -993,14 +998,14 @@ export class BattleScene implements Scene {
     });
   }
 
-  /** From Tux's head in an arc to the Opponent, which whitens and vanishes into it; the ticket drops and bounces. */
+  /** From the Responder's head in an arc to the Opponent, which whitens and vanishes into it; the ticket drops and bounces. */
   private *throwTracker(): Script {
     const t = this.field.tracker;
     const foe = this.field.actors.OPPONENT;
-    const tux = this.field.bounds("TUX");
+    const me = this.field.bounds("RESPONDER");
     const target = this.field.bounds("OPPONENT");
     const size = t.sheet.height;
-    const from = { x: tux.x + tux.w / 2 - t.home.x, y: tux.y + size - t.home.y };
+    const from = { x: me.x + me.w / 2 - t.home.x, y: me.y + size - t.home.y };
     const to = { x: target.x + target.w / 2 - t.home.x, y: target.y + (target.h + size) / 2 - t.home.y };
     t.visible = true;
     yield* tween(0.7, (p) => {

@@ -148,10 +148,16 @@ async function replay(
   const game = await battle();
   const s = scene(game);
   tweak?.(s);
-  const event = { text: "x", subject: "TUX", tux: s.battle.tux, opponent: s.battle.opponent, ...events } as BattleEvent;
+  const event = {
+    text: "x",
+    subject: "RESPONDER",
+    responder: s.battle.responder,
+    opponent: s.battle.opponent,
+    ...events,
+  } as BattleEvent;
   (s as unknown as { play(e: BattleEvent[]): void }).play([event]);
   const counts: Counts = { particles: 0, rings: 0, glitches: 0, firstParticle: -1, firstGlitch: -1, lungeAt: -1 };
-  const a = s.field.actors[event.subject ?? "TUX"];
+  const a = s.field.actors[event.subject ?? "RESPONDER"];
   for (let i = 0; i < seconds / FRAME; i++) {
     step(game);
     const fx = s.field.effects;
@@ -165,7 +171,7 @@ async function replay(
   return { game, counts };
 }
 
-function atRest(s: BattleScene, side: "TUX" | "OPPONENT"): void {
+function atRest(s: BattleScene, side: "RESPONDER" | "OPPONENT"): void {
   expect(s.field.actors[side]).toMatchObject({ dx: 0, dy: 0, visible: true, tint: undefined, tintAmount: 0 });
 }
 
@@ -189,19 +195,19 @@ test("fleeing and fainting raise dust", async () => {
 
 test("healing and reconverging sparkle", async () => {
   for (const kind of ["healed", "reconverged"] as const) {
-    const { counts, game } = await replay({ kind, subject: "TUX" });
+    const { counts, game } = await replay({ kind, subject: "RESPONDER" });
     expect(counts.particles).toBeGreaterThanOrEqual(10);
-    atRest(scene(game), "TUX");
+    atRest(scene(game), "RESPONDER");
   }
 });
 
 test("raising Defense adds a shield ring and sparkles; Evasion and Defense down end at rest", async () => {
-  const up = await replay({ kind: "stat_rose", subject: "TUX", stat: "defense" });
+  const up = await replay({ kind: "stat_rose", subject: "RESPONDER", stat: "defense" });
   expect(up.counts.rings).toBe(1);
   expect(up.counts.particles).toBeGreaterThanOrEqual(10);
-  atRest(scene(up.game), "TUX");
-  const eva = await replay({ kind: "stat_rose", subject: "TUX", stat: "evasion" });
-  atRest(scene(eva.game), "TUX");
+  atRest(scene(up.game), "RESPONDER");
+  const eva = await replay({ kind: "stat_rose", subject: "RESPONDER", stat: "evasion" });
+  atRest(scene(eva.game), "RESPONDER");
   const down = await replay({ kind: "stat_fell", subject: "OPPONENT", stat: "defense" });
   atRest(scene(down.game), "OPPONENT");
 });

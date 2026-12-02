@@ -5,9 +5,9 @@ import {
   ITEMS,
   MOVES,
   OPPONENT_IDS,
+  RESPONDER_IDS,
   RUN_MESSAGES,
   SHAKE_MESSAGES,
-  TUX_ID,
 } from "../src/content";
 
 /** What fits beside the name in the smallest status box. */
@@ -23,10 +23,12 @@ test("every Combatant has 1 to 4 Moves, and a name and Level that fit a status b
   }
 });
 
-test("every Combatant but Tux is an Opponent, and each has an intro", () => {
+test("every Combatant is a Responder or an Opponent; each Opponent has an intro", () => {
+  expect(RESPONDER_IDS).toEqual(["tux"]);
   expect(OPPONENT_IDS).toEqual(["bug", "dns", "expired_cert", "fork_bomb", "heisenbug"]);
-  expect(OPPONENT_IDS).not.toContain(TUX_ID as never);
+  expect(Object.keys(COMBATANTS).sort()).toEqual([...RESPONDER_IDS, ...OPPONENT_IDS].sort());
   for (const id of OPPONENT_IDS) expect(COMBATANTS[id].intro).toContain("{opponent}");
+  for (const c of Object.values(COMBATANTS)) expect(c.blurb.length).toBeGreaterThan(0);
 });
 
 test("the Bag holds a VM Snapshot, Playbooks and Bug Trackers, in that order", () => {
@@ -37,7 +39,7 @@ test("the Bag holds a VM Snapshot, Playbooks and Bug Trackers, in that order", (
   ]);
 });
 
-test("the only placeholder in text is {opponent}", () => {
+test("the only placeholders in text are {opponent} and {responder}", () => {
   const texts = [
     ...Object.values(COMBATANTS).map((c) => c.intro),
     ...Object.values(ITEMS).flatMap((i) => [i.description, i.flavor]),
@@ -45,7 +47,7 @@ test("the only placeholder in text is {opponent}", () => {
     ...BREAK_FREE_MESSAGES,
     ...SHAKE_MESSAGES,
   ];
-  for (const text of texts) expect(text.replaceAll("{opponent}", "")).not.toMatch(/[{}]/);
+  for (const text of texts) expect(text.replaceAll("{opponent}", "").replaceAll("{responder}", "")).not.toMatch(/[{}]/);
   expect(RUN_MESSAGES.length).toBeGreaterThanOrEqual(3);
 });
 

@@ -48,10 +48,11 @@ export class StampCard implements Finale {
 
 // ---- the kernel panic ----
 
-export const KERNEL_PANIC = [
-  "[ 1337.042001] tux[1]: segfault at 0 ip 000055d0deadbeef sp 00007ffc0ffee010 error 4 in tux[55d0deadb000+2000]",
+/** The panic when the Responder, running as PID 1 under its content id, segfaults. */
+export const kernelPanic = (comm: string): string[] => [
+  `[ 1337.042001] ${comm}[1]: segfault at 0 ip 000055d0deadbeef sp 00007ffc0ffee010 error 4 in ${comm}[55d0deadb000+2000]`,
   "[ 1337.042117] Kernel panic - not syncing: Attempted to kill init! exitcode=0x0000000b",
-  "[ 1337.042203] CPU: 0 PID: 1 Comm: tux Not tainted 6.12.0-lops #1",
+  `[ 1337.042203] CPU: 0 PID: 1 Comm: ${comm} Not tainted 6.12.0-lops #1`,
   "[ 1337.042288] Hardware name: LOPS Server Room/Rack 42, BIOS 1.0 11/03/2026",
   "[ 1337.042371] Call Trace:",
   "[ 1337.042402]  <TASK>",

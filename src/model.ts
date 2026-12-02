@@ -4,8 +4,8 @@ export const MAX_STAGE = 6;
 /** Each stage changes a stat by 25%. */
 export const STAGE_STEP = 0.25;
 
-/** The two sides of a Battle, as Events name them. */
-export type Side = "TUX" | "OPPONENT";
+/** The two sides of a Battle, as Events name them: LOPS's Responder and the Opponent. */
+export type Side = "RESPONDER" | "OPPONENT";
 
 /** A stat with a stage. */
 export type Stat = "attack" | "defense" | "evasion";
@@ -99,6 +99,8 @@ export interface CombatantSpec {
   readonly level: string;
   /** An Opponent's line when it appears. */
   readonly intro: string;
+  /** One line about it in the chooser. */
+  readonly blurb: string;
 }
 
 /** The multiplier for a stage: +25% per stage up; down, the stat is divided by as much. */
@@ -201,7 +203,7 @@ export interface BattleEvent {
   readonly kind: EventKind;
   /** The side it happened to. */
   readonly subject: Side | null;
-  readonly tux: Combatant;
+  readonly responder: Combatant;
   readonly opponent: Combatant;
   readonly move?: Move;
   readonly item?: Item;

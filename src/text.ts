@@ -3,7 +3,7 @@ import type { Combatant } from "./model";
 import { STAT_TAG } from "./model";
 
 /** Combatant names in capitals, like the handheld games ("Bug Tracker" stays as it is). */
-export function shoutNames(text: string, names: readonly string[] = ["Tux"]): string {
+export function shoutNames(text: string, names: readonly string[]): string {
   const escaped = [...names].sort((a, b) => b.length - a.length).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const pattern = new RegExp(`\\b(${escaped.join("|")})\\b(?! Tracker)`, "g");
   return text.replace(pattern, (name) => name.toUpperCase());

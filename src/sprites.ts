@@ -64,6 +64,11 @@ export async function loadSheets(read: ReadBytes): Promise<Sheets> {
   return Object.fromEntries(entries) as Sheets;
 }
 
+/** A Combatant's sheet by content id (every Combatant has one; tests check), falling back to the Bug's. */
+export function sheetFor(sheets: Sheets, id: string): Sheet {
+  return id in sheets ? sheets[id as SheetName] : sheets.bug;
+}
+
 /** A frame by name, falling back to the first frame. */
 export function frame(sheet: Sheet, name: string): Picture {
   const found = sheet.frames.get(name) ?? sheet.frames.values().next().value;

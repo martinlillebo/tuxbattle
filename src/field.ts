@@ -21,7 +21,7 @@ import type { Rect } from "./input";
 import { chevrons, confusion, DULL, dullAmount, glint, headTop, question, sag, shimmering } from "./marks";
 import type { Combatant, Side } from "./model";
 import type { Prop } from "./props";
-import { frame, type Sheet, type Sheets } from "./sprites";
+import { frame, type Sheet, type Sheets, sheetFor } from "./sprites";
 import { statusTags } from "./text";
 
 export interface ActorView {
@@ -64,14 +64,19 @@ export interface Banner {
   over: Side;
 }
 
-/** Each Opponent's idle animation: the pose (frame name without the Mood) and the bob at idle time `t`. */
-type Idle = (t: number) => { pose: string; bob: number };
+/** Each Combatant's idle animation: the pose (frame name without the Mood) and the bob at idle time `t`. */
+type Idle = (t: number, worried: boolean) => { pose: string; bob: number };
 const withBlink = (pose: string, blink: boolean) => [pose, blink && "blink"].filter(Boolean).join("-") || "rest";
 const bugIdle: Idle = (t) => ({
   pose: t % 3.1 < 0.2 ? "blink" : Math.floor(t / 0.3) % 2 ? "wiggle" : "rest",
   bob: (t + 0.4) % 0.9 < 0.45 ? -1 : 0,
 });
 const IDLES: Record<string, Idle> = {
+  tux: (t, worried) => {
+    const flap = !worried && (t % 6.7 < 0.2 || (t % 6.7 >= 0.4 && t % 6.7 < 0.6));
+    const pose = [t % 4.3 < 0.15 && "blink", flap && "flap"].filter(Boolean).join("-") || "rest";
+    return { pose, bob: t % 1.2 < 0.6 ? -1 : 0 };
+  },
   bug: bugIdle,
   heisenbug: (t) => ({
     pose: withBlink(t % 2.3 < 0.5 || (t % 2.3 >= 1.1 && t % 2.3 < 1.3) ? "phase" : "", t % 3.4 < 0.2),
@@ -88,22 +93,30 @@ const IDLES: Record<string, Idle> = {
   dns: (t) => ({ pose: withBlink(`spin${Math.floor(t / 0.35) % 4}`, t % 4.7 < 0.2), bob: t % 1.4 < 0.7 ? -1 : 0 }),
 };
 
+export type Mood = "" | "worried" | "gloat";
+
+/** A Combatant's frame name and bob at idle time `t`, in a Mood. */
+export function idlePose(id: string, t: number, mood: Mood = ""): { name: string; bob: number } {
+  const { pose, bob } = (IDLES[id] ?? bugIdle)(t, mood === "worried");
+  return { name: mood ? `${mood}-${pose}` : pose, bob };
+}
+
 const ICONS_BOTTOM = 2 + ICON_SIZE.h;
 const BOX_WIDTH = 112;
 /** The space between words of a name in a status box, narrower than monogram's so EXPIRED CERT clears its Level. */
 const NAME_SPACE = 4;
 const BOXES: Record<Side, { x: number; y: number; h: number; tail: "left" | "right" }> = {
   OPPONENT: { x: 4, y: 6, h: 36, tail: "right" },
-  TUX: { x: 124, y: 68, h: 40, tail: "left" },
+  RESPONDER: { x: 124, y: 68, h: 40, tail: "left" },
 };
 const PLATFORMS: Record<Side, { x: number; y: number; rx: number; ry: number }> = {
   OPPONENT: { x: 176, y: 62, rx: 46, ry: 9 },
-  TUX: { x: 64, y: 106, rx: 56, ry: 10 },
+  RESPONDER: { x: 64, y: 106, rx: 56, ry: 10 },
 };
 const NAME = hex("#404040");
 const NAME_SHADOW = hex("#d0d0b8");
-/** Lowest a `?` may start: its outline stays below the Opponent's status box (Tux) or the icons (Opponent). */
-const TUX_QUESTION_MIN = BOXES.OPPONENT.y + BOXES.OPPONENT.h + 2;
+/** Lowest a `?` may start: its outline stays below the Opponent's status box (Responder) or the icons (Opponent). */
+const RESPONDER_QUESTION_MIN = BOXES.OPPONENT.y + BOXES.OPPONENT.h + 2;
 const ICON_QUESTION_MIN = ICONS_BOTTOM + 2;
 const TAG = hex("#7060a0");
 const FLOAT_SECONDS = 0.9;
@@ -122,13 +135,13 @@ export class Field {
   readonly actors: Record<Side, ActorView>;
   readonly tracker: ActorView;
   readonly boxes: Record<Side, BoxView> = {
-    TUX: { visible: false, dx: 0, hp: 0 },
+    RESPONDER: { visible: false, dx: 0, hp: 0 },
     OPPONENT: { visible: false, dx: 0, hp: 0 },
   };
   /** The Combatants as the latest replayed Event left them. */
   shown: Record<Side, Combatant>;
   /** Platforms' slide offsets during the intro. */
-  platformDx: Record<Side, number> = { TUX: 0, OPPONENT: 0 };
+  platformDx: Record<Side, number> = { RESPONDER: 0, OPPONENT: 0 };
   /** Black blinds over the field during the intro: 1 closed, 0 open. */
   blinds = 0;
   /** A white flash over everything (critical hits). */
@@ -151,12 +164,7 @@ export class Field {
   musicLevel = 0;
   soundOn = true;
 
-  constructor(
-    sheets: Sheets,
-    tux: Combatant,
-    opponent: Combatant,
-    private readonly opponentSheet: keyof Sheets,
-  ) {
+  constructor(sheets: Sheets, responder: Combatant, opponent: Combatant) {
     const actor = (sheet: Sheet, side: Side): ActorView => ({
       sheet,
       home: { x: PLATFORMS[side].x, y: PLATFORMS[side].y + 2 },
@@ -166,10 +174,13 @@ export class Field {
       tintAmount: 0,
       sink: 0,
     });
-    this.actors = { TUX: actor(sheets.tux, "TUX"), OPPONENT: actor(sheets[opponentSheet], "OPPONENT") };
+    this.actors = {
+      RESPONDER: actor(sheetFor(sheets, responder.id), "RESPONDER"),
+      OPPONENT: actor(sheetFor(sheets, opponent.id), "OPPONENT"),
+    };
     this.tracker = { ...actor(sheets.tracker, "OPPONENT"), home: { x: 176, y: 62 } };
-    this.shown = { TUX: tux, OPPONENT: opponent };
-    this.boxes.TUX.hp = tux.hp;
+    this.shown = { RESPONDER: responder, OPPONENT: opponent };
+    this.boxes.RESPONDER.hp = responder.hp;
     this.boxes.OPPONENT.hp = opponent.hp;
   }
 
@@ -184,22 +195,11 @@ export class Field {
     };
   }
 
-  /** The frame for an idle time `t`: Tux bobs, blinks and flaps; the Opponent follows its own idle animation. */
+  /** The frame for an idle time `t`, in the side's Mood: the Opponent gloats while the Responder's bar is red. */
   private pose(side: Side, t: number): { name: string; bob: number } {
-    const mine = this.shown[side];
-    const worried = hpLevel(this.boxes[side].hp / mine.maxHp) === "low";
-    if (side === "TUX") {
-      const blink = t % 4.3 < 0.15;
-      const flap = !worried && (t % 6.7 < 0.2 || (t % 6.7 >= 0.4 && t % 6.7 < 0.6));
-      const pose = worried
-        ? `worried-${blink ? "blink" : "rest"}`
-        : [blink && "blink", flap && "flap"].filter(Boolean).join("-") || "rest";
-      return { name: pose, bob: t % 1.2 < 0.6 ? -1 : 0 };
-    }
-    const tuxLow = hpLevel(this.boxes.TUX.hp / this.shown.TUX.maxHp) === "low";
-    const mood = worried ? "worried-" : tuxLow ? "gloat-" : "";
-    const { pose, bob } = (IDLES[this.opponentSheet] ?? bugIdle)(t);
-    return { name: mood + pose, bob };
+    const low = (s: Side) => hpLevel(this.boxes[s].hp / this.shown[s].maxHp) === "low";
+    const mood = low(side) ? "worried" : side === "OPPONENT" && low("RESPONDER") ? "gloat" : "";
+    return idlePose(this.shown[side].id, t, mood);
   }
 
   /** What the Arena reacts to at idle time `t`. */
@@ -212,12 +212,12 @@ export class Field {
     const moment = this.moment(t);
     const pulse = moment.alarm;
     this.arena.draw(fb, moment);
-    for (const side of ["OPPONENT", "TUX"] as const) {
+    for (const side of ["OPPONENT", "RESPONDER"] as const) {
       const p = PLATFORMS[side];
       this.arena.platform(fb, p.x + this.platformDx[side], p.y, p.rx, p.ry, side);
     }
     this.drawActor(fb, "OPPONENT", t, frozen);
-    this.drawActor(fb, "TUX", t, frozen);
+    this.drawActor(fb, "RESPONDER", t, frozen);
     if (this.tracker.visible) {
       const a = this.tracker;
       blit(fb, frame(a.sheet, "rest"), a.home.x + a.dx - a.sheet.anchor[0], a.home.y + a.dy - a.sheet.anchor[1]);
@@ -226,7 +226,7 @@ export class Field {
     for (const prop of this.props) prop(fb);
     this.effects.draw(fb);
     if (pulse) tintRect(fb, 0, 0, FIELD_WIDTH, FIELD_HEIGHT, ALARM_TINT, this.banner ? 0.28 : 0.18);
-    for (const side of ["OPPONENT", "TUX"] as const) this.drawStatus(fb, side);
+    for (const side of ["OPPONENT", "RESPONDER"] as const) this.drawStatus(fb, side);
     for (const f of this.floaters) {
       const rise = Math.min(1, f.age / 0.3) * 8;
       const x = Math.round(f.x - tinyWidth(f.text) / 2);
@@ -259,7 +259,13 @@ export class Field {
     };
     const orbit =
       overlay && c.confusedTurns > 0
-        ? confusion(x + r.w / 2, y + headTop(pic), r.w, t, side === "TUX" ? TUX_QUESTION_MIN : ICON_QUESTION_MIN)
+        ? confusion(
+            x + r.w / 2,
+            y + headTop(pic),
+            r.w,
+            t,
+            side === "RESPONDER" ? RESPONDER_QUESTION_MIN : ICON_QUESTION_MIN,
+          )
         : [];
     const drawOrbit = (front: boolean) => {
       for (const o of orbit) if (o.front === front) dots(question(o.x, o.y, o.color));
@@ -277,7 +283,7 @@ export class Field {
     });
     drawOrbit(true);
     if (!overlay) return;
-    const facing = side === "TUX" ? 1 : -1;
+    const facing = side === "RESPONDER" ? 1 : -1;
     if (c.stages.attack > 0) dots(chevrons(x + r.w / 2 - facing * (r.w / 2 + 5), y + r.h * 0.6, r.h * 0.4, t));
     if (c.stages.defense > 0) dots(glint(x + r.w / 2 + facing * r.w * 0.22, y + r.h * 0.3, t));
   }
@@ -299,7 +305,7 @@ export class Field {
     const numbers = `${Math.max(0, Math.round(view.hp))}/${c.maxHp}`;
     drawText(fb, numbers, x + BOX_WIDTH - 7 - textWidth(numbers), b.y + 25, NAME, NAME_SHADOW);
     drawTiny(fb, statusTags(c, 12), x + 7, b.y + 27, TAG);
-    if (side === "TUX") drawUptimeBar(fb, x + BOX_WIDTH - 7 - 64, b.y + 35, 64);
+    if (side === "RESPONDER") drawUptimeBar(fb, x + BOX_WIDTH - 7 - 64, b.y + 35, 64);
   }
 
   /** The Outcome banner, over the side it's about, in the strip between the two status boxes. */

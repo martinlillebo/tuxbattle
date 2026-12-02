@@ -40,7 +40,7 @@ test("the intro ends at the Actions with both Combatants and boxes in place", as
   const s = scene(game);
   expect(s.screen).toBe("actions");
   expect(s.field.blinds).toBe(0);
-  for (const side of ["TUX", "OPPONENT"] as const) {
+  for (const side of ["RESPONDER", "OPPONENT"] as const) {
     expect(s.field.actors[side]).toMatchObject({ visible: true, dx: 0, dy: 0, tintAmount: 0 });
     expect(s.field.boxes[side]).toMatchObject({ visible: true, dx: 0 });
   }
@@ -190,7 +190,7 @@ test("whole Battles play out against every Opponent, and sprites return to rest"
       settle(game);
       const s = scene(game);
       if (s.screen === "over") break;
-      for (const side of ["TUX", "OPPONENT"] as const) {
+      for (const side of ["RESPONDER", "OPPONENT"] as const) {
         expect(s.field.actors[side]).toMatchObject({ dx: 0, dy: 0, sink: 0, tintAmount: 0, solid: undefined });
       }
       expect(s.field.shake).toEqual({ x: 0, y: 0 });

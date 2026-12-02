@@ -16,14 +16,14 @@ const spam =
     move;
 
 function careful(b: Battle): Move {
-  const t = b.tux;
+  const t = b.responder;
   if (t.hp < t.maxHp * 0.4 && t.canUse(MOVES.patch)) return MOVES.patch;
   if (t.stages.defense < 2 && t.canUse(MOVES.cis_hardening)) return MOVES.cis_hardening;
   return MOVES.git_bisect;
 }
 
 function carefulWithItems(b: Battle): Move | Item {
-  const t = b.tux;
+  const t = b.responder;
   if (b.opponent.hp < b.opponent.maxHp * 0.25 && b.bag.bug_tracker) return ITEMS.bug_tracker;
   if ((t.changedStages.some(([, s]) => s < 0) || t.confusedTurns) && b.bag.playbook) return ITEMS.playbook;
   if (t.hp < t.maxHp * 0.4 && !t.canUse(MOVES.patch) && b.bag.vm_snapshot) return ITEMS.vm_snapshot;

@@ -70,11 +70,11 @@ function differences(a: Framebuffer, b: Framebuffer, y0: number, y1: number): nu
 test("a confused Combatant has ? pixels above its head", async () => {
   const plain = await render(() => {});
   const confused = await render((s) => {
-    s.field.shown.TUX.confusedTurns = 2;
+    s.field.shown.RESPONDER.confusedTurns = 2;
   });
   const game = await headlessGame();
   settle(game);
-  const r = (game.scene as BattleScene).field.bounds("TUX");
+  const r = (game.scene as BattleScene).field.bounds("RESPONDER");
   expect(differences(plain, confused, 0, r.y + 1)).toBeGreaterThan(0);
 });
 
@@ -88,7 +88,7 @@ test("Evasion raised shows the Arena through the sprite during a shimmer", async
 
 test("? pixels show for Tux and DNS but never cover the icons or the Opponent's status box", async () => {
   for (const opponent of ["bug", "dns"] as const) {
-    for (const side of ["TUX", "OPPONENT"] as const) {
+    for (const side of ["RESPONDER", "OPPONENT"] as const) {
       const game = await headlessGame({ opponent });
       settle(game);
       const field = (game.scene as BattleScene).field;
@@ -104,7 +104,7 @@ test("? pixels show for Tux and DNS but never cover the icons or the Opponent's 
         // its own status box gains a CONF tag, so only Tux's `?`s are checked against the Opponent's box
         const rects = [
           ...Object.values(ICONS),
-          ...(side === "TUX" ? [{ x: box.x, y: box.y, w: BOX_WIDTH, h: box.h }] : []),
+          ...(side === "RESPONDER" ? [{ x: box.x, y: box.y, w: BOX_WIDTH, h: box.h }] : []),
         ];
         for (let y = 0; y < fb.height; y++) {
           for (let x = 0; x < fb.width; x++) {

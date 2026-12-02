@@ -87,6 +87,8 @@ export class Menu {
   private cursorAt = 0;
   /** The Action button shown pushed in. */
   pressed: number | null = null;
+  /** The Responder the Actions prompt asks about. */
+  private asking = "";
   /** A one-off remark replacing the info line ("It won't have any effect."). */
   note = "";
 
@@ -123,8 +125,10 @@ export class Menu {
     this.show([]);
   }
 
-  showActions(cursor = 0): void {
+  /** "What will NAME do?", over the four Action buttons. */
+  showActions(name: string, cursor = 0): void {
     this.mode = "actions";
+    this.asking = name.toUpperCase();
     this.entries = ACTIONS.map((a) => ({ label: a.label, enabled: true, info: "", flavor: "" }));
     this.pressed = null;
     this.setCursor(cursor);
@@ -203,7 +207,7 @@ export class Menu {
     fillPanel(fb);
     drawBox(fb, 0, PANEL_Y, 120, PANEL_HEIGHT, PROMPT_BOX);
     drawText(fb, "What will", 10, 122, DARK_TEXT, DARK_SHADOW);
-    drawText(fb, "TUX do?", 10, 137, DARK_TEXT, DARK_SHADOW);
+    drawText(fb, `${this.asking} do?`, 10, 137, DARK_TEXT, DARK_SHADOW);
     ACTIONS.forEach((action, i) => {
       const r = BUTTON_RECTS[i] as Rect;
       const selected = i === this.cursor;

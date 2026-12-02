@@ -77,7 +77,7 @@ Tux's Moves: Patch (heals, PP), CIS Hardening (Defense up, PP), Friday hotfix (t
 
 ### Content
 
-All Combatants, Moves, Items and battle messages live in `src/content.ts`, a typed module the compiler checks, carried over from the reference's `content.toml`. Every Combatant but Tux is an Opponent. Text names the Opponent as `{opponent}`, and the UI shows Combatant names in capitals. Rules live in code; each Combatant's looks live in its sprite sheet.
+All Combatants, Moves, Items and battle messages live in `src/content.ts`, a typed module the compiler checks, carried over from the reference's `content.toml`. Every Combatant is either a **Responder** (one LOPS can send out; for now only Tux) or an Opponent, each with a one-line blurb for the Chooser. Text names the Opponent as `{opponent}` and the Responder as `{responder}`; hard-coded battle text uses the Responder's name, never "Tux". The UI shows Combatant names in capitals. Rules live in code; each Combatant's looks live in its sprite sheet.
 
 ### Balance targets
 
@@ -229,7 +229,7 @@ model.ts: domain types · rng.ts         │                   │     ├─ ef
 framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ main.ts (game loop, canvas, scaling)
 ```
 
-- `battle.ts`: the rules. Synchronous and free of UI. Resolves a whole Turn and returns Events with snapshots ([ADR 0001](adr/0001-battle-emits-event-snapshots.md)). Events name the side (`TUX` or `OPPONENT`), never the Opponent's name.
+- `battle.ts`: the rules. Synchronous and free of UI. Resolves a whole Turn and returns Events with snapshots ([ADR 0001](adr/0001-battle-emits-event-snapshots.md)). Events name the side (`RESPONDER` or `OPPONENT`), never a Combatant's name.
 - The game loop runs on `requestAnimationFrame` and passes elapsed seconds to the current scene. Scenes can also be stepped by a test or tool with a fake clock, without a browser.
 - Audio sits behind a small output interface; tests and tools use a silent one.
 - Input maps keys, mouse and touch to game actions in 240×160 coordinates.

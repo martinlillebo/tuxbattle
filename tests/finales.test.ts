@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { BOX_WIDTH, BOXES, ICONS } from "../src/field";
-import { CONSOLE_COLUMNS, CONSOLE_ROWS, KERNEL_PANIC, leds, PanicConsole, StampCard } from "../src/finales";
+import { CONSOLE_COLUMNS, CONSOLE_ROWS, kernelPanic, leds, PanicConsole, StampCard } from "../src/finales";
 import { Framebuffer } from "../src/framebuffer";
 import type { BattleEvent, Outcome } from "../src/model";
 import { SeededRandom } from "../src/rng";
@@ -14,8 +14,8 @@ async function ended(outcome: Outcome, instant = false) {
   s.battle.outcome = outcome;
   const event = {
     text: "x",
-    subject: "TUX",
-    tux: s.battle.tux,
+    subject: "RESPONDER",
+    responder: s.battle.responder,
     opponent: s.battle.opponent,
     kind: "fled",
   } as BattleEvent;
@@ -66,7 +66,7 @@ test("Lost: the console prints, wraps at 40 columns and scrolls", async () => {
   advance(game, 3);
   const all = console().printed;
   expect(all.every((l) => [...l].length <= CONSOLE_COLUMNS)).toBe(true);
-  expect(all.length).toBeGreaterThan(KERNEL_PANIC.length);
+  expect(all.length).toBeGreaterThan(kernelPanic("tux").length);
   expect(console().visible).toEqual(all.slice(-CONSOLE_ROWS));
   expect(console().visible.length).toBe(CONSOLE_ROWS);
   expect(console().visible.at(-1)).toContain("exitcode=0x0000000b ]---".slice(-CONSOLE_COLUMNS % 25));
@@ -110,7 +110,7 @@ test("Fled: the alarm holds after the banner; Won and Lost have none", async () 
 test("instant mode finishes every Finale at once", async () => {
   const lost = await ended("lost", true);
   untilBanner(lost.game, lost.s);
-  expect(lost.console().printed.length).toBeGreaterThan(KERNEL_PANIC.length);
+  expect(lost.console().printed.length).toBeGreaterThan(kernelPanic("tux").length);
   expect(lost.console().fade).toBe(1);
   const won = await ended("won", true);
   untilBanner(won.game, won.s);
@@ -140,7 +140,7 @@ test("Caught: the resting ticket keeps clear of the banner, both status boxes an
   const hits = (r: { x: number; y: number; w: number; h: number }) =>
     x < r.x + r.w && r.x < x + w && y < r.y + r.h && r.y < y + h;
   expect(y + h).toBeLessThanOrEqual(BOXES.OPPONENT.y + BOXES.OPPONENT.h);
-  expect(hits({ ...BOXES.TUX, w: BOX_WIDTH + 8 })).toBe(false);
+  expect(hits({ ...BOXES.RESPONDER, w: BOX_WIDTH + 8 })).toBe(false);
   expect(hits({ ...BOXES.OPPONENT, w: BOX_WIDTH + 8 })).toBe(false);
   for (const icon of Object.values(ICONS)) expect(hits(icon)).toBe(false);
   expect(x + w).toBeLessThanOrEqual(240);

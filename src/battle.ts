@@ -2,14 +2,15 @@
 import {
   BREAK_FREE_MESSAGES,
   COMBATANTS,
+  DEFAULT_RESPONDER,
   fill,
   ITEMS,
   type ItemId,
   OPPONENT_IDS,
   type OpponentId,
+  type ResponderId,
   RUN_MESSAGES,
   SHAKE_MESSAGES,
-  TUX_ID,
 } from "./content";
 import {
   type BattleEvent,
@@ -37,22 +38,24 @@ type Details = Pick<BattleEvent, "move" | "item" | "crit" | "stat">;
 
 export interface BattleOptions {
   rng?: Random;
-  tux?: Combatant;
+  /** A Combatant or a Responder's content id; Tux by default. */
+  responder?: Combatant | ResponderId;
   /** A Combatant, an Opponent's content id, or nothing for a random Opponent. */
   opponent?: Combatant | OpponentId;
 }
 
 export class Battle {
   readonly rng: Random;
-  readonly tux: Combatant;
+  readonly responder: Combatant;
   readonly opponent: Combatant;
   /** Items left, by Item id. */
   readonly bag: Record<ItemId, number>;
   outcome: Outcome | null = null;
 
-  constructor({ rng, tux, opponent }: BattleOptions = {}) {
+  constructor({ rng, responder, opponent }: BattleOptions = {}) {
     this.rng = rng ?? new SeededRandom();
-    this.tux = tux ?? Combatant.spawn(COMBATANTS[TUX_ID]);
+    this.responder =
+      responder instanceof Combatant ? responder : Combatant.spawn(COMBATANTS[responder ?? DEFAULT_RESPONDER]);
     this.opponent =
       opponent instanceof Combatant ? opponent : Combatant.spawn(COMBATANTS[opponent ?? this.rng.choice(OPPONENT_IDS)]);
     this.bag = Object.fromEntries(Object.values(ITEMS).map((item) => [item.id, item.count])) as Record<ItemId, number>;
@@ -63,7 +66,7 @@ export class Battle {
   }
 
   get winner(): Combatant | null {
-    if (this.outcome === "won" || this.outcome === "caught") return this.tux;
+    if (this.outcome === "won" || this.outcome === "caught") return this.responder;
     if (this.outcome === "lost" || this.outcome === "fled") return this.opponent;
     return null;
   }
@@ -73,22 +76,22 @@ export class Battle {
     return this.say(COMBATANTS[this.opponent.id as OpponentId]?.intro ?? "");
   }
 
-  /** Content text with the Opponent's name filled in. */
+  /** Content text with the Opponent's and the Responder's names filled in. */
   say(template: string): string {
-    return fill(template, this.opponent.name);
+    return fill(template, this.opponent.name, this.responder.name);
   }
 
-  /** A random Move, skipping ones that would be wasted: confusing a confused Tux, or pushing a stage too far. */
+  /** A random Move, skipping ones that would be wasted: confusing a confused Responder, or pushing a stage too far. */
   chooseOpponentMove(): Move {
     const worthIt = this.opponent.moves.filter((move) => this.worthIt(move));
     return this.rng.choice(worthIt.length ? worthIt : this.opponent.moves);
   }
 
   private worthIt(move: Move): boolean {
-    if (move.effect === "confuse") return this.tux.confusedTurns === 0;
+    if (move.effect === "confuse") return this.responder.confusedTurns === 0;
     const stage = STAGE_EFFECTS[move.effect];
     if (stage) {
-      const who = stage.onTarget ? this.tux : this.opponent;
+      const who = stage.onTarget ? this.responder : this.opponent;
       return who.stages[stage.stat] * stage.change < AI_STAGE_LIMIT;
     }
     return true;
@@ -97,9 +100,9 @@ export class Battle {
   itemHasEffect(item: Item): boolean {
     switch (item.effect) {
       case "restore_hp":
-        return this.tux.hp < this.tux.maxHp;
+        return this.responder.hp < this.responder.maxHp;
       case "reconverge":
-        return this.tux.confusedTurns > 0 || this.tux.changedStages.some(([, stage]) => stage < 0);
+        return this.responder.confusedTurns > 0 || this.responder.changedStages.some(([, stage]) => stage < 0);
       case "catch":
         return true;
     }
@@ -107,16 +110,17 @@ export class Battle {
 
   // ---- LOPS's choices: Fight, Bag, Run ----
 
-  /** Fight: Tux uses a Move, the Opponent answers. The faster Combatant goes first. */
-  playTurn(tuxMove: Move): BattleEvent[] {
+  /** Fight: the Responder uses a Move, the Opponent answers. The faster Combatant goes first. */
+  playTurn(move: Move): BattleEvent[] {
     if (this.over) return [];
-    if (!this.tux.canUse(tuxMove)) return [this.event(`No PP left for ${tuxMove.name}!`)];
+    const me = this.responder;
+    if (!me.canUse(move)) return [this.event(`No PP left for ${move.name}!`)];
     const foe = this.opponent;
-    const tuxFirst = !(foe.speed > this.tux.speed || (foe.speed === this.tux.speed && this.rng.random() < 0.5));
-    return this.turn(() => this.act(this.tux, foe, tuxMove), tuxFirst);
+    const meFirst = !(foe.speed > me.speed || (foe.speed === me.speed && this.rng.random() < 0.5));
+    return this.turn(() => this.act(me, foe, move), meFirst);
   }
 
-  /** Bag: Tux uses an Item, which always happens before the Opponent's Move. */
+  /** Bag: the Responder uses an Item, which always happens before the Opponent's Move. */
   useItem(item: Item): BattleEvent[] {
     if (this.over) return [];
     const id = item.id as ItemId;
@@ -130,15 +134,15 @@ export class Battle {
   run(): BattleEvent[] {
     if (this.over) return [];
     this.outcome = "fled";
-    return [this.event(this.say(this.rng.choice(RUN_MESSAGES)), "fled", this.tux)];
+    return [this.event(this.say(this.rng.choice(RUN_MESSAGES)), "fled", this.responder)];
   }
 
   // ---- the Turn ----
 
-  private turn(tuxAction: () => BattleEvent[], tuxFirst: boolean): BattleEvent[] {
+  private turn(responderAction: () => BattleEvent[], responderFirst: boolean): BattleEvent[] {
     const opponentMove = this.chooseOpponentMove();
-    const actions = [tuxAction, () => this.act(this.opponent, this.tux, opponentMove)];
-    if (!tuxFirst) actions.reverse();
+    const actions = [responderAction, () => this.act(this.opponent, this.responder, opponentMove)];
+    if (!responderFirst) actions.reverse();
     const events: BattleEvent[] = [];
     for (const action of actions) {
       events.push(...action(), ...this.checkFainted());
@@ -156,32 +160,36 @@ export class Battle {
         this.event("LOPS wins! Closing ticket as RESOLVED."),
       ];
     }
-    if (this.tux.fainted) {
+    if (this.responder.fainted) {
       this.outcome = "lost";
-      return [this.event("Tux fainted...", "fainted", this.tux), this.event("LOPS whited out. Kernel panic!")];
+      return [
+        this.event(`${this.responder.name} fainted...`, "fainted", this.responder),
+        this.event("LOPS whited out. Kernel panic!"),
+      ];
     }
     return [];
   }
 
   private event(text: string, kind: EventKind = "message", subject?: Combatant, details: Details = {}): BattleEvent {
-    const side = subject === undefined ? null : subject === this.tux ? "TUX" : "OPPONENT";
-    return { text, kind, subject: side, tux: this.tux.snapshot(), opponent: this.opponent.snapshot(), ...details };
+    const side = subject === undefined ? null : subject === this.responder ? "RESPONDER" : "OPPONENT";
+    const [responder, opponent] = [this.responder.snapshot(), this.opponent.snapshot()];
+    return { text, kind, subject: side, responder, opponent, ...details };
   }
 
-  /** Tux uses an Item. Public so tests can apply one outside a Turn. */
+  /** The Responder uses an Item. Public so tests can apply one outside a Turn. */
   applyItem(item: Item): BattleEvent[] {
-    const tux = this.tux;
-    const events = [this.event(`LOPS used a ${item.name}!\n  » ${this.say(item.flavor)}`, "item_used", tux, { item })];
+    const me = this.responder;
+    const events = [this.event(`LOPS used a ${item.name}!\n  » ${this.say(item.flavor)}`, "item_used", me, { item })];
     switch (item.effect) {
       case "restore_hp": {
-        const healed = tux.restore(Math.round(tux.maxHp * item.amount));
-        events.push(this.event(`Tux restored ${healed} HP.`, "healed", tux));
+        const healed = me.restore(Math.round(me.maxHp * item.amount));
+        events.push(this.event(`${me.name} restored ${healed} HP.`, "healed", me));
         break;
       }
       case "reconverge":
-        tux.confusedTurns = 0;
-        for (const [stat, stage] of tux.changedStages) tux.setStage(stat, Math.max(0, stage));
-        events.push(this.event("Tux is back in its desired state!", "reconverged", tux));
+        me.confusedTurns = 0;
+        for (const [stat, stage] of me.changedStages) me.setStage(stat, Math.max(0, stage));
+        events.push(this.event(`${me.name} is back in its desired state!`, "reconverged", me));
         break;
       case "catch":
         events.push(...this.tryCatch());

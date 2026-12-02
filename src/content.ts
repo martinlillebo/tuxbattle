@@ -3,9 +3,11 @@
  * Rules (damage formula, Turn order, catch maths) live in battle.ts.
  * After editing, run `bun tools/balance.ts` and compare with the targets in docs/SPEC.md.
  *
- * - Every Combatant but Tux is an Opponent; each Battle is against a random one.
+ * - A Combatant is either a Responder (LOPS sends one out) or an Opponent; LOPS chooses both before each Battle.
  * - `level` is shown in the status box where Gen 3 shows the level (at most 6 characters); cosmetic.
- * - Messages, intros and Item texts may name the Opponent as {opponent}. The UI shows Combatant names in capitals.
+ * - `blurb` is the one-line description in the chooser.
+ * - Messages, intros and Item texts may name the Opponent as {opponent} and the Responder as {responder}.
+ *   The UI shows Combatant names in capitals.
  * - `sound` names a sound effect.
  */
 import type { CombatantSpec, Item, ItemEffect, Move } from "./model";
@@ -72,35 +74,47 @@ export const MOVES = mapEntries(
 
 type CombatantData = Omit<CombatantSpec, "id" | "moves" | "intro"> & { moves: MoveId[]; intro?: string };
 
+// The Responders LOPS can send out, in the order the chooser lists them.
 // biome-ignore format: one line per entry reads like a table
-const COMBATANT_DATA = {
-  tux: { name: "Tux", level: "v6.12", hp: 120, attack: 55, defense: 50, speed: 60, moves: ["patch", "cis_hardening", "friday_hotfix", "git_bisect"] },
-  bug: { name: "Bug", level: "SEV1", intro: "A wild {opponent} appeared in production!", hp: 160, attack: 70, defense: 45, speed: 55, moves: ["zero_day", "phishing", "prompt_injection", "config_drift"] },
-  heisenbug: { name: "Heisenbug", level: "SEV2", intro: "A wild {opponent} appeared! Or did it?", hp: 150, attack: 72, defense: 48, speed: 50, moves: ["cannot_reproduce", "race_condition", "flaky_test", "observer_effect"] },
-  fork_bomb: { name: "Fork Bomb", level: "SEV1", intro: "A wild {opponent} appeared! And another! And another!", hp: 160, attack: 52, defense: 52, speed: 75, moves: ["fork", "load_average", "resource_exhaustion", "swap_storm"] },
-  expired_cert: { name: "Expired Cert", level: "SEV2", intro: "A wild {opponent} appeared! Your connection is not private.", hp: 160, attack: 68, defense: 48, speed: 35, moves: ["untrusted", "self_signed", "handshake_failure", "midnight_utc"] },
-  dns: { name: "DNS", level: "SEV0", intro: "It's not DNS. There's no way it's DNS. It was {opponent}.", hp: 170, attack: 66, defense: 38, speed: 50, moves: ["cache_poisoning", "nxdomain", "propagation_delay", "always_dns"] },
+const RESPONDER_DATA = {
+  tux: { name: "Tux", level: "v6.12", blurb: "The Linux penguin. Patches, hardens, and pushes on Fridays.", hp: 120, attack: 55, defense: 50, speed: 60, moves: ["patch", "cis_hardening", "friday_hotfix", "git_bisect"] },
 } satisfies Record<string, CombatantData>;
 
-export const TUX_ID = "tux";
-export type CombatantId = keyof typeof COMBATANT_DATA;
-export type OpponentId = Exclude<CombatantId, typeof TUX_ID>;
+// biome-ignore format: one line per entry reads like a table
+const OPPONENT_DATA = {
+  bug: { name: "Bug", level: "SEV1", blurb: "The all-rounder. Confuses you and drifts your config.", intro: "A wild {opponent} appeared in production!", hp: 160, attack: 70, defense: 45, speed: 55, moves: ["zero_day", "phishing", "prompt_injection", "config_drift"] },
+  heisenbug: { name: "Heisenbug", level: "SEV2", blurb: "Vanishes when observed. Even git bisect misses.", intro: "A wild {opponent} appeared! Or did it?", hp: 150, attack: 72, defense: 48, speed: 50, moves: ["cannot_reproduce", "race_condition", "flaky_test", "observer_effect"] },
+  fork_bomb: { name: "Fork Bomb", level: "SEV1", blurb: "Faster than you, and forks to hit harder.", intro: "A wild {opponent} appeared! And another! And another!", hp: 160, attack: 52, defense: 52, speed: 75, moves: ["fork", "load_average", "resource_exhaustion", "swap_storm"] },
+  expired_cert: { name: "Expired Cert", level: "SEV2", blurb: "A wall. Saps your Attack and hardens itself.", intro: "A wild {opponent} appeared! Your connection is not private.", hp: 160, attack: 68, defense: 48, speed: 35, moves: ["untrusted", "self_signed", "handshake_failure", "midnight_utc"] },
+  dns: { name: "DNS", level: "SEV0", blurb: "The boss. Big, wild hits and confusion.", intro: "It's not DNS. There's no way it's DNS. It was {opponent}.", hp: 170, attack: 66, defense: 38, speed: 50, moves: ["cache_poisoning", "nxdomain", "propagation_delay", "always_dns"] },
+} satisfies Record<string, CombatantData>;
+
+export type ResponderId = keyof typeof RESPONDER_DATA;
+export type OpponentId = keyof typeof OPPONENT_DATA;
+export type CombatantId = ResponderId | OpponentId;
 const DEFAULT_INTRO = "A wild {opponent} appeared!";
 
-export const COMBATANTS = mapEntries(
-  COMBATANT_DATA,
-  (id, data: CombatantData): CombatantSpec => ({
+export const COMBATANTS: Record<CombatantId, CombatantSpec> = mapEntries(
+  { ...RESPONDER_DATA, ...OPPONENT_DATA } as Record<CombatantId, CombatantData>,
+  (id, data): CombatantSpec => ({
     ...data,
     id,
-    intro: data.intro ?? (id === TUX_ID ? "" : DEFAULT_INTRO),
+    intro: data.intro ?? (id in OPPONENT_DATA ? DEFAULT_INTRO : ""),
     moves: data.moves.map((m) => MOVES[m]),
   }),
 );
 
-/** Every Combatant but Tux: the Opponents a Battle can be against, sorted by id. */
-export const OPPONENT_IDS = (Object.keys(COMBATANTS) as CombatantId[])
-  .filter((id): id is OpponentId => id !== TUX_ID)
-  .sort();
+/** The Responders LOPS can send out, in the chooser's order. */
+export const RESPONDER_IDS = Object.keys(RESPONDER_DATA) as ResponderId[];
+/** The Responder when LOPS doesn't choose (tests, tools). */
+export const DEFAULT_RESPONDER: ResponderId = "tux";
+
+/** The Opponents a Battle can be against, sorted by id. */
+export const OPPONENT_IDS = (Object.keys(OPPONENT_DATA) as OpponentId[]).sort();
+
+export function isResponderId(id: string): id is ResponderId {
+  return (RESPONDER_IDS as readonly string[]).includes(id);
+}
 
 export function isOpponentId(id: string): id is OpponentId {
   return (OPPONENT_IDS as readonly string[]).includes(id);
@@ -111,7 +125,7 @@ type ItemData = Omit<Item, "id" | "amount" | "flavor"> & { effect: ItemEffect; a
 // The Bag, in menu order.
 // biome-ignore format: one line per entry reads like a table
 const ITEM_DATA = {
-  vm_snapshot: { name: "VM Snapshot", effect: "restore_hp", amount: 0.5, count: 1, description: "Restores 50% HP", flavor: "rolls Tux back to last night's snapshot", sound: "restore" },
+  vm_snapshot: { name: "VM Snapshot", effect: "restore_hp", amount: 0.5, count: 1, description: "Restores 50% HP", flavor: "rolls {responder} back to last night's snapshot", sound: "restore" },
   playbook: { name: "Playbook", effect: "reconverge", count: 2, description: "Cures confusion and drift", flavor: "ansible-playbook site.yml: changed=3 failed=0", sound: "converge" },
   bug_tracker: { name: "Bug Tracker", effect: "catch", count: 3, description: "Tries to file {opponent} as a ticket", flavor: "works best on a weakened {opponent}", sound: "throw" },
 } satisfies Record<string, ItemData>;
@@ -145,7 +159,7 @@ export const SHAKE_MESSAGES: readonly [string, string, string] = [
   "And again...",
 ];
 
-/** Content text with the Opponent's name filled in. */
-export function fill(template: string, opponent: string): string {
-  return template.replaceAll("{opponent}", opponent);
+/** Content text with the Opponent's and the Responder's names filled in. */
+export function fill(template: string, opponent: string, responder = ""): string {
+  return template.replaceAll("{opponent}", opponent).replaceAll("{responder}", responder);
 }

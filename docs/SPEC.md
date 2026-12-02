@@ -84,7 +84,7 @@ LOPS picks one in the Chooser. Each Responder has its own Moves and, once a seco
 
 **Tux** (`v6.12`): Moves Patch (heals, PP), CIS Hardening (Defense up, PP), Friday hotfix (the gamble) and git bisect (never misses unless the target's Evasion is raised). Bag: VM Snapshot, Playbook, Bug Tracker.
 
-**SysAdmin** (planned; sketched in session 11, the user hasn't signed off the details). The one who actually runs prod: no healing Move, so it leans on its Bag; slower than Tux, a little sturdier.
+**SysAdmin** (planned; sketched in session 11. The user called it a good start but wants to revisit the Moves; the rest is unreviewed). The one who actually runs prod: no healing Move, so it leans on its Bag; slower than Tux, a little sturdier.
 
 - Level `root`. Blurb: "Runs prod by hand. Automates the rest. Owns a lot of hoodies."
 - Starting stats, to tune with the balance tool: HP 125, Attack 52, Defense 52, Speed 45 (slower than every Opponent but the Expired Cert, so it usually takes the first hit).
@@ -306,7 +306,7 @@ Updated with every change. Last updated 2026-12-02, at the end of session 11.
 
 **Parity is done** (session 8): every Status row but Hosting. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
-**Session 11** added the Chooser and the Responder concept, and sketched the SysAdmin (nothing half-done in code). The user accepted the Chooser as built. Next: build the SysAdmin. Start by walking the user through the sketch under *Responders* (Moves, Bag, stats, the back view) and settling its open points; then, in this order: per-Responder Bags, content, art (`art/sysadmin.ts`, a subagent), idle, balance strategies and targets. See *Adding a Responder* below.
+**Session 11** added the Chooser and the Responder concept, and sketched the SysAdmin (nothing half-done in code). The user accepted the Chooser as built. Next: build the SysAdmin. Start by revisiting the Moves with the user (they asked to), then the rest of the sketch under *Responders* (Bag, stats, the back view) and its open points; then, in this order: per-Responder Bags, content, art (`art/sysadmin.ts`, a subagent), idle, balance strategies and targets. See *Adding a Responder* below.
 
 **TODO** (from session 10):
 

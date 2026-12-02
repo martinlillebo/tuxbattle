@@ -58,6 +58,8 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **Help**: The screen listing the keys and pointer controls, opened from the START menu or with `?`. While it or the START menu is open, the Battle pauses.
 
+**Prop**: Something a Move animation draws on the field for a moment: git bisect's row of commits, Friday hotfix's calendar page and its flaming arrow. Purely cosmetic; gone by the end of the Turn.
+
 **Stage**: A modifier from -6 to +6 on Attack, Defense or Evasion, at 25% a step (an Attack stage, a Defense stage, an Evasion stage). CIS Hardening raises Tux's Defense stage; Configuration drift lowers it.
 
 **Evasion**: How hard a Combatant is to hit. Only its stage exists: each stage up shrinks the accuracy of Moves aimed at it.

@@ -20,6 +20,22 @@ import {
   STAGE_EFFECTS,
   STAT_LABEL,
 } from "../model";
+import {
+  COMMIT,
+  COMMIT_BAD,
+  COMMIT_GOOD,
+  commitRow,
+  DOT,
+  drawCalendarPage,
+  drawCommit,
+  drawCommits,
+  drawPushArrow,
+  FIRST_BAD,
+  PAGE_HEIGHT,
+  PAGE_SIZE,
+  PROBE,
+  PUSH_EDGE,
+} from "../props";
 import { all, easeIn, easeOut, Runner, type Script, sleep, tween } from "../script";
 import type { SheetName } from "../sprites";
 import { StartMenu } from "../start-menu";
@@ -47,6 +63,12 @@ const TINTS = {
   converge: hex("#c8f0ff"),
   caught: hex("#fff4a0"),
 };
+
+/** git bisect's row: eight commits, the sixth the first bad one. */
+const BISECT_COMMITS = 8;
+const FIRST_BAD_COMMIT = 5;
+/** Moves whose animation plays their own sound when it is time. */
+const SELF_CUED_MOVES = new Set(["friday_hotfix"]);
 
 const DUST = hex("#c8b89a");
 const SPARK = hex("#ffd860");
@@ -109,7 +131,8 @@ export function dialogLines(event: BattleEvent): Line[] {
 
 /** The sound an Event starts with. Hits play their sound on impact instead. */
 export function soundFor(event: BattleEvent): string | undefined {
-  if (event.kind === "move_used") return event.move?.sound || undefined;
+  if (event.kind === "move_used")
+    return event.move && !SELF_CUED_MOVES.has(event.move.id) ? event.move.sound || undefined : undefined;
   if (event.kind === "item_used") return event.item?.sound || undefined;
   return EVENT_SOUNDS[event.kind];
 }
@@ -134,6 +157,8 @@ export class BattleScene implements Scene {
   private frozen = false;
   private acked = false;
   private lastMove: Move | undefined;
+  /** A Move's projectile, waiting for the next Event to say whether it hits. */
+  private strike: ((hits: boolean) => Script) | undefined;
 
   constructor(
     private readonly game: Game,
@@ -503,7 +528,9 @@ export class BattleScene implements Scene {
   private *turn(events: BattleEvent[]): Script {
     for (const event of events) {
       const sound = soundFor(event);
-      if (sound) this.game.audio.effect(sound);
+      // a projectile still in the air plays the miss sound once it has gone past
+      const deferred = event.kind === "missed" && this.strike !== undefined;
+      if (sound && !deferred) this.game.audio.effect(sound);
       yield* this.say(dialogLines(event), this.animate(event));
       for (const a of Object.values(this.field.actors)) {
         a.dx = 0;
@@ -511,6 +538,8 @@ export class BattleScene implements Scene {
       }
       this.field.shown = { TUX: event.tux, OPPONENT: event.opponent };
     }
+    this.strike = undefined;
+    this.field.props = [];
     const outcome = this.battle.outcome;
     if (outcome) {
       yield* this.finish(outcome);
@@ -531,6 +560,13 @@ export class BattleScene implements Scene {
   // ---- Event animations ----
 
   private *animate(event: BattleEvent): Script {
+    const strike = this.strike;
+    this.strike = undefined;
+    yield* this.animateEvent(event, strike);
+    if (strike && event.kind !== "damaged" && event.kind !== "missed") this.field.props = [];
+  }
+
+  private *animateEvent(event: BattleEvent, strike: ((hits: boolean) => Script) | undefined): Script {
     const side = event.subject ?? "TUX";
     const a = this.field.actors[side];
     switch (event.kind) {
@@ -540,10 +576,13 @@ export class BattleScene implements Scene {
           this.field.effects.glitch(this.field.bounds(side), 0.4);
           yield* sleep(0.4);
         }
-        if (event.move && isTargeted(event.move.effect)) yield* this.lunge(side);
+        if (event.move?.id === "git_bisect") yield* this.bisect(side);
+        else if (event.move?.id === "friday_hotfix") yield* this.fridayHotfix(side, event.move.sound);
+        else if (event.move && isTargeted(event.move.effect)) yield* this.lunge(side);
         else yield* this.hop(a);
         return;
       case "damaged": {
+        if (strike) yield* strike(true);
         const big = event.crit || (this.lastMove?.power ?? 0) >= BIG_HIT_POWER;
         yield* this.hit(side, event, event.crit ? "crit" : big ? "big" : "normal");
         return;
@@ -552,6 +591,11 @@ export class BattleScene implements Scene {
         yield* this.hit(side, event, "normal");
         return;
       case "missed":
+        if (strike) {
+          yield* strike(false);
+          const sound = soundFor(event);
+          if (sound) this.game.audio.effect(sound);
+        }
         this.field.float(side, "MISS", MISS_TEXT);
         yield* this.dodge(side);
         return;
@@ -678,6 +722,125 @@ export class BattleScene implements Scene {
       a.dx = toward * 12 * (1 - p);
       a.dy = -toward * 4 * (1 - p);
     });
+  }
+
+  /** git bisect: a row of commits halves towards the first bad one, which glows red (with the sound's chime) and waits. */
+  private *bisect(user: Side): Script {
+    const f = this.field;
+    const a = f.actors[user];
+    const foe: Side = user === "TUX" ? "OPPONENT" : "TUX";
+    const [near, far] = user === "TUX" ? [f.bounds(user), f.bounds(foe)] : [f.bounds(foe), f.bounds(user)];
+    const y = Math.round(Math.min(near.y + near.h, far.y + far.h) - DOT - 6);
+    const xs = commitRow(near.x + near.w, far.x + 16, BISECT_COMMITS);
+    const colors = Array.from({ length: BISECT_COMMITS }, () => COMMIT);
+    f.props = [(fb) => drawCommits(fb, xs, y, colors)];
+    const hop = tween(0.35, (p) => {
+      a.dy = -5 * Math.sin(p * Math.PI);
+    });
+    const search = function* (): Script {
+      yield* sleep(0.03);
+      let [lo, hi] = [0, BISECT_COMMITS - 1];
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        colors[mid] = PROBE;
+        yield* sleep(0.08);
+        if (mid >= FIRST_BAD_COMMIT) {
+          colors.fill(COMMIT_BAD, mid, hi + 1);
+          hi = mid;
+        } else {
+          colors.fill(COMMIT_GOOD, lo, mid + 1);
+          lo = mid + 1;
+        }
+        yield* sleep(0.03);
+      }
+      for (const color of [FIRST_BAD, COMMIT, FIRST_BAD, COMMIT]) {
+        colors[lo] = color;
+        yield* sleep(0.025);
+      }
+      colors[lo] = FIRST_BAD;
+    };
+    yield* all(hop, search());
+    a.dy = 0;
+    const x = xs[FIRST_BAD_COMMIT] ?? 0;
+    f.props = [(fb) => drawCommit(fb, x, y, FIRST_BAD)];
+    this.strike = (hits) => this.fly(x, y, foe, hits);
+  }
+
+  /** The first bad commit flies at the target trailing two ghosts: into it on a hit, past it on a miss. */
+  private *fly(x: number, y: number, target: Side, hits: boolean): Script {
+    const r = this.field.bounds(target);
+    const tx = (hits ? r.x + r.w / 2 : r.x + r.w + 10) - DOT / 2;
+    const ty = (hits ? r.y + r.h / 2 : r.y + r.h * 0.1) - DOT / 2;
+    const at = (t: number) => ({
+      x: Math.round(x + (tx - x) * Math.max(0, t)),
+      y: Math.round(y + (ty - y) * Math.max(0, t)),
+    });
+    yield* tween(0.16, (p) => {
+      const t = easeIn(p);
+      this.field.props = [
+        (fb) => {
+          for (const [lag, color] of [
+            [0.24, COMMIT_BAD],
+            [0.12, COMMIT_BAD],
+            [0, FIRST_BAD],
+          ] as const) {
+            const g = at(t - lag);
+            drawCommit(fb, g.x, g.y, color);
+          }
+        },
+      ];
+    });
+    this.field.props = [];
+  }
+
+  /** Friday hotfix: a tear-off calendar page drops in beside the user, FRI 16:55, its colon ticking; it waits. */
+  private *fridayHotfix(user: Side, sound: string): Script {
+    const f = this.field;
+    const a = f.actors[user];
+    const foe: Side = user === "TUX" ? "OPPONENT" : "TUX";
+    const me = f.bounds(user);
+    const left = Math.round(user === "TUX" ? me.x + me.w + 2 : me.x - PAGE_SIZE.width - 2);
+    const top = Math.round(Math.min(me.y + me.h * 0.3, 66 - PAGE_HEIGHT));
+    let drop = -10;
+    f.props = [(fb) => drawCalendarPage(fb, left, top + drop, Math.floor(this.clock / 0.25) % 2 === 0)];
+    yield* tween(0.3, (p) => {
+      a.dy = -5 * Math.sin(p * Math.PI);
+      drop = Math.round(-10 * (1 - easeOut(p)));
+    });
+    a.dy = 0;
+    this.strike = (hits) => this.forcePush(user, foe, sound, hits, (d) => (drop = d));
+  }
+
+  /** The page drops away and `git push --force` goes off: a flaming arrow into the target, or over its head. */
+  private *forcePush(user: Side, target: Side, sound: string, hits: boolean, setDrop: (dy: number) => void): Script {
+    const f = this.field;
+    yield* tween(0.14, (p) => setDrop(Math.round(28 * easeIn(p))));
+    f.props = [];
+    if (sound) this.game.audio.effect(sound);
+    const me = f.bounds(user);
+    const sx = me.x + me.w * (user === "TUX" ? 0.75 : 0.25);
+    const sy = me.y + me.h * 0.4;
+    const r = f.bounds(target);
+    const tx = hits ? r.x + r.w / 2 : r.x + r.w + 4;
+    const ty = hits ? r.y + r.h / 2 : r.y - 8;
+    const angle = Math.atan2(ty - sy, tx - sx);
+    f.effects.ring(sx, sy, 18, PUSH_EDGE, 0.5, 0.7);
+    f.effects.sparks(sx, sy, PUSH_EDGE, 14, 80);
+    const at = (t: number) => ({ x: sx + (tx - sx) * Math.max(0, t), y: sy + (ty - sy) * Math.max(0, t) });
+    yield* tween(0.25, (p) => {
+      const t = easeIn(0.15 + 0.85 * p);
+      f.props = [
+        (fb) => {
+          for (const lag of [0.24, 0.12]) {
+            const g = at(t - lag);
+            drawPushArrow(fb, g.x, g.y, angle, true);
+          }
+          const g = at(t);
+          drawPushArrow(fb, g.x, g.y, angle);
+        },
+      ];
+    });
+    f.props = [];
   }
 
   private *hop(a: ActorView): Script {

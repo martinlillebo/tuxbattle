@@ -19,6 +19,7 @@ import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
 import type { Rect } from "./input";
 import { chevrons, confusion, DULL, dullAmount, glint, headTop, question, sag, shimmering } from "./marks";
 import type { Combatant, Side } from "./model";
+import type { Prop } from "./props";
 import { frame, type Sheet, type Sheets } from "./sprites";
 import { statusTags } from "./text";
 
@@ -137,6 +138,8 @@ export class Field {
   spike = 0;
   floaters: Floater[] = [];
   readonly effects = new Effects();
+  /** What a Move animation draws over the Combatants, such as git bisect's commits. */
+  props: Prop[] = [];
   banner: Banner | null = null;
   /** A short note about a changed Setting ("Arena: NOC"), shown for a moment. */
   toast: { text: string; age: number } | null = null;
@@ -215,6 +218,7 @@ export class Field {
     }
     this.drawActor(fb, "TUX", t, frozen);
     this.arena.front?.(fb, moment);
+    for (const prop of this.props) prop(fb);
     this.effects.draw(fb);
     if (pulse) tintRect(fb, 0, 0, FIELD_WIDTH, FIELD_HEIGHT, ALARM_TINT, this.banner ? 0.28 : 0.18);
     for (const side of ["OPPONENT", "TUX"] as const) this.drawStatus(fb, side);

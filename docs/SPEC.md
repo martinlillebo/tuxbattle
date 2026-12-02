@@ -166,7 +166,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 - **Hit-stop:** every hit lands with the target flashing white and the whole scene freezing for 100 ms (150 ms on big hits, 200 ms on critical hits, which also flash the screen white first) before the sparks fly.
 - **Effects:** HP changes float beside the target ("-27", "+42", critical hits "-41!" in yellow); misses float "MISS". Hits throw sparks; big hits (critical, or power ≥ 80) shake the screen. Healing, hardening and reconverging sparkle, and raising Defense adds a shield ring. A catch bursts into stars; fainting or fleeing raises dust. 0-day exploit glitches the Bug's sprite before it lunges. Effects draw their randomness from a generator of their own, so they never change a Battle's rolls.
 - **Move animations**, landing on the hit-stop:
-  - git bisect: a `git log` row of eight commits appears on a dark strip between Tux and the Opponent. Three yellow probes halve it (good commits turn green, bad ones dark red) until the first bad commit glows red, in time with the sound's chime. It waits for the hit, then flies into the Opponent trailing two ghosts as the hit-stop starts.
+  - git bisect: a `git log` row of eight commits appears on a dark strip between Tux and the Opponent. Three yellow probes halve it (good commits turn green, bad ones dark red) until the first bad commit glows red, in time with the sound's chime. It waits for the hit, then flies into the Opponent trailing two ghosts as the hit-stop starts (past it on a miss). Props never outlive the Turn.
   - Friday hotfix: a tear-off desk calendar page drops in beside Tux: a red FRI header over 16:55, its colon ticking. On the hit (or miss) the page drops away and `git push --force` goes off: a ring and sparks at Tux, the explosion sound, and a flaming arrow that flies into the Opponent, or over its head on a miss.
 - **Finales** (after the Outcome banner):
   - Won: confetti drifts down over the field.
@@ -191,7 +191,7 @@ Synthesised in the browser and played through Web Audio; no audio files ([ADR 00
 
 - **Music:** one Track, Battle in Production (A minor, 152 BPM): a 6.3 s intro played once as the Battle opens, then a 1:54 loop of sections (A, the original 16-bar theme; B; A with an echoing second voice; an 8-bar breakdown; B again), each backed differently, with crashes and drum fills between sections. Off by default. The ♪ icon or `m` cycles off → quiet (25%) → medium (50%) → loud (100%) → off; changing level keeps the music's place.
 - **Effects:** one per Move and Item (named in the content; some Opponents' Moves share one), plus hit, critical and miss sounds, a fanfare on a catch, "doom, dooom, doooooom" when somebody faints or LOPS runs, and thunder with lightning. On by default; toggled with the speaker icon or `s`.
-- Most sounds start with their Event. A few are cued at the exact frame: hit and critical sounds on impact (the hit-stop), Friday hotfix's explosion when the push goes off, and thunder when a bolt strikes.
+- Most sounds start with their Event. A few are cued at the exact frame: hit and critical sounds on impact (the hit-stop), Friday hotfix's explosion when the push goes off (also on a miss), the miss sound after a git bisect commit or a push has flown past, and thunder when a bolt strikes.
 - Nothing plays before the Title screen is dismissed.
 
 ## Controls
@@ -263,7 +263,7 @@ Updated with every change. Last updated 2026-12-02, in session 8.
 | Parity: the other four Opponents (looks, idle animations, sounds) | Done (session 5) |
 | Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Done (session 7), with Toasts for `b` and `w` |
 | Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | Done (session 8): `src/marks.ts`, `src/effects.ts`, `animate()` in `src/scenes/battle.ts`; the Bug Tracker throw and catch wobbles are still the slice's |
-| Parity: git bisect and Friday hotfix animations | Planned |
+| Parity: git bisect and Friday hotfix animations | Done (session 8): `src/props.ts`, held as a pending strike in `src/scenes/battle.ts` |
 | Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Planned |
 | Parity: START menu, Help, saved Settings, `?opponent=` | Done (session 8): `src/start-menu.ts`, `src/settings.ts` |
 | Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
@@ -273,7 +273,7 @@ Updated with every change. Last updated 2026-12-02, in session 8.
 
 **The slice is done** (session 2) and the user has settled its open calls (session 3). Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`.
 
-**Next: the remaining parity rows.** The Arenas and Weather (session 7) and the START menu, Help and saved Settings (session 8) are done. Status marks, effects and the Event animations are done too (session 8). Next batch: the git bisect and Friday hotfix props (`src/props.ts` per the architecture), then the Finales (confetti can use `field.effects`). Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
+**Next: the remaining parity rows.** The Arenas and Weather (session 7) and the START menu, Help and saved Settings (session 8) are done. Status marks, effects and the Event animations are done too (session 8). So are the git bisect and Friday hotfix animations (session 8). Next batch: the Finales (confetti can use `field.effects`; `field.props` takes any drawing). Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
@@ -347,4 +347,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 - **Session 5 (2026-12-01):** hand-pixelled the Heisenbug, Fork Bomb, Expired Cert and DNS (by subagents, reviewed here) and gave each its own idle animation (`IDLES` in `src/field.ts`); `tools/frames.ts` takes snake-case ids. Interrupted before committing or updating this spec.
 - **Session 6 (2026-12-01):** committed session 5's work, one commit per Opponent, after the user accepted the art; brought this spec up to date.
 - **Session 7 (2026-12-01):** the Arenas and Weather: split `src/arenas/` into one file per Arena; the NOC, 3 AM, Route 404 and The Cloud (by subagents, reviewed here); `b` and `w` with Toasts; hits spike the Arena; thunder cued by lightning strikes. In our layout the NOC's SLA panel and the 3 AM window sit in the gap between the Opponent's status box and the Opponent, and bolts strike in that gap or right of the Opponent.
-- **Session 8 (2026-12-02):** saved Settings in `localStorage`; the START menu (Gen 3 style, pausing the Turn) and Help; Status marks; effects (sparks, sparkles, rings, stars, dust, glitch) and the proper Event animations. Built by subagents, reviewed here.
+- **Session 8 (2026-12-02):** saved Settings in `localStorage`; the START menu (Gen 3 style, pausing the Turn) and Help; Status marks; effects (sparks, sparkles, rings, stars, dust, glitch) and the proper Event animations; the git bisect and Friday hotfix animations. Built by subagents, reviewed here.

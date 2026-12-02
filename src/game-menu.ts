@@ -1,7 +1,7 @@
 /** The Menu and the Help screen: UI only; the scene and the Game act on what it returns. */
 import { ARENAS } from "./arenas";
 import { DIALOG_BOX, drawBox } from "./chrome";
-import { drawText, hex, textWidth } from "./draw";
+import { drawText, drawTiny, hex, textWidth } from "./draw";
 import type { Framebuffer } from "./framebuffer";
 import { contains, type Rect } from "./input";
 import { drawEntryList, drawInfoPanel, type Entry, FLAVOR, INFO, NUDGE_AT, NUDGE_PERIOD, TEXT_SHADOW } from "./menu";
@@ -28,7 +28,9 @@ const HELP_ROWS: [string, string][] = [
   ["r", "New Battle"],
   ["?", "This help"],
 ];
-const HELP_NOTES = ["Click: choose. Right-click: back.", "Just hit stuff with your thumb."];
+const HELP_CLICKS = "Left/right click: Choose/Go back";
+/** In the 3×5 font: monogram is too wide for it. */
+const HELP_TOUCH = "MOBILE USERS: JUST HIT STUFF WITH YOUR THUMB";
 const HELP_COLUMN = 15 * 6 + 12;
 
 export class GameMenu {
@@ -133,8 +135,7 @@ export class GameMenu {
       drawText(fb, keys, 10, y, INFO, TEXT_SHADOW);
       drawText(fb, what, 10 + HELP_COLUMN, y, WHITE, TEXT_SHADOW);
     });
-    HELP_NOTES.forEach((line, i) => {
-      drawText(fb, line, 10, 128 + i * 12, FLAVOR, TEXT_SHADOW);
-    });
+    drawText(fb, HELP_CLICKS, 10, 128, FLAVOR, TEXT_SHADOW);
+    drawTiny(fb, HELP_TOUCH, 10, 143, FLAVOR, TEXT_SHADOW);
   }
 }

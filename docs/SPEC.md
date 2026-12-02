@@ -151,7 +151,7 @@ The bottom panel (confirmed by the user in session 3):
 
 ### Text
 
-- All text uses **monogram** (CC0, by datagoblin; monospaced, 5 pixels wide) with a Gen 3-style drop shadow. Floating numbers and tiny labels (FRI 16:55, 03:14, the SLA %) use our own 3×5 pixel font.
+- All text uses **monogram** (CC0, by datagoblin; monospaced, 5 pixels wide) with a Gen 3-style drop shadow. Floating numbers and tiny labels (FRI 16:55, 03:14, the SLA %, the MENU icon, Help's line for phones) use our own 3×5 pixel font (capitals only).
 - Combatant names are capitalised (TUX, BUG). Messages wrap to the dialog box.
 
 ### Sprites
@@ -212,7 +212,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 - Text types at about 90 characters a second; ▼ blinks 0.5 s on, 0.3 s off.
 - **Menu** (called the START menu until session 12; the user renamed it), opened with `Esc` at the Actions or after the Outcome (where there is nothing to go back to), or with the MENU icon at any time (the icon lights up while it's open). Styled after Gen 3's overworld START menu: a lavender list box on the right of the field with the entries ARENA, WEATHER, MUSIC, SOUND, NEW BATTLE, HELP and EXIT. The bottom panel shows the highlighted entry's current value (yellow, "Now: NOC") and a flavour line naming its key (light blue). The cursor stays where it was between openings within a Battle. ARENA, WEATHER, MUSIC and SOUND change the Setting and keep the Menu open; NEW BATTLE starts one; EXIT, `Esc`/`Backspace`/`x`, right-click, a tap outside the box or the MENU icon close it. The shortcut keys keep working while it's open. Toasts are held back while it's open, since the panel already shows the value.
 - **Pausing:** while the Menu or Help is open, the Battle pauses: battle text stops typing and the Turn stops playing out. The field keeps moving (idle animations, Weather), so Arena and Weather changes show at once.
-- **Help** (HELP in the Menu, or `?` at any time in a Battle): a box over the whole screen listing the keys from Controls, then two lines for pointers: "Click: choose. Right-click: back." and, for phones, "Just hit stuff with your thumb." (the user's line). Any other key, a click or a tap closes it (the shortcut keys act as usual), back to the Menu if it was opened from there.
+- **Help** (HELP in the Menu, or `?` at any time in a Battle): a box over the whole screen listing the keys from Controls, then two lines for pointers: "Left/right click: Choose/Go back" and, in the 3×5 font because monogram is too wide for it, "MOBILE USERS: JUST HIT STUFF WITH YOUR THUMB" (both the user's wording, session 12). Any other key, a click or a tap closes it (the shortcut keys act as usual), back to the Menu if it was opened from there.
 - **Icons**, top right: ♪ (music level, with a level bar), speaker (effects on or off), MENU.
 
 ### Sound
@@ -277,7 +277,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-02, in session 12.
+Updated with every change. Last updated 2026-12-02, at the end of session 12.
 
 | Area | Status |
 |---|---|
@@ -301,8 +301,8 @@ Updated with every change. Last updated 2026-12-02, in session 12.
 | Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
 | Chooser: the Responder (only Tux for now) and the Opponent (or RANDOM) before every Battle; the Responder as a concept in content, rules and UI | Done (session 11): `src/scenes/chooser.ts`; adding a Responder is content, art and balance work (see Next up) |
 | SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | Planned (sketched in session 11, under *Responders*) |
-| Phone playtest (session 12) and its fixes: two-tap picking on touch with NEXT/FIGHT!/USE/SHIFT buttons, the Menu (was the START menu), a RANDOM Arena by default, a Help line for phones | Done (session 12); awaiting the user's second phone test. Untested: Chrome on Android, Safari on iOS |
-| Hosting | Deferred |
+| Phone playtest (session 12) and its fixes: two-tap picking on touch with NEXT/FIGHT!/USE/SHIFT buttons, the Menu (was the START menu), a RANDOM Arena by default, a Help line for phones | Done (session 12); the user accepted all of it on the phone (Firefox on Android). Chrome and Safari stay untested: the user is fine with that |
+| Hosting | Next (the user picks a host) |
 
 ### Next up
 
@@ -310,15 +310,15 @@ Updated with every change. Last updated 2026-12-02, in session 12.
 
 **Parity is done** (session 8): every Status row but Hosting. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
-**Session 12** ran the phone playtest and built its fixes (see the Status row); the user still has to try them on the phone. The agreed order after that: Hosting, then the SysAdmin, then animations for Patch and CIS Hardening, then the rest of the Backlog.
+**Session 12** ran the phone playtest and built its fixes (see the Status row); the user accepted them on the phone. Nothing is half-done. The agreed order from here: **Hosting** (the user picks a host; the build is static), then the **SysAdmin** (see Session 11 below), then animations for Patch and CIS Hardening, then the rest of the Backlog.
 
 **Session 11** added the Chooser and the Responder concept, and sketched the SysAdmin (nothing half-done in code). The user accepted the Chooser as built. Next: build the SysAdmin. Start by revisiting the Moves with the user (they asked to), then the rest of the sketch under *Responders* (Bag, stats, the back view) and its open points; then, in this order: per-Responder Bags, content, art (`art/sysadmin.ts`, a subagent), idle, balance strategies and targets. See *Adding a Responder* below.
 
-**TODO** (from session 10):
+**TODO** (from session 10, ordered in session 12):
 
 - [x] **Playtest on phones** (session 12, Firefox on Android 16, the build served on the LAN): rotate hint, scaling, sound, taps and gestures all fine. The user's findings became session 12's changes: two-tap picking on touch, the Menu rename, a RANDOM Arena, a Help line for phones. Not yet tried: Chrome on Android and Safari on iOS (they may be stricter about starting audio: it unlocks on the first `pointerdown`, which the HTML standard doesn't count as a user gesture for touch; `pointerup` does). To repeat: `bun run build`, then serve `dist/` on `0.0.0.0` (the `dev` script has no `--host`).
-- [ ] **Hosting:** deferred. The build is static and works from any sub-path and in an iframe, so any static host will do; the user picks one.
-- [ ] **Backlog** (below), recommended first: the Move animations listed there, then a Tux back sprite, more Opponents, a smarter AI, or the on-call campaign.
+- [ ] **Hosting:** next (session 12's order). The build is static and works from any sub-path and in an iframe, so any static host will do; the user picks one.
+- [ ] **SysAdmin**, then the **Backlog** (below): the Move animations for Patch and CIS Hardening first, then more Opponents, a smarter AI, a Tux back sprite, the on-call campaign.
 
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
@@ -407,4 +407,4 @@ Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin
 - **Session 9 (2026-12-02):** the lists moved into the bottom panel beside their info, without flavour lines; git bisect's commit row shrunk and moved beside Tux; its flavour line is now "'fix thing', by you, 3 years ago".
 - **Session 10 (2026-12-02):** the user accepted session 8's work; status-box names got a narrower word space (EXPIRED CERT clears SEV2); the Bug Tracker's throw, drop, bounce and rock follow the reference; a TODO for the next session.
 - **Session 11 (2026-12-02):** the Responder: Tux became the first of several planned Responders (roles such as SysAdmin and Tech Lead), in content, rules, battle text and sprites; the Chooser before every Battle (Responder, then Opponent or RANDOM), with `?responder=`; the user accepted it. Sketched the SysAdmin; settled that each Responder has its own Bag.
-- **Session 12 (2026-12-02):** ordered the TODOs (phone playtest, Hosting, SysAdmin, then the Backlog); the phone playtest (Firefox on Android) passed, and the user's findings became two-tap picking on touch with pill buttons, the START menu renamed the Menu, a RANDOM Arena as the default, and a Help line for phones.
+- **Session 12 (2026-12-02):** ordered the TODOs (phone playtest, Hosting, SysAdmin, then the Backlog); the phone playtest (Firefox on Android) passed, and the user's findings became two-tap picking on touch with pill buttons, the START menu renamed the Menu, a RANDOM Arena as the default, and a Help line for phones; the user accepted them on the phone and reworded Help's pointer lines.

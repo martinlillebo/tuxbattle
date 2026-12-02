@@ -170,7 +170,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
   - Friday hotfix: a tear-off desk calendar page drops in beside Tux: a red FRI header over 16:55, its colon ticking. On the hit (or miss) the page drops away and `git push --force` goes off: a ring and sparks at Tux, the explosion sound, and a flaming arrow that flies into the Opponent, or over its head on a miss.
 - **Finales** (after the Outcome banner):
   - Won: confetti drifts down over the field.
-  - Caught: a red FILED rubber stamp slams onto a cream ticket over the Bug Tracker, in three shrinking frames with a small shake.
+  - Caught: a red FILED rubber stamp slams onto a cream ticket (`BUG-1337`) in the Opponent's empty spot above the Bug Tracker, in three shrinking frames with a small shake. The resting ticket keeps clear of the banner, the status boxes and the icons.
   - Lost: the field fades to black and a Linux text console prints a kernel panic: Tux runs as PID 1 and dies of a segfault (`Attempted to kill init! exitcode=0x0000000b`). Lines wrap hard at about 40 columns and scroll like a real console. A keyboard LED strip blinks Caps Lock and Scroll Lock together, as Linux does on panic. The prompt reads "Press R to reboot".
   - Fled: the Arena is tinted dark red, and in the Server room every rack LED flashes red in unison.
 
@@ -264,7 +264,7 @@ Updated with every change. Last updated 2026-12-02, in session 8.
 | Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Done (session 7), with Toasts for `b` and `w` |
 | Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | Done (session 8): `src/marks.ts`, `src/effects.ts`, `animate()` in `src/scenes/battle.ts`; the Bug Tracker throw and catch wobbles are still the slice's |
 | Parity: git bisect and Friday hotfix animations | Done (session 8): `src/props.ts`, held as a pending strike in `src/scenes/battle.ts` |
-| Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Planned |
+| Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Done (session 8): `src/finales.ts`, `playFinale()` in `src/scenes/battle.ts` |
 | Parity: START menu, Help, saved Settings, `?opponent=` | Done (session 8): `src/start-menu.ts`, `src/settings.ts` |
 | Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
 | Hosting | Deferred |
@@ -273,13 +273,13 @@ Updated with every change. Last updated 2026-12-02, in session 8.
 
 **The slice is done** (session 2) and the user has settled its open calls (session 3). Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`.
 
-**Next: the remaining parity rows.** The Arenas and Weather (session 7) and the START menu, Help and saved Settings (session 8) are done. Status marks, effects and the Event animations are done too (session 8). So are the git bisect and Friday hotfix animations (session 8). Next batch: the Finales (confetti can use `field.effects`; `field.props` takes any drawing). Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
+**Parity is done** (session 8): every Status row but Hosting. Candidates for next, for the user to pick: the known rough edges below, a playtest pass on phones (touch, landscape), then Hosting or the Backlog. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
 Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
 
-Session 8 (built, not yet seen by the user): the START menu sits on the right of the field and covers part of Tux's status box and the Opponent while open; Help is a full-screen box. The user should try both (`bun run dev`, Esc at the Actions, `?`).
+Settled in session 8: the user accepted the START menu and Help as built. Not yet seen by the user: Status marks, effects, Event animations, the two Move animations and the Finales.
 
 Settled in session 7:
 
@@ -303,7 +303,7 @@ Settled in session 3:
 - Tapping outside an open list goes back; the Title screen shows once per visit.
 - The music loop's one-off 0.3 s render during the intro stays.
 
-**Known rough edges** to pick up during parity: the Bug Tracker throw is a plain arc and not yet compared with the reference; in the Opponent's status box, EXPIRED CERT runs into its Level (SEV2) with no gap.
+**Known rough edges:** the Bug Tracker throw is a plain arc and not yet compared with the reference; in the Opponent's status box, EXPIRED CERT runs into its Level (SEV2) with no gap.
 
 Settled with the user in session 1, so don't ask again:
 
@@ -347,4 +347,4 @@ Known gaps: the reference's Tux, Bug and Arena looks were designed for octant ce
 - **Session 5 (2026-12-01):** hand-pixelled the Heisenbug, Fork Bomb, Expired Cert and DNS (by subagents, reviewed here) and gave each its own idle animation (`IDLES` in `src/field.ts`); `tools/frames.ts` takes snake-case ids. Interrupted before committing or updating this spec.
 - **Session 6 (2026-12-01):** committed session 5's work, one commit per Opponent, after the user accepted the art; brought this spec up to date.
 - **Session 7 (2026-12-01):** the Arenas and Weather: split `src/arenas/` into one file per Arena; the NOC, 3 AM, Route 404 and The Cloud (by subagents, reviewed here); `b` and `w` with Toasts; hits spike the Arena; thunder cued by lightning strikes. In our layout the NOC's SLA panel and the 3 AM window sit in the gap between the Opponent's status box and the Opponent, and bolts strike in that gap or right of the Opponent.
-- **Session 8 (2026-12-02):** saved Settings in `localStorage`; the START menu (Gen 3 style, pausing the Turn) and Help; Status marks; effects (sparks, sparkles, rings, stars, dust, glitch) and the proper Event animations; the git bisect and Friday hotfix animations. Built by subagents, reviewed here.
+- **Session 8 (2026-12-02):** saved Settings in `localStorage`; the START menu (Gen 3 style, pausing the Turn) and Help; Status marks; effects (sparks, sparkles, rings, stars, dust, glitch) and the proper Event animations; the git bisect and Friday hotfix animations; the Finales. Built by subagents, reviewed here.

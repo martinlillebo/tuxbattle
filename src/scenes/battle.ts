@@ -2,10 +2,11 @@
 
 import { ARENAS, FIELD_HEIGHT } from "../arenas";
 import type { Battle } from "../battle";
-import { hpLevel } from "../chrome";
+import { hpLevel, TAIL } from "../chrome";
 import { fill, ITEMS } from "../content";
 import { hex, tintRect } from "../draw";
-import { type ActorView, type Banner, Field, ICONS } from "../field";
+import { type ActorView, type Banner, BOX_WIDTH, BOXES, Field, ICONS } from "../field";
+import { KERNEL_PANIC, PanicConsole, STAMP_SCALES, StampCard, TICKET } from "../finales";
 import { type Color, type Framebuffer, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
 import { type Command, contains, type Input, PICKS } from "../input";
@@ -101,6 +102,7 @@ const EVENT_SOUNDS: Partial<Record<BattleEvent["kind"], string>> = {
   fled: "fled",
 };
 
+const CONFETTI = ["#ff5a6a", "#ffd040", "#5ad86a", "#5aa8ff", "#ff9ad8", "#ffffff"].map(hex);
 const BANNERS: Record<Outcome, Omit<Banner, "subtitle"> & { subtitle: string }> = {
   won: {
     title: "✔ TICKET RESOLVED",
@@ -157,6 +159,8 @@ export class BattleScene implements Scene {
   private frozen = false;
   private acked = false;
   private lastMove: Move | undefined;
+  /** Fled: the alarm stays on after the banner. */
+  private alarmHeld = false;
   /** A Move's projectile, waiting for the next Event to say whether it hits. */
   private strike: ((hits: boolean) => Script) | undefined;
 
@@ -199,7 +203,8 @@ export class BattleScene implements Scene {
       this.runner.update(this.instant ? Number.POSITIVE_INFINITY : dt);
     }
     const tux = this.field.shown.TUX;
-    this.field.alarm = this.field.banner === null && hpLevel(this.field.boxes.TUX.hp / tux.maxHp) === "low";
+    this.field.alarm =
+      this.alarmHeld || (this.field.banner === null && hpLevel(this.field.boxes.TUX.hp / tux.maxHp) === "low");
   }
 
   draw(fb: Framebuffer): void {
@@ -554,7 +559,49 @@ export class BattleScene implements Scene {
     const restart = outcome === "lost" ? "Press R to reboot." : "Press R for a new battle.";
     this.menu.show([{ text: restart, color: WHITE }]);
     this.screen = "over";
+    this.alarmHeld = outcome === "fled";
+    if (this.instant) this.menu.finishTyping();
     yield () => !this.menu.typing;
+    yield* this.playFinale(outcome);
+  }
+
+  private *playFinale(outcome: Outcome): Script {
+    const field = this.field;
+    switch (outcome) {
+      case "won":
+        field.effects.confetti(WIDTH, CONFETTI);
+        break;
+      case "caught": {
+        const top = ICONS.start.y + ICONS.start.h + 2;
+        const bannerTop = BOXES.OPPONENT.y + BOXES.OPPONENT.h;
+        const left = BOXES.OPPONENT.x + BOX_WIDTH + TAIL;
+        const w = TICKET.w;
+        const x = Math.max(left, Math.min(WIDTH - w - 2, Math.round(field.tracker.home.x - w / 2)));
+        const card = new StampCard({ x, y: top, w, h: Math.min(TICKET.h, bannerTop - top) });
+        field.finale = card;
+        for (const scale of STAMP_SCALES) {
+          card.scale = scale;
+          yield* sleep(0.1);
+        }
+        yield* this.shakeScreen();
+        yield* sleep(0.3);
+        break;
+      }
+      case "lost": {
+        const console = new PanicConsole();
+        field.finale = console;
+        yield* tween(0.5, (p) => {
+          console.fade = p;
+        });
+        for (const line of KERNEL_PANIC) {
+          console.print(line);
+          yield* sleep(0.08);
+        }
+        break;
+      }
+      case "fled":
+        break;
+    }
   }
 
   // ---- Event animations ----

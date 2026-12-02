@@ -15,6 +15,7 @@ import {
 } from "./chrome";
 import { blit, drawText, drawTiny, fillRect, hex, textWidth, tintRect, tinyWidth } from "./draw";
 import { Effects } from "./effects";
+import type { Finale } from "./finales";
 import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
 import type { Rect } from "./input";
 import { chevrons, confusion, DULL, dullAmount, glint, headTop, question, sag, shimmering } from "./marks";
@@ -141,6 +142,8 @@ export class Field {
   /** What a Move animation draws over the Combatants, such as git bisect's commits. */
   props: Prop[] = [];
   banner: Banner | null = null;
+  /** What a Finale draws over the field: the stamp, the console. */
+  finale: Finale | null = null;
   /** A short note about a changed Setting ("Arena: NOC"), shown for a moment. */
   toast: { text: string; age: number } | null = null;
   musicLevel = 0;
@@ -228,6 +231,7 @@ export class Field {
       drawTiny(fb, f.text, x, Math.round(f.y - rise), f.color, hex("#101018"));
     }
     if (this.banner) this.drawBanner(fb, this.banner);
+    this.finale?.draw(fb, t);
     if (this.toast) this.drawToast(fb, this.toast.text);
     this.drawIcons(fb);
     if (this.blinds > 0) {

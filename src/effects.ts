@@ -89,6 +89,22 @@ export class Effects {
     this.particles.push({ vx: 0, vy: 0, gravity: 0, life: 0.5, age: 0, shape: "dot", size: 1, ...p });
   }
 
+  /** Confetti drifting down from above the top edge across the width. */
+  confetti(width: number, colors: readonly Color[], n = 160, life = 3): void {
+    for (let i = 0; i < n; i++) {
+      this.add({
+        x: this.between(0, width),
+        y: -this.between(0, 30),
+        vx: this.between(-8, 8),
+        vy: this.between(30, 50),
+        gravity: 12,
+        life: life * this.between(0.7, 1),
+        color: this.rng.choice(colors),
+        size: this.rng.random() < 0.5 ? 2 : 1,
+      });
+    }
+  }
+
   /** A burst of sparks from a point, fanning out towards `facing` (-1 left, 1 right, 0 all round) and falling. */
   sparks(x: number, y: number, color: Color, n = 14, speed = 90, facing = 0): void {
     const palette = [WHITE, YELLOW, color, ORANGE];

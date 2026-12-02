@@ -286,16 +286,9 @@ Settled in session 9 (small fixes from the user's playtest; nothing half-done):
 - The Move, Bag and Party lists moved from over Tux into the bottom panel (as in the reference), without flavour lines. The user called it "much better".
 - The git bisect row got smaller and moved beside Tux's head; its flavour line became "'fix thing', by you, 3 years ago" (the user's pick).
 
-**User checks to do** (session 8's work; the user hasn't given verdicts yet, so start session 10 by asking about these). Run `bun run dev` and:
+Settled in session 10:
 
-- [ ] **Status marks:** let the Bug confuse Tux (circling `?` on his head) and lower his Defense (grey-purple sag under him); use CIS Hardening (glint on his shoulder every 2.5 s). Against the Fork Bomb, its Fork raises its Attack (orange chevrons behind it); against the Heisenbug, Cannot reproduce raises its Evasion (checkerboard shimmer); against the Expired Cert, Untrusted lowers Tux's Attack (his colours fade grey).
-- [ ] **Effects and Event animations:** hit sparks after the hit-stop, sparkles on Patch, the blue shield ring on CIS Hardening, the 0-day exploit glitch on the Bug, dust when someone faints. Are they too much, too little, or right?
-- [ ] **git bisect:** the small commit row beside Tux's head (moved and shrunk in session 9), the probes in time with the sound, the red commit flying in with ghosts.
-- [ ] **Friday hotfix:** the FRI 16:55 page beside Tux, the explosion and flaming arrow at the push; on a miss the arrow flies over the Opponent's head and the miss sound comes after it.
-- [ ] **Finales:** win once (confetti), catch once with a Bug Tracker when the Opponent is weak (FILED stamp on the ticket in the top right), lose once (kernel panic console, Caps and Scroll Lock blinking; `r` reboots), run once (the Arena stays red; the Server room's LEDs flash red).
-- [ ] **Pausing:** open the START menu during a Turn or the kernel panic: everything waits and resumes on closing.
-
-Record the verdicts under "Settled in session 10" and turn any rejections into work.
+- The user accepted session 8's work as built: Status marks, effects and Event animations, the git bisect and Friday hotfix animations, the Finales, and pausing.
 
 Settled in session 7:
 

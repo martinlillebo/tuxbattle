@@ -24,7 +24,7 @@ const MOVE_DATA = {
   patch: { name: "Patch", effect: "heal", amount: 0.35, pp: 5, flavor: "applies a hotfix straight to prod", sound: "schwoom" },
   cis_hardening: { name: "CIS Hardening", effect: "defense_up", pp: 5, flavor: "applies the CIS Benchmark, Level 2", sound: "shield" },
   friday_hotfix: { name: "Friday hotfix", effect: "damage", power: 90, accuracy: 55, critChance: 0.25, flavor: "git push --force, Friday 16:55", sound: "explosion" },
-  git_bisect: { name: "git bisect", effect: "damage", power: 50, flavor: "'deadbeef is the first bad commit'", sound: "bisect" },
+  git_bisect: { name: "git bisect", effect: "damage", power: 50, flavor: "first bad commit: 'fix thing'", sound: "bisect" },
   // the Bug's Moves
   zero_day: { name: "0-day exploit! (Critical)", effect: "damage", power: 60, accuracy: 90, critChance: 0.5, flavor: "nobody has patched this yet", sound: "glitch" },
   phishing: { name: "Phishing", effect: "damage", power: 45, accuracy: 95, flavor: "'URGENT: verify your sudo password'", sound: "phish" },

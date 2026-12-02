@@ -25,12 +25,12 @@ const PUSH_GHOST = hex("#a03010");
 
 export const DAY = "FRI";
 export const TIME = "16:55";
-export const DOT = 5;
+export const DOT = 4;
 
 /** Where `count` commits go between `left` and `right`: evenly spread and centred. Returns each one's left edge. */
 export function commitRow(left: number, right: number, count: number): number[] {
   const room = Math.floor((right - left - DOT) / Math.max(1, count - 1));
-  const spacing = Math.max(DOT + 1, Math.min(12, room));
+  const spacing = Math.max(DOT + 1, Math.min(8, room));
   const width = spacing * (count - 1) + DOT;
   const start = Math.round((left + right - width) / 2);
   return Array.from({ length: count }, (_, i) => start + i * spacing);

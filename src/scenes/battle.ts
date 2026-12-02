@@ -770,14 +770,15 @@ export class BattleScene implements Scene {
     });
   }
 
-  /** git bisect: a row of commits halves towards the first bad one, which glows red (with the sound's chime) and waits. */
+  /** git bisect: a short row of commits beside Tux halves towards the first bad one, which glows red (with the sound's chime) and waits. */
   private *bisect(user: Side): Script {
     const f = this.field;
     const a = f.actors[user];
     const foe: Side = user === "TUX" ? "OPPONENT" : "TUX";
-    const [near, far] = user === "TUX" ? [f.bounds(user), f.bounds(foe)] : [f.bounds(foe), f.bounds(user)];
-    const y = Math.round(Math.min(near.y + near.h, far.y + far.h) - DOT - 6);
-    const xs = commitRow(near.x + near.w, far.x + 16, BISECT_COMMITS);
+    const near = f.bounds("TUX");
+    // beside his head, clear of his status box below
+    const y = near.y + 10;
+    const xs = commitRow(near.x + near.w - 6, near.x + near.w + 42, BISECT_COMMITS);
     const colors = Array.from({ length: BISECT_COMMITS }, () => COMMIT);
     f.props = [(fb) => drawCommits(fb, xs, y, colors)];
     const hop = tween(0.35, (p) => {

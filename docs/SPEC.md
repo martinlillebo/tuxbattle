@@ -11,7 +11,7 @@ Tuxbattle is a rebuild of a terminal game, **the reference**: `~/repos/pokemon`,
 
 ## The rebuild and the reference
 
-- **Kept exactly:** the rules and formulas, the content (names, text, stats, Levels, intro lines, messages), the balance targets, each Opponent's signature, the music note data and the chip sound (pulse, wave and noise voices), and the *concept* of every Arena, Weather, Move animation, Finale, Status mark, Mood and effect.
+- **Kept exactly:** the rules and formulas, the content (names, text, stats, Levels, intro lines, messages; except git bisect's flavour line, changed by the user in session 9), the balance targets, each Opponent's signature, the music note data and the chip sound (pulse, wave and noise voices), and the *concept* of every Arena, Weather, Move animation, Finale, Status mark, Mood and effect.
 - **Free to redesign:** art, layout, animation timing and implementation, code structure. Nothing is translated line by line; the reference is where to look up numbers and see how something looked.
 - **Dropped:** octant and half-block rendering and `--low-res`, the two-colours-per-cell rule, external audio players, the Tracks Five Nines and Major Incident (with the random Track and the toast naming it), the footer, `q`, and the planned `miniaudio` and single-file work.
 
@@ -166,7 +166,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 - **Hit-stop:** every hit lands with the target flashing white and the whole scene freezing for 100 ms (150 ms on big hits, 200 ms on critical hits, which also flash the screen white first) before the sparks fly.
 - **Effects:** HP changes float beside the target ("-27", "+42", critical hits "-41!" in yellow); misses float "MISS". Hits throw sparks; big hits (critical, or power ≥ 80) shake the screen. Healing, hardening and reconverging sparkle, and raising Defense adds a shield ring. A catch bursts into stars; fainting or fleeing raises dust. 0-day exploit glitches the Bug's sprite before it lunges. Effects draw their randomness from a generator of their own, so they never change a Battle's rolls.
 - **Move animations**, landing on the hit-stop:
-  - git bisect: a `git log` row of eight commits appears on a dark strip between Tux and the Opponent. Three yellow probes halve it (good commits turn green, bad ones dark red) until the first bad commit glows red, in time with the sound's chime. It waits for the hit, then flies into the Opponent trailing two ghosts as the hit-stop starts (past it on a miss). Props never outlive the Turn.
+  - git bisect: a small `git log` row of eight commits appears on a dark strip beside Tux's head, clear of his status box. Three yellow probes halve it (good commits turn green, bad ones dark red) until the first bad commit glows red, in time with the sound's chime. It waits for the hit, then flies into the Opponent trailing two ghosts as the hit-stop starts (past it on a miss). Props never outlive the Turn.
   - Friday hotfix: a tear-off desk calendar page drops in beside Tux: a red FRI header over 16:55, its colon ticking. On the hit (or miss) the page drops away and `git push --force` goes off: a ring and sparks at Tux, the explosion sound, and a flaming arrow that flies into the Opponent, or over its head on a miss.
 - **Finales** (after the Outcome banner):
   - Won: confetti drifts down over the field.
@@ -281,13 +281,13 @@ Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug
 
 Settled in session 8: the user accepted the START menu and Help as built.
 
-Settled in session 9: the Move, Bag and Party lists moved from over Tux into the bottom panel (as in the reference), without flavour lines.
+Settled in session 9: the Move, Bag and Party lists moved from over Tux into the bottom panel (as in the reference), without flavour lines. The git bisect row got smaller and moved beside Tux's head; its flavour line became "first bad commit: 'fix thing'".
 
 **User checks to do** (session 8's work the user hasn't seen; start the next session by asking about these). Run `bun run dev` and:
 
 - [ ] **Status marks:** let the Bug confuse Tux (circling `?` on his head) and lower his Defense (grey-purple sag under him); use CIS Hardening (glint on his shoulder every 2.5 s). Against the Fork Bomb, its Fork raises its Attack (orange chevrons behind it); against the Heisenbug, Cannot reproduce raises its Evasion (checkerboard shimmer); against the Expired Cert, Untrusted lowers Tux's Attack (his colours fade grey).
 - [ ] **Effects and Event animations:** hit sparks after the hit-stop, sparkles on Patch, the blue shield ring on CIS Hardening, the 0-day exploit glitch on the Bug, dust when someone faints. Are they too much, too little, or right?
-- [ ] **git bisect:** the commit row between Tux and the Opponent (its end overlaps the Opponent's front legs: acceptable?), the probes in time with the sound, the red commit flying in with ghosts.
+- [ ] **git bisect:** the small commit row beside Tux's head (moved and shrunk in session 9), the probes in time with the sound, the red commit flying in with ghosts.
 - [ ] **Friday hotfix:** the FRI 16:55 page beside Tux, the explosion and flaming arrow at the push; on a miss the arrow flies over the Opponent's head and the miss sound comes after it.
 - [ ] **Finales:** win once (confetti), catch once with a Bug Tracker when the Opponent is weak (FILED stamp on the ticket in the top right), lose once (kernel panic console, Caps and Scroll Lock blinking; `r` reboots), run once (the Arena stays red; the Server room's LEDs flash red).
 - [ ] **Pausing:** open the START menu during a Turn or the kernel panic: everything waits and resumes on closing.

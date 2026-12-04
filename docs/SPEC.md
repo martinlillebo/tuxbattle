@@ -306,7 +306,7 @@ Updated with every change. Last updated 2026-12-04, at the end of session 13.
 | Move animations for Patch (a diff hunk) and CIS Hardening (a checklist card) | Done (session 13): `src/props.ts`, `patch()` and `hardening()` in `src/scenes/battle.ts`; not yet seen by the user |
 | Audio on touch: resume on `pointerup` and `touchend` for browsers that don't count `pointerdown` as a gesture | Done (session 13), untested on Chrome for Android and Safari on iOS |
 | Phone playtest (session 12) and its fixes: two-tap picking on touch with NEXT/FIGHT!/USE/SHIFT buttons, the Menu (was the START menu), a RANDOM Arena by default, a Help line for phones | Done (session 12); the user accepted all of it on the phone (Firefox on Android). Chrome and Safari stay untested: the user is fine with that |
-| Hosting | Next (the user picks a host) |
+| Hosting | Next: likely GitHub Pages, where the user's blog is (session 13); needs a remote, which AGENTS.md forbids today |
 
 ### Next up
 
@@ -314,7 +314,7 @@ Updated with every change. Last updated 2026-12-04, at the end of session 13.
 
 **Parity is done** (session 8): every Status row but Hosting. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
-**Session 13** did the work that needed no input from the user, who had no time to help: the Patch and CIS Hardening animations, per-Responder Bags (no behaviour change; balance output identical) and the audio resume on touch. Nothing is half-done. Next session: show the user the two new animations (`bun run dev`, use Patch and CIS Hardening) and adjust if asked; then **Hosting** (the user's blog is on GitHub Pages, so that's the likely host; it needs a remote and pushing, which AGENTS.md forbids today, so settle that rule with the user first), then the **SysAdmin**.
+**Session 13** did the work that needed no input from the user, who had no time to help: the Patch and CIS Hardening animations, per-Responder Bags (no behaviour change; balance output identical) and the audio resume on touch. Nothing is half-done. Next session: show the user the two new animations (`bun run dev`, use Patch and CIS Hardening) and adjust if asked; then **Hosting** (the user's blog is on GitHub Pages, so that's the likely host; it needs a remote and pushing, which AGENTS.md forbids today, so settle that rule with the user first), then the **SysAdmin**. Also ask the user about an old `git stash` entry (`stash@{0}`, made on `77eabb0` in session 11): left alone, not ours to drop.
 
 **Session 12** ran the phone playtest and built its fixes (see the Status row); the user accepted them on the phone. The agreed order from here: **Hosting** (the user picks a host; the build is static), then the **SysAdmin** (see Session 11 below), then animations for Patch and CIS Hardening (done in session 13), then the rest of the Backlog.
 
@@ -323,7 +323,7 @@ Updated with every change. Last updated 2026-12-04, at the end of session 13.
 **TODO** (from session 10, ordered in session 12):
 
 - [x] **Playtest on phones** (session 12, Firefox on Android 16, the build served on the LAN): rotate hint, scaling, sound, taps and gestures all fine. The user's findings became session 12's changes: two-tap picking on touch, the Menu rename, a RANDOM Arena, a Help line for phones. Not yet tried: Chrome on Android and Safari on iOS (they may be stricter about starting audio; since session 13 audio also resumes on `pointerup` and `touchend`, which count as user gestures for touch where `pointerdown` doesn't, but that is untested on those browsers). To repeat: `bun run build`, then serve `dist/` on `0.0.0.0` (the `dev` script has no `--host`).
-- [ ] **Hosting:** next (session 12's order). The build is static and works from any sub-path and in an iframe, so any static host will do; the user picks one.
+- [ ] **Hosting:** next (session 12's order). The build is static and works from any sub-path and in an iframe, so any static host will do. The user's blog is on GitHub Pages (session 13), so that's the likely pick; it takes a GitHub remote and pushing (or a Pages deploy from a workflow), so first agree with the user how AGENTS.md's "no remote, never push" rule changes. Postponed in session 13 because the user had no time to help.
 - [ ] **SysAdmin**, then the **Backlog** (below): more Opponents, a smarter AI, a Tux back sprite, the on-call campaign. (The Patch and CIS Hardening animations were done in session 13.)
 
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.

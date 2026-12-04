@@ -251,122 +251,74 @@ Sound effects, music level, Arena (RANDOM or one of the five) and Weather are sa
 ## Architecture
 
 ```
-content.ts ─▶ battle.ts ──Events──▶ scenes (title, chooser, battle) ─┬─▶ field      Arena, platforms, sprites, boxes, compositing
- (data)        (rules)                  ▲                   │     ├─ animation   what each Event and Finale looks like
-model.ts: domain types · rng.ts         │                   │     ├─ effects     particles, floating text, shake
-                                     input.ts               │     ├─ marks       Status marks
-                                  (keys, pointer)           │     ├─ props       Move animations (git log, calendar, arrow)
-                                                            │     └─ arenas      backdrops, Weather
-                                                            ├─▶ menu       dialog box, Action buttons, lists, Menu
+content.ts ─▶ battle.ts ──Events──▶ scenes (title, chooser, battle) ─┬─▶ field            Arena, platforms, sprites, boxes, compositing
+ (data)        (rules)                  ▲                   │     ├─ animations      what each Event looks like
+model.ts: domain types · rng.ts         │                   │     ├─ move-animations Move animations, a table by Move id
+                                  input.ts, picking.ts      │     ├─ finales         what each Outcome's Finale looks like
+                                   (keys, pointer, lists)   │     ├─ effects         particles, floating text, shake
+                                                            │     ├─ marks           Status marks
+                                                            │     ├─ props           what Move animations draw
+                                                            │     └─ arenas          backdrops, Weather
+                                                            ├─▶ menu       dialog box, Action buttons, lists; game-menu: the Menu
                                                             └─▶ audio      synth ─▶ sfx, music ─▶ Web Audio output
-framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ main.ts (game loop, canvas, scaling)
+framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sheets) ─▶ main.ts (game loop, canvas, scaling)
 ```
 
 - `battle.ts`: the rules. Synchronous and free of UI. Resolves a whole Turn and returns Events with snapshots ([ADR 0001](adr/0001-battle-emits-event-snapshots.md)). Events name the side (`RESPONDER` or `OPPONENT`), never a Combatant's name.
+- The Battle scene replays a Turn's Events as scripts (`src/script.ts`). The animations get an `AnimationContext` (the Field, audio, idle clock, hit-stop, and the pending strike of a Move whose projectile waits for the next Event), not the scene.
+- Content ids are typed (`CombatantId`, `MoveId`, `ItemId`) through the model, so a Combatant without a sprite sheet, art or idle, or a misspelt Move id, fails to compile.
 - The game loop runs on `requestAnimationFrame` and passes elapsed seconds to the current scene. Scenes can also be stepped by a test or tool with a fake clock, without a browser.
 - Audio sits behind a small output interface; tests and tools use a silent one.
-- Input maps keys, mouse and touch to game actions in 240×160 coordinates.
+- Input maps keys, mouse and touch to game actions in 240×160 coordinates; `picking.ts` holds the list-picking rules both the Battle and the Chooser use.
 
 ## Quality
 
-- `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build. A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, standing in for CI because there's no remote.
-- `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves screenshots of the Title screen and (as `OUT-battle.png`) of the Battle after Enter. Run `bun run build` first.
+- `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build (into a cleared `dist/`). A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, standing in for CI because there's no remote.
+- `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves screenshots of the Title screen and (as `OUT-battle.png`) of the screen after Enter. Run `bun run build` first.
 - `bun tools/balance.ts [battles] [opponent-id …]`: win rates per Opponent and strategy, for the balance targets.
-- `bun tools/sprites.ts`: regenerates every sprite sheet in `src/sprites/` and `sheets.json` from the grids in `art/`.
+- `bun tools/sprites.ts`: regenerates every sprite sheet in `src/sprites/` and `sheets.json` from the grids in `art/` (listed in `art/index.ts`). A test fails if they're out of date.
 - `bun tools/frames.ts NAME OUT.png [--zoom N] [--only a,b]`: renders a sheet's frames from `art/` side by side on a dark and a light background, for judging art.
-- `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title] [--chooser] [--sheet NAME=PATH]`: renders the framebuffer to a PNG headless, without a browser. `--chooser` starts at the Chooser (keys then pick in it); otherwise the Battle is Tux against `--opponent` and its intro plays first; `wait` plays on until LOPS has to choose, `@0.5` plays on for half a second. `--sheet tux=art/tux-hand` swaps in a candidate sheet (`PATH.png` plus its layout in `PATH.json`), for comparing art.
+- `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title] [--chooser] [--sheet NAME=PATH]`: renders the framebuffer to a PNG headless, without a browser. `--chooser` starts at the Chooser (keys then pick in it); otherwise the Battle is Tux against `--opponent` and its intro plays first; `wait` plays on until LOPS has to choose, `@0.5` plays on for half a second. `--sheet tux=art/tux-hand` swaps in a candidate sheet (`PATH.png` plus its layout in `PATH.json`), for comparing art. Byte-comparing renders before and after (`cmp`) is how refactors prove they changed no pixel.
 - Tests to carry over as behaviour: the reference's `test_battle.py` (rules), `test_content.py`, the pure parts of `test_sound.py` and `test_graphics.py`, and the flows in `test_app.py`.
 
 ## Status
 
-Updated with every change. Last updated 2026-12-04, at the end of session 13.
+Updated with every change. Last updated 2026-12-04, at the end of session 14. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
 
 | Area | Status |
 |---|---|
-| Decisions for the rebuild (Next up), glossary, ADRs 0001–0004, spec | Done |
+| Decisions for the rebuild, glossary, ADRs 0001–0005, spec | Done |
 | Toolchain: Bun, `tsc`, Biome, `bun test`, build, pre-commit hook, browser smoke test; a 240×160 framebuffer on a scaled canvas | Done |
-| **Slice:** rules and content for all Combatants, seeded random numbers, balance tool | Done |
-| **Slice:** drawing primitives, monogram and the 3×5 font, PNG decode/encode | Done |
-| **Slice:** headless preview tool | Done |
-| **Slice:** game loop, Title screen, intro, menus, typed text with ▼, Turn replay, Outcome banner, `r` | Done |
-| **Slice:** keyboard, mouse and touch input; ♪ and speaker icons | Done |
-| **Slice:** sprite sheets for Tux and the Bug; the Server room | Done |
-| **Slice:** status boxes and HP bars; lunge, hit flash, faint, hit-stop | Done, plus simple stand-ins for the other Events (pulses, dodge, wobble, throw) |
-| **Slice:** synthesiser, effects for Tux's and the Bug's Moves, hit, miss and doom; Battle in Production; levels | Done |
-| Art direction: try the three approaches on Tux, then redo all sheets | Done: hand-pixelling (ADR 0005); every sheet redrawn |
-| Parity: the other four Opponents (looks, idle animations, sounds) | Done (session 5) |
-| Parity: NOC, 3 AM, Route 404, The Cloud; Weather | Done (session 7), with Toasts for `b` and `w` |
-| Parity: Moods, low-HP alarm, Status marks, every Event animation and effect | Done (session 8): `src/marks.ts`, `src/effects.ts`, `animate()` in `src/scenes/battle.ts`; the Bug Tracker throw and rock follow the reference since session 10 |
-| Parity: git bisect and Friday hotfix animations | Done (session 8): `src/props.ts`, held as a pending strike in `src/scenes/battle.ts` |
-| Parity: Finales (confetti, FILED stamp, kernel panic, red alarm) | Done (session 8): `src/finales.ts`, `playFinale()` in `src/scenes/battle.ts` |
-| Parity: Menu, Help, saved Settings, `?opponent=` | Done (session 8): `src/game-menu.ts`, `src/settings.ts` |
-| Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
-| Chooser: the Responder (only Tux for now) and the Opponent (or RANDOM) before every Battle; the Responder as a concept in content, rules and UI | Done (session 11): `src/scenes/chooser.ts`; adding a Responder is content, art and balance work (see Next up) |
-| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | Planned (sketched in session 11, under *Responders*); per-Responder Bags are in place (session 13) |
-| Move animations for Patch (a diff hunk) and CIS Hardening (a checklist card) | Done (session 13): `src/props.ts`, `patch()` and `hardening()` in `src/scenes/battle.ts`; not yet seen by the user |
-| Audio on touch: resume on `pointerup` and `touchend` for browsers that don't count `pointerdown` as a gesture | Done (session 13), untested on Chrome for Android and Safari on iOS |
-| Phone playtest (session 12) and its fixes: two-tap picking on touch with NEXT/FIGHT!/USE/SHIFT buttons, the Menu (was the START menu), a RANDOM Arena by default, a Help line for phones | Done (session 12); the user accepted all of it on the phone (Firefox on Android). Chrome and Safari stay untested: the user is fine with that |
+| The slice (session 2): rules, content, balance tool, drawing and fonts, preview tool, game loop, Title screen, intro, menus, typed text, Turn replay, Outcome, input, icons, synthesiser and music | Done |
+| Art: every sheet hand-pixelled (ADR 0005), each Combatant with its own idle | Done (sessions 3–6) |
+| Parity: every Arena and Weather, Moods, low-HP alarm, Status marks, every Event animation and effect, git bisect and Friday hotfix animations, Finales, Menu, Help, saved Settings, all 30 sound effects | Done (sessions 7–10): `src/arenas/`, `src/marks.ts`, `src/effects.ts`, `src/animations.ts`, `src/move-animations.ts`, `src/finales.ts`, `src/game-menu.ts`, `src/settings.ts` |
+| Chooser: the Responder and the Opponent (or RANDOM) before every Battle; the Responder as a concept in content, rules and UI | Done (session 11): `src/scenes/chooser.ts` |
+| Phone playtest and its fixes: two-tap picking on touch with NEXT/FIGHT!/USE/SHIFT buttons, the Menu, a RANDOM Arena by default, a Help line for phones | Done (session 12), accepted on the phone (Firefox on Android). Chrome and Safari stay untested: the user is fine with that |
+| Move animations for Patch (a diff hunk) and CIS Hardening (a checklist card); per-Responder Bags; audio resumes on `pointerup`/`touchend` | Done (session 13); the animations not yet seen by the user; the audio resume untested on Chrome for Android and Safari on iOS |
+| Refactor: Battle scene split, typed content ids, sprite-sync test, shared picking, palette, music loop in slices, `dist/` cleared before builds | Done (session 14), no behaviour or pixel change |
+| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | Planned (sketched in session 11, under *Responders*) |
 | Hosting | Next: likely GitHub Pages, where the user's blog is (session 13); needs a remote, which AGENTS.md forbids today |
 
 ### Next up
 
-**The slice is done** (session 2) and the user has settled its open calls (session 3). Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`.
+Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`. Nothing is half-done.
 
-**Parity is done** (session 8): every Status row but Hosting. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
+1. Show the user session 13's Patch and CIS Hardening animations (`bun run dev`, use both) and adjust if asked.
+2. **Hosting:** the build is static and works from any sub-path and in an iframe, so any static host will do; the user's blog is on GitHub Pages, so that's the likely pick. It takes a GitHub remote and pushing (or a Pages deploy from a workflow), so first agree with the user how AGENTS.md's "no remote, never push" rule changes.
+3. **SysAdmin:** revisit its Moves with the user first (they asked to), then the rest of the sketch under *Responders* and its open points; then content, art (`art/sysadmin.ts`, a subagent), idle, Move animations, balance strategies and targets. See *Adding a Responder* below.
+4. The **Backlog** (below).
 
-**Session 13** did the work that needed no input from the user, who had no time to help: the Patch and CIS Hardening animations, per-Responder Bags (no behaviour change; balance output identical) and the audio resume on touch. Nothing is half-done. Next session: show the user the two new animations (`bun run dev`, use Patch and CIS Hardening) and adjust if asked; then **Hosting** (the user's blog is on GitHub Pages, so that's the likely host; it needs a remote and pushing, which AGENTS.md forbids today, so settle that rule with the user first), then the **SysAdmin**. Also ask the user about an old `git stash` entry (`stash@{0}`, made on `77eabb0` in session 11): left alone, not ours to drop.
+Also ask the user about an old `git stash` entry (`stash@{0}`, made on `77eabb0` in session 11, an early version of the Chooser): left alone, not ours to drop.
 
-**Session 12** ran the phone playtest and built its fixes (see the Status row); the user accepted them on the phone. The agreed order from here: **Hosting** (the user picks a host; the build is static), then the **SysAdmin** (see Session 11 below), then animations for Patch and CIS Hardening (done in session 13), then the rest of the Backlog.
+**Known rough edges:** none recorded. Not done in session 14, on purpose: inlining the sprites into the bundle (Bun 1.4.5's `dataurl` and `base64` loaders emit empty strings, and it would save only one parallel round trip) and packing monogram (it saves under 0.5 KB after compression).
 
-**Session 11** added the Chooser and the Responder concept, and sketched the SysAdmin (nothing half-done in code). The user accepted the Chooser as built. Next: build the SysAdmin. Start by revisiting the Moves with the user (they asked to), then the rest of the sketch under *Responders* (Bag, stats, the back view) and its open points; then, in this order: content, art (`art/sysadmin.ts`, a subagent), idle, balance strategies and targets (per-Responder Bags were built in session 13). See *Adding a Responder* below.
+Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the scenes play. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
-**TODO** (from session 10, ordered in session 12):
+Adding art (more Combatants, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, list it in `art/index.ts`, add its PNG to `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. For a new Combatant, `tsc` points at every place that is still missing. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
 
-- [x] **Playtest on phones** (session 12, Firefox on Android 16, the build served on the LAN): rotate hint, scaling, sound, taps and gestures all fine. The user's findings became session 12's changes: two-tap picking on touch, the Menu rename, a RANDOM Arena, a Help line for phones. Not yet tried: Chrome on Android and Safari on iOS (they may be stricter about starting audio; since session 13 audio also resumes on `pointerup` and `touchend`, which count as user gestures for touch where `pointerdown` doesn't, but that is untested on those browsers). To repeat: `bun run build`, then serve `dist/` on `0.0.0.0` (the `dev` script has no `--host`).
-- [ ] **Hosting:** next (session 12's order). The build is static and works from any sub-path and in an iframe, so any static host will do. The user's blog is on GitHub Pages (session 13), so that's the likely pick; it takes a GitHub remote and pushing (or a Pages deploy from a workflow), so first agree with the user how AGENTS.md's "no remote, never push" rule changes. Postponed in session 13 because the user had no time to help.
-- [ ] **SysAdmin**, then the **Backlog** (below): more Opponents, a smarter AI, a Tux back sprite, the on-call campaign. (The Patch and CIS Hardening animations were done in session 13.)
+Adding a Move animation: an entry in `MOVE_ANIMATIONS` (`src/move-animations.ts`), keyed by Move id; props it draws go in `src/props.ts`. Moves without an entry lunge (if aimed at the target) or hop.
 
-Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
-
-Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
-
-Adding a Responder (SysAdmin, Tech Lead, …): an entry in `RESPONDER_DATA` (`src/content.ts`; name, Level up to 6 characters, blurb, stats, four Moves, its Bag as Item counts in menu order; new Moves in `MOVE_DATA` and new Items in `ITEM_DATA`, with sounds); art facing the Opponent's side (Tux from the front, the SysAdmin from behind; frames `rest`, `blink`, its idle pose, `worried-` variants; no `gloat-`), wired in as above with an idle in `IDLES`; balance strategies for it in `tools/balance.ts` (today's strategies name Tux's Moves and Items) and its own target table here. Rules, the Bag, the Chooser and the battle text already take any Responder. The SysAdmin's sketch is under *Responders*.
-
-Settled in session 8: the user accepted the START menu and Help as built.
-
-Settled in session 9 (small fixes from the user's playtest; nothing half-done):
-
-- The Move, Bag and Party lists moved from over Tux into the bottom panel (as in the reference), without flavour lines. The user called it "much better".
-- The git bisect row got smaller and moved beside Tux's head; its flavour line became "'fix thing', by you, 3 years ago" (the user's pick).
-
-Settled in session 10:
-
-- The user accepted session 8's work as built: Status marks, effects and Event animations, the git bisect and Friday hotfix animations, the Finales, and pausing.
-- Both known rough edges are fixed: names in status boxes use a narrower space between words (the user's pick over a smaller Level font or wider boxes), and the Bug Tracker throw, drop, bounce and rock follow the reference.
-
-Settled in session 7:
-
-- The four new Arenas, their Weather and the Toasts are accepted as built, including the layout changes from the reference (the NOC's SLA panel and the 3 AM window in the gap between the Opponent's status box and the Opponent, partly hidden monitors and bed, bolts in that gap or right of the Opponent).
-- Nothing is half-done. The next batch, proposed to the user: the START menu with Help and saved Settings.
-
-Settled in session 6:
-
-- The four new Opponents' art is accepted as drawn; DNS (56×64) is big enough.
-
-Settled in session 4:
-
-- The Bug stays as drawn: a script-drafted base, finished by hand, is fine under ADR 0005 (recorded there).
-- Sprites with dark sides get a cool rim light on the unlit right edge.
-
-Settled in session 3:
-
-- The bottom-panel layout stays as built (the lists popped up over Tux then; session 9 moved them into the panel).
-- After the Outcome, Enter or a tap starts a new Battle too, also once the START menu exists.
-- `Esc` at the Actions opens the START menu (`Tab` is dropped: browsers use it to move focus, which also leaves an iframe). Until the START menu exists, the START icon starts a new Battle.
-- Tapping outside an open list goes back; the Title screen shows once per visit.
-- The music loop's one-off 0.3 s render during the intro stays.
-
-**Known rough edges:** none recorded.
+Adding a Responder (SysAdmin, Tech Lead, …): an entry in `RESPONDER_DATA` (`src/content.ts`; name, Level up to 6 characters, blurb, stats, four Moves, its Bag as Item counts in menu order; new Moves in `MOVE_DATA` and new Items in `ITEM_DATA`, with sounds); art facing the Opponent's side (Tux from the front, the SysAdmin from behind; frames `rest`, `blink`, its idle pose, `worried-` variants; no `gloat-`), wired in as above; balance strategies for it in `tools/balance.ts` (today's strategies name Tux's Moves and Items) and its own target table here. Rules, the Bag, the Chooser and the battle text already take any Responder. The SysAdmin's sketch is under *Responders*.
 
 Settled with the user in session 1, so don't ask again:
 
@@ -398,20 +350,3 @@ Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin
 - A smarter Opponent AI; types and effectiveness; a meaningful Speed stat.
 - An "on-call shift" campaign of several Battles.
 - Desktop builds (Tauri), if a link isn't enough.
-
-
-## History
-
-- **Session 1 (2026-11-26):** grilled the rebuild (the decisions under Next up), finished and committed the reference's press-to-continue change and froze it at `95582d5`, scaffolded the toolchain and a scaled 240×160 canvas, and wrote this spec, the glossary, ADRs 0001–0004, `AGENTS.md` and `README.md`.
-- **Session 2 (2026-11-26):** built the vertical slice: rules, content and the balance tool; drawing, fonts and PNG handling; placeholder sprite sheets; the Title screen, intro, menus, typed text, Turn replay with hit-stop, faint and Outcome banner; keyboard, mouse and touch; the headless preview tool and flow tests; the synthesiser with all 30 effects and Battle in Production.
-- **Session 3 (2026-11-30):** the user settled the slice's open calls (`Esc` at the Actions replaces `Tab`); `--sheet` for the preview tool and `tools/sheet.ts`; the art trial (hand-pixelled vs. script; AI dropped) chose hand-pixelling (ADR 0005); started moving the hand-pixelled Tux into the game.
-- **Session 4 (2026-12-01):** the hand-pixelled Tux went into the game with a rounder beak, a rim light, a bolder worried face and a thicker raised flipper; the Bug and the Bug Tracker were redrawn by hand (by subagents, reviewed and wired in here); `tools/sprites.ts` lost its placeholder drawing code; `tools/frames.ts` added. The user accepted a script-drafted base for the Bug (ADR 0005 note).
-- **Session 5 (2026-12-01):** hand-pixelled the Heisenbug, Fork Bomb, Expired Cert and DNS (by subagents, reviewed here) and gave each its own idle animation (`IDLES` in `src/field.ts`); `tools/frames.ts` takes snake-case ids. Interrupted before committing or updating this spec.
-- **Session 6 (2026-12-01):** committed session 5's work, one commit per Opponent, after the user accepted the art; brought this spec up to date.
-- **Session 7 (2026-12-01):** the Arenas and Weather: split `src/arenas/` into one file per Arena; the NOC, 3 AM, Route 404 and The Cloud (by subagents, reviewed here); `b` and `w` with Toasts; hits spike the Arena; thunder cued by lightning strikes. In our layout the NOC's SLA panel and the 3 AM window sit in the gap between the Opponent's status box and the Opponent, and bolts strike in that gap or right of the Opponent.
-- **Session 8 (2026-12-02):** saved Settings in `localStorage`; the START menu (Gen 3 style, pausing the Turn) and Help; Status marks; effects (sparks, sparkles, rings, stars, dust, glitch) and the proper Event animations; the git bisect and Friday hotfix animations; the Finales. Built by subagents, reviewed here.
-- **Session 9 (2026-12-02):** the lists moved into the bottom panel beside their info, without flavour lines; git bisect's commit row shrunk and moved beside Tux; its flavour line is now "'fix thing', by you, 3 years ago".
-- **Session 10 (2026-12-02):** the user accepted session 8's work; status-box names got a narrower word space (EXPIRED CERT clears SEV2); the Bug Tracker's throw, drop, bounce and rock follow the reference; a TODO for the next session.
-- **Session 11 (2026-12-02):** the Responder: Tux became the first of several planned Responders (roles such as SysAdmin and Tech Lead), in content, rules, battle text and sprites; the Chooser before every Battle (Responder, then Opponent or RANDOM), with `?responder=`; the user accepted it. Sketched the SysAdmin; settled that each Responder has its own Bag.
-- **Session 12 (2026-12-02):** ordered the TODOs (phone playtest, Hosting, SysAdmin, then the Backlog); the phone playtest (Firefox on Android) passed, and the user's findings became two-tap picking on touch with pill buttons, the START menu renamed the Menu, a RANDOM Arena as the default, and a Help line for phones; the user accepted them on the phone and reworded Help's pointer lines.
-- **Session 13 (2026-12-04):** Hosting postponed (the user's blog is on GitHub Pages; no time to set it up today). Built what needed no input: Move animations for Patch (a diff hunk) and CIS Hardening (a CIS L2 checklist), by a subagent and reviewed here; per-Responder Bags (`bag` in `RESPONDER_DATA`); audio resumes on `pointerup`/`touchend`.

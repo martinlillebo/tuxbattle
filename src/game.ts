@@ -2,7 +2,7 @@
 import { ARENAS } from "./arenas";
 import type { AudioOutput } from "./audio/output";
 import { Battle } from "./battle";
-import type { OpponentId, ResponderId } from "./content";
+import type { CombatantId, OpponentId, ResponderId } from "./content";
 import type { Field } from "./field";
 import type { Framebuffer } from "./framebuffer";
 import type { Input } from "./input";
@@ -10,6 +10,7 @@ import type { Random } from "./rng";
 import { SeededRandom } from "./rng";
 import { BattleScene } from "./scenes/battle";
 import { ChooserScene } from "./scenes/chooser";
+import { GoodbyeScene } from "./scenes/goodbye";
 import { TitleScene } from "./scenes/title";
 import {
   DEFAULT_SETTINGS,
@@ -117,6 +118,16 @@ export class Game {
   newBattle(): void {
     this.scene = this.nextScene();
     if (this.scene instanceof BattleScene) this.audio.restartMusic();
+  }
+
+  /** NO to "play again": the goodbye card, in silence. */
+  goodbye(responder: CombatantId): void {
+    this.audio.music(0);
+    this.scene = new GoodbyeScene(this, responder);
+  }
+
+  toTitle(): void {
+    this.scene = new TitleScene(this);
   }
 
   /** The Chooser is done: fight. An undefined Opponent is picked at random. */

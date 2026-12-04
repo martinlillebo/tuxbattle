@@ -68,6 +68,30 @@ const LIST_BOX: Rect = { x: WIDTH - LIST_W, y: PANEL_Y, w: LIST_W, h: PANEL_HEIG
 export const INFO_BOX: Rect = { x: 0, y: PANEL_Y, w: WIDTH - LIST_W, h: PANEL_HEIGHT };
 const ENTRY_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({ x: LIST_BOX.x + 4, y: 114 + i * 10, w: LIST_W - 8, h: 10 }));
 
+/** The YES / NO box above the panel's right end, clear of the icons. */
+const YES_NO_BOX: Rect = { x: WIDTH - 52, y: PANEL_Y - 30, w: 52, h: 30 };
+const YES_NO_RECTS: Rect[] = [0, 1].map((i) => ({
+  x: YES_NO_BOX.x + 4,
+  y: YES_NO_BOX.y + 5 + i * 10,
+  w: YES_NO_BOX.w - 8,
+  h: 10,
+}));
+const YES_NO_LABELS = ["YES", "NO"];
+
+/** The row of the YES / NO box a point is on, or -1. */
+export function yesNoHit(x: number, y: number): number {
+  return YES_NO_RECTS.findIndex((r) => contains(r, x, y));
+}
+
+export function drawYesNo(fb: Framebuffer, cursor: number, nudged: boolean): void {
+  drawBox(fb, YES_NO_BOX.x, YES_NO_BOX.y, YES_NO_BOX.w, YES_NO_BOX.h, PROMPT_BOX);
+  YES_NO_RECTS.forEach((r, i) => {
+    const y = r.y + 2;
+    if (i === cursor) drawText(fb, "▶", r.x + 2 + (nudged ? 1 : 0), y, DARK_TEXT, DARK_SHADOW);
+    drawText(fb, YES_NO_LABELS[i] ?? "", r.x + 10, y, DARK_TEXT, DARK_SHADOW);
+  });
+}
+
 /** A small pill button with a label, e.g. USE in a list's info box. */
 export function drawPill(fb: Framebuffer, r: Rect, label: string, style: ButtonStyle = BUTTONS.fight): void {
   drawButton(fb, r.x, r.y, r.w, r.h, style, false, false);

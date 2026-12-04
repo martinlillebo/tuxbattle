@@ -37,7 +37,7 @@ import { type Color, type Framebuffer, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
 import { GameMenu } from "../game-menu";
 import type { Command, Input, Pointer } from "../input";
-import { type Entry, FLAVOR, type Line, Menu } from "../menu";
+import { drawYesNo, type Entry, FLAVOR, type Line, Menu, NUDGE_AT, NUDGE_PERIOD, yesNoHit } from "../menu";
 import { type BattleEvent, type Move, type Outcome, STAGE_EFFECTS, STAT_LABEL } from "../model";
 import { moveAnimation, playMove } from "../move-animations";
 import { GOLD, SILHOUETTE, WHITE } from "../palette";
@@ -89,7 +89,7 @@ const BANNERS: Record<Outcome, Omit<Banner, "subtitle"> & { subtitle: string }> 
   },
 };
 
-type Screen = "intro" | "busy" | "actions" | "fight" | "bag" | "party" | "over";
+type Screen = "intro" | "busy" | "actions" | "fight" | "bag" | "party" | "over" | "again";
 const SCREEN_ACTION: Partial<Record<Screen, number>> = { fight: 0, bag: 1, party: 2 };
 
 /** The battle text for an Event: the headline, then the flavour line of a Move or Item. */
@@ -132,6 +132,9 @@ export class BattleScene implements Scene {
   /** Seconds of idle animation, which stop during a hit-stop. */
   clock = 0;
   private frozen = false;
+  /** The play-again question's cursor: on YES or on NO. */
+  private yes = true;
+  private againAt = 0;
   private acked = false;
   private lastMove: Move | undefined;
   /** Fled: the alarm stays on after the banner. */
@@ -200,6 +203,9 @@ export class BattleScene implements Scene {
     const { x, y } = this.field.shake;
     if (x || y) shiftField(fb, Math.round(x), Math.round(y));
     this.menu.draw(fb);
+    if (this.screen === "again" && !this.menu.typing) {
+      drawYesNo(fb, this.yes ? 0 : 1, (this.clock - this.againAt) % NUDGE_PERIOD >= NUDGE_AT);
+    }
     this.gameMenu.draw(fb, this.game.settings, this.game.arenaShowing);
     if (this.field.flash > 0) tintRect(fb, 0, 0, fb.width, fb.height, HIT_FLASH, this.field.flash);
   }
@@ -224,6 +230,10 @@ export class BattleScene implements Scene {
       this.menuInput(c);
       return;
     }
+    if (this.screen === "again") {
+      this.againInput(c);
+      return;
+    }
     if (c === "back" && (this.screen === "actions" || this.screen === "over")) {
       this.openMenu();
       return;
@@ -246,6 +256,44 @@ export class BattleScene implements Scene {
         this.choose(index);
       }
     }
+  }
+
+  private againInput(c: Command): void {
+    if (this.menu.typing) {
+      this.menu.finishTyping();
+      return;
+    }
+    if (c === "up") this.moveAgain(true);
+    else if (c === "down") this.moveAgain(false);
+    else if (c === "confirm") this.answer(this.yes);
+    else if (c === "back" || c === "pick2") this.answer(false);
+    else if (c === "pick1") this.answer(true);
+  }
+
+  private moveAgain(yes: boolean): void {
+    if (yes !== this.yes) this.againAt = this.clock;
+    this.yes = yes;
+  }
+
+  private answer(yes: boolean): void {
+    if (yes) this.game.newBattle();
+    else this.game.goodbye(this.battle.responder.id);
+  }
+
+  private againPointer({ kind, x, y, touch }: Pointer): void {
+    if (this.menu.typing) {
+      if (kind !== "hover") this.menu.finishTyping();
+      return;
+    }
+    if (kind === "secondary") {
+      this.answer(false);
+      return;
+    }
+    const row = yesNoHit(x, y);
+    if (row < 0) return;
+    const fresh = (row === 0) !== this.yes;
+    this.moveAgain(row === 0);
+    if (pickRow({ kind, touch }, fresh) === "choose") this.answer(row === 0);
   }
 
   private openMenu(): void {
@@ -331,6 +379,10 @@ export class BattleScene implements Scene {
       this.menuPointer(kind, x, y);
       return;
     }
+    if (this.screen === "again") {
+      this.againPointer({ kind, x, y, touch });
+      return;
+    }
     if (kind === "secondary") {
       if (this.choosing) this.back();
       return;
@@ -358,8 +410,16 @@ export class BattleScene implements Scene {
   /** Enter or a tap on battle text: finish the line being typed, or let a finished one go. */
   private acknowledge(): void {
     if (this.menu.typing) this.menu.finishTyping();
-    else if (this.screen === "over") this.game.newBattle();
+    else if (this.screen === "over") this.ask();
     else if (this.menu.waiting) this.acked = true;
+  }
+
+  private ask(): void {
+    this.screen = "again";
+    this.yes = true;
+    this.againAt = this.clock;
+    this.menu.show([{ text: "Do you wish to play again?", color: WHITE }]);
+    if (this.instant) this.menu.finishTyping();
   }
 
   private back(): void {

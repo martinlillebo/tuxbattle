@@ -31,7 +31,11 @@ export function advance(game: Game, seconds: number): void {
 /** Whether the Battle waits for the player to choose, or is over. */
 export function idle(game: Game): boolean {
   const scene = game.scene;
-  return !(scene instanceof BattleScene) || scene.choosing || (scene.screen === "over" && !scene.menu.typing);
+  return (
+    !(scene instanceof BattleScene) ||
+    scene.choosing ||
+    ((scene.screen === "over" || scene.screen === "again") && !scene.menu.typing)
+  );
 }
 
 /** Play on until the player has to choose (or the Battle is over), letting each message go once it has typed out. */

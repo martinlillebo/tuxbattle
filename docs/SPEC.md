@@ -6,7 +6,7 @@ Tuxbattle is a rebuild of a terminal game, **the reference**: `~/repos/pokemon`,
 
 ## Scope
 
-- **In scope:** one Battle scene, from the Title screen through the Chooser and the intro to an Outcome and its Finale, then a new Battle. A Responder against an Opponent the player chooses (or a random one), turn-based. Pixel-art battlefield, Gen 3-style menus, chiptune music and sound effects. Keyboard, mouse and touch. Settings remembered between visits. A static web build.
+- **In scope:** one Battle scene, from the Title screen through the Chooser and the intro to an Outcome and its Finale, then a new Battle or a goodbye. A Responder against an Opponent the player chooses (or a random one), turn-based. Pixel-art battlefield, Gen 3-style menus, chiptune music and sound effects. Keyboard, mouse and touch. Settings remembered between visits. A static web build.
 - **Out of scope for now:** overworld, several Battles or progression, switching Combatants (the Party holds only the chosen Responder), saving games, desktop builds, choosing a host.
 
 ## The rebuild and the reference
@@ -37,7 +37,7 @@ To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it
 
 ### Flow
 
-1. **Title screen**, once per visit: Tux, the TUXBATTLE logo and a blinking PRESS START. Any key, click or tap starts audio (browsers allow sound only after one) and opens the Chooser.
+1. **Title screen**, at the start of a visit and after the goodbye card: Tux, the TUXBATTLE logo and a blinking PRESS START. Any key, click or tap starts audio (browsers allow sound only after one) and opens the Chooser.
 2. **Chooser**, before every Battle, in two steps over the current Arena:
    - "WHO'S ON CALL?": the Responder. Only TUX for now, but the step shows anyway (the user's call): roles such as SysAdmin and Tech Lead will join the list.
    - "WHAT BROKE?": the Opponent: RANDOM, then the five Opponents, the boss last. The chosen Responder stands on its platform; the highlighted Opponent idles on its own (RANDOM: a black silhouette cycling through them).
@@ -52,7 +52,10 @@ To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it
    - **PARTY**: shows the Party (the Responder). Choosing it says "TUX is already in battle!"
    - **RUN**: ends the Battle as Fled, with a random joke about losing the infrastructure.
 5. The Opponent answers with a Move. The Turn plays out as a series of messages and animations.
-6. The Battle ends with an Outcome: Won, Caught, Lost or Fled. A banner shows it, its Finale plays, and Enter, a tap, `r` or the Menu goes back to the Chooser for a new Battle.
+6. The Battle ends with an Outcome: Won, Caught, Lost or Fled. A banner shows it and its Finale plays. `r` or the Menu's NEW BATTLE goes straight back to the Chooser for a new Battle.
+7. **Play again?** (session 17) Enter or a tap after the Outcome types "Do you wish to play again?" and, once it has typed, a white Gen 3 YES/NO box pops up above the panel's right end (it may cover the Responder's status box). Up/down move, Enter chooses, `1` is YES, `2` is NO, and back (Esc, Backspace, `x`, right-click) is NO, like Gen 3's B button. Hover highlights and a click chooses; on touch, a tap highlights and a tap on the highlighted row chooses. Taps elsewhere do nothing; the Menu, Help and the shortcut keys work as before.
+   - YES: the Chooser, as for `r`.
+   - NO: the **goodbye card**: the Arena darkened, the Responder just played idling on its platform, "Thanks for playing!" in gold and "The pager is quiet. Go to sleep." The music stops (the Setting doesn't change). Any key, click or tap goes to the Title screen, and on from there as on a first visit. (A browser tab can't close itself, so this is as far as NO goes.)
 
 Battle text types out letter by letter. Once a message has finished typing, a red ▼ blinks after it and the Battle waits until the player presses Enter (or Space, `z`), clicks or taps. Pressing during typing shows the rest of the line at once.
 
@@ -235,7 +238,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 - The ▶ cursor rests for 0.55 s, then nudges one pixel column towards its entry and back.
 - A chosen Action button shows pushed in (flipped bevel, darker face) for 0.12 s before the game acts on it.
 - Text types at about 90 characters a second; ▼ blinks 0.5 s on, 0.3 s off.
-- **Menu** (called the START menu until session 12; the user renamed it), opened with `Esc` at the Actions or after the Outcome (where there is nothing to go back to), or with the MENU icon at any time (the icon lights up while it's open). Styled after Gen 3's overworld START menu: a lavender list box on the right of the field with the entries ARENA, WEATHER, MUSIC, SOUND, NEW BATTLE, HELP and EXIT. The bottom panel shows the highlighted entry's current value (yellow, "Now: NOC") and a flavour line naming its key (light blue). The cursor stays where it was between openings within a Battle. ARENA, WEATHER, MUSIC and SOUND change the Setting and keep the Menu open; NEW BATTLE starts one; EXIT, `Esc`/`Backspace`/`x`, right-click, a tap outside the box or the MENU icon close it. The shortcut keys keep working while it's open. Toasts are held back while it's open, since the panel already shows the value.
+- **Menu** (called the START menu until session 12; the user renamed it), opened with `Esc` at the Actions or at the Outcome before the play-again question (where there is nothing to go back to), or with the MENU icon at any time (the icon lights up while it's open). Styled after Gen 3's overworld START menu: a lavender list box on the right of the field with the entries ARENA, WEATHER, MUSIC, SOUND, NEW BATTLE, HELP and EXIT. The bottom panel shows the highlighted entry's current value (yellow, "Now: NOC") and a flavour line naming its key (light blue). The cursor stays where it was between openings within a Battle. ARENA, WEATHER, MUSIC and SOUND change the Setting and keep the Menu open; NEW BATTLE starts one; EXIT, `Esc`/`Backspace`/`x`, right-click, a tap outside the box or the MENU icon close it. The shortcut keys keep working while it's open. Toasts are held back while it's open, since the panel already shows the value.
 - **Pausing:** while the Menu or Help is open, the Battle pauses: battle text stops typing and the Turn stops playing out. The field keeps moving (idle animations, Weather), so Arena and Weather changes show at once.
 - **Help** (HELP in the Menu, or `?` at any time in a Battle): a box over the whole screen listing the keys from Controls, then two lines for pointers: "Left/right click: Choose/Go back" and, in the 3×5 font because monogram is too wide for it, "MOBILE USERS: JUST HIT STUFF WITH YOUR THUMB" (both the user's wording, session 12). Any other key, a click or a tap closes it (the shortcut keys act as usual), back to the Menu if it was opened from there.
 - **Icons**, top right: ♪ (music level, with a level bar), speaker (effects on or off), MENU.
@@ -257,13 +260,13 @@ Synthesised in the browser and played through Web Audio; no audio files ([ADR 00
 | `Enter` / `Space` / `z` | click an entry; tap the highlighted entry (a tap on another one highlights it) or the list's button; tap or click the dialog box | Choose; continue past battle text |
 | `Esc` / `Backspace` / `x` | right-click; tap outside the open list | Back to the Actions; at the Actions, `Esc` opens the Menu |
 | `1`–`4` | | Choose an entry directly |
-| `Esc` (at the Actions or after the Outcome) | MENU icon | Menu (`Esc` or the icon again closes it) |
+| `Esc` (at the Actions, or at the Outcome before the play-again question) | MENU icon | Menu (`Esc` or the icon again closes it) |
 | `m` / `s` | ♪ / speaker icon | Music level / sound effects on and off |
 | `b` / `w` | Menu | Next Arena / Weather on and off |
 | `r` | Menu | New Battle |
 | `?` | Menu → HELP | List the keys (Help) |
 
-In the Chooser, the arrows, Enter, `1`–`4`, back, hover and taps work as in the lists; `m`, `s`, `b` and `w` work as everywhere; there is no Menu or Help.
+At the play-again question, back answers NO (see *Flow*); on the goodbye card any key, click or tap goes to the Title screen. In the Chooser, the arrows, Enter, `1`–`4`, back, hover and taps work as in the lists; `m`, `s`, `b` and `w` work as everywhere; there is no Menu or Help.
 
 The browser's context menu is suppressed on the game. URL parameters: `?opponent=ID`, `?responder=ID`.
 
@@ -320,13 +323,14 @@ Updated with every change. Last updated 2026-12-04, at the end of session 16. Wh
 | Move animations for Patch (a diff hunk) and CIS Hardening (a checklist card); per-Responder Bags; audio resumes on `pointerup`/`touchend` | Done (session 13); the animations accepted by the user in session 15; the audio resume untested on Chrome for Android and Safari on iOS |
 | Refactor: Battle scene split, typed content ids, sprite-sync test, shared picking, palette, music loop in slices, `dist/` cleared before builds | Done (session 14), no behaviour or pixel change |
 | SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a black sweater with a Debian swirl, Move animations | In progress (sessions 15–16): rules (kill -9 ignores Evasion, Automation), content, sprite and idle, in the Chooser, balanced with matchups; in session 16 the sprite redrawn and the four Move animations built. Not yet: the blurb (a placeholder), the Automation tick's own animation, the user's playtest |
+| Play-again question (YES/NO after the Outcome) and the goodbye card; "LOPS" dropped from text and docs | Done (session 17): `src/scenes/goodbye.ts`, `drawYesNo` in `src/menu.ts` |
 | Hosting | Next: likely GitHub Pages, where the user's blog is (session 13); needs a remote, which AGENTS.md forbids today |
 
 ### Next up
 
 Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`. Nothing is half-done.
 
-1. **SysAdmin, in the order agreed in session 16:** (a) a real blurb, the cheapest fix: the Chooser shows "TODO: blurb"; about 60 characters fit its info box (`src/content.ts`). (b) The Automation tick's own animation instead of the plain hit (Event animations, `src/scenes/battle.ts` Automation Events, `src/animations.ts`; it touches the Turn replay, so it gets a reviewer). (c) The user's playtest: the redrawn sprite (the rest pose's forearm is thin, the hand on the mug small), the four Move animations (`src/move-animations.ts`, `src/props.ts`), the gear. (d) Whether the Title screen shows only Tux.
+1. **SysAdmin, in the order agreed in session 16:** (a) a real blurb, the cheapest fix: the Chooser shows "TODO: blurb"; about 60 characters fit its info box (`src/content.ts`). (b) The Automation tick's own animation instead of the plain hit (Event animations, `src/scenes/battle.ts` Automation Events, `src/animations.ts`; it touches the Turn replay, so it gets a reviewer). (c) The user's playtest: the redrawn sprite (the rest pose's forearm is thin, the hand on the mug small), the four Move animations (`src/move-animations.ts`, `src/props.ts`), the gear. (d) Whether the Title screen shows only Tux. (e) Brainstormed in session 17, not settled: the SysAdmin seated at a laptop (seen over his shoulder, the screen a tiny terminal facing us), the mug steaming beside it, typing in short bursts every 4–7 s. Open with the user: what he sits on (an office chair on casters, so lunges read as rolling forward; a decommissioned 1U server as a desk; or the floor), whether the screen turns red when he's worried, whether a rare sip stays, whether the sweater stays. It would replace (c)'s sprite playtest; check the Status marks against the seated, shorter figure.
 2. **Hosting:** the build is static and works from any sub-path and in an iframe, so any static host will do; the user's blog is on GitHub Pages, so that's the likely pick. It takes a GitHub remote and pushing (or a Pages deploy from a workflow), so first agree with the user how AGENTS.md's "no remote, never push" rule changes.
 3. The **Backlog** (below).
 

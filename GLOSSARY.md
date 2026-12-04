@@ -18,7 +18,9 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **Battle**: A one-on-one, turn-based fight between the Responder and an Opponent. It ends with an Outcome.
 
-**Title screen**: The PRESS START screen shown once per visit, before the first Battle.
+**Title screen**: The PRESS START screen shown before the first Battle of a visit, and again after the goodbye card.
+
+**Goodbye card**: The screen shown when the player answers NO to "Do you wish to play again?" after a Battle: a thank-you over the darkened Arena. Any key leads back to the Title screen.
 
 **Chooser**: The screens before each Battle where the player picks the Responder, then the Opponent.
 

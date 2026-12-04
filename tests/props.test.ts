@@ -3,22 +3,36 @@ import { MOVES } from "../src/content";
 import { Framebuffer } from "../src/framebuffer";
 import type { BattleEvent } from "../src/model";
 import {
+  BOLT_SIZE,
   CARD_HEIGHT,
   CARD_SIZE,
   COMMIT,
+  CRON_LINE,
+  CRON_SIZE,
   commitRow,
   DOT,
   drawCalendarPage,
   drawChecklist,
   drawCommit,
   drawCommits,
+  drawCronStrip,
+  drawCrosshair,
   drawDiffHunk,
+  drawKillStrip,
   drawPushArrow,
+  drawServiceCard,
+  drawSignalBolt,
+  drawViPane,
   HUNK_HEIGHT,
   HUNK_SIZE,
+  KILL_CHARS,
+  KILL_SIZE,
   PAGE_HEIGHT,
   PAGE_SIZE,
+  SERVICE_SIZE,
   TICK,
+  VI_HEIGHT,
+  VI_SIZE,
 } from "../src/props";
 import { SeededRandom } from "../src/rng";
 import { type BattleScene, soundFor } from "../src/scenes/battle";
@@ -117,6 +131,46 @@ test("the checklist ticks its boxes one by one", () => {
   expect(painted(draw(3))).toBe(CARD_SIZE.width * CARD_HEIGHT);
 });
 
+test("the terminal props type out, stay inside their box, and the card changes with its state", () => {
+  const draw = (f: (fb: Framebuffer) => void) => {
+    const fb = new Framebuffer();
+    f(fb);
+    return fb;
+  };
+  const inside = (fb: Framebuffer, w: number, h: number) => {
+    for (let y = 0; y < 160; y++) {
+      for (let x = 0; x < 240; x++) {
+        if (fb.get(x, y) !== 0) expect(x >= 20 && x < 20 + w && y >= 20 && y < 20 + h).toBe(true);
+      }
+    }
+  };
+  const kill = [0, KILL_CHARS].map((n) => draw((fb) => drawKillStrip(fb, 20, 20, n, false)));
+  expect(kill[0]?.pixels).not.toEqual(kill[1]?.pixels);
+  inside(kill[1] as Framebuffer, KILL_SIZE.width, KILL_SIZE.height);
+  const states = ([0, 1, 2] as const).map((s) => draw((fb) => drawServiceCard(fb, 20, 20, s)));
+  expect(new Set(states.map((f) => f.pixels.join())).size).toBe(3);
+  inside(states[1] as Framebuffer, SERVICE_SIZE.width, SERVICE_SIZE.height);
+  const [vi0, vi3] = [0, 3].map((n) => draw((fb) => drawViPane(fb, 20, 20, n, n)));
+  expect(vi0?.pixels).not.toEqual(vi3?.pixels);
+  inside(vi3 as Framebuffer, VI_SIZE.width, VI_HEIGHT);
+  const cron = [0, CRON_LINE.length].map((n) => draw((fb) => drawCronStrip(fb, 20, 20, n)));
+  expect(cron[0]?.pixels).not.toEqual(cron[1]?.pixels);
+  inside(cron[1] as Framebuffer, CRON_SIZE.width, CRON_SIZE.height);
+});
+
+test("the crosshair and the signal bolt draw", () => {
+  const fb = new Framebuffer();
+  drawCrosshair(fb, 100, 60, 10);
+  expect(painted(fb)).toBeGreaterThan(30);
+  const [a, b] = [false, true].map((ghost) => {
+    const f = new Framebuffer();
+    drawSignalBolt(f, 50, 50, ghost);
+    return f;
+  });
+  expect(painted(a as Framebuffer)).toBeGreaterThan(BOLT_SIZE.width);
+  expect(a?.pixels).not.toEqual(b?.pixels);
+});
+
 async function turn(seed: number, key: "pick3" | "pick4") {
   const game = await headlessGame({ rng: new SeededRandom(seed), opponent: "bug" });
   settle(game);
@@ -190,6 +244,10 @@ test("instant mode finishes a git bisect, Patch or CIS Hardening Turn at once, l
 for (const [id, key] of [
   ["Patch", "pick1"],
   ["CIS Hardening", "pick2"],
+  ["kill -9", "pick1"],
+  ["systemctl restart", "pick2"],
+  ["Ad-hoc fix", "pick3"],
+  ["Automate", "pick4"],
 ] as const) {
   test(`${id} shows a prop with the Move and leaves none behind`, async () => {
     const game = await headlessGame({ rng: new SeededRandom(1), opponent: "bug" });

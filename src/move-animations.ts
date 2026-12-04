@@ -2,27 +2,43 @@
 
 import { type AnimationContext, hop, lunge } from "./animations";
 import type { MoveId } from "./content";
+import { gear } from "./marks";
 import { isTargeted, type Move, type Side } from "./model";
 import {
+  BOLT_SIZE,
   CARD_SIZE,
   COMMIT,
   COMMIT_BAD,
   COMMIT_GOOD,
   CONTROLS,
+  CRON_LINE,
+  CRON_SIZE,
   commitRow,
   DOT,
   drawCalendarPage,
   drawChecklist,
   drawCommit,
   drawCommits,
+  drawCronStrip,
+  drawCrosshair,
   drawDiffHunk,
+  drawKillStrip,
   drawPushArrow,
+  drawServiceCard,
+  drawSignalBolt,
+  drawViPane,
   FIRST_BAD,
   HUNK_SIZE,
+  KILL_CHARS,
+  KILL_SIZE,
   PAGE_HEIGHT,
   PAGE_SIZE,
   PROBE,
   PUSH_EDGE,
+  SERVICE_SIZE,
+  VI_COMMAND,
+  VI_HEIGHT,
+  VI_SIZE,
 } from "./props";
 import { all, easeIn, easeOut, type Script, sleep, tween } from "./script";
 
@@ -219,6 +235,162 @@ function* forcePush(
   f.props = [];
 }
 
+/** Where a terminal prop goes beside the user, clear of both status boxes. */
+function termSpot(ctx: AnimationContext, user: Side, width: number, top = 44): { left: number; top: number } {
+  const me = ctx.field.bounds(user);
+  return { left: Math.round(user === "RESPONDER" ? me.x + me.w + 2 : me.x - width - 2), top };
+}
+
+/** kill -9: `kill -9 42` is typed on a terminal strip while the user hops, a red crosshair locks onto the target, and on the strike the signal flies in. */
+function* kill9(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
+  const { left, top } = termSpot(ctx, user, KILL_SIZE.width);
+  let typed = 0;
+  let lock = 0;
+  const r = f.bounds(foe);
+  const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+  f.props = [
+    (fb) => {
+      drawKillStrip(fb, left, top, typed, Math.floor(ctx.clock / 0.15) % 2 === 0);
+      if (lock > 0) drawCrosshair(fb, cx, cy, 24 - 18 * easeOut(lock));
+    },
+  ];
+  yield* all(
+    hop(a, 0.4),
+    tween(0.4, (p) => {
+      typed = Math.ceil(p * KILL_CHARS);
+    }),
+  );
+  a.dy = 0;
+  yield* tween(0.25, (p) => {
+    lock = Math.max(p, 0.001);
+  });
+  ctx.strike = (hits) => signal(ctx, left + KILL_SIZE.width, top + KILL_SIZE.height / 2, foe, hits, cx, cy);
+}
+
+/** The strip is gone and the signal flies at the target (reticle still on it): into it on a hit, past it on a miss. */
+function* signal(
+  ctx: AnimationContext,
+  x: number,
+  y: number,
+  target: Side,
+  hits: boolean,
+  cx: number,
+  cy: number,
+): Script {
+  const f = ctx.field;
+  const r = f.bounds(target);
+  const tx = (hits ? cx : r.x + r.w + 10) - BOLT_SIZE.width / 2;
+  const ty = (hits ? cy : r.y + r.h * 0.1) - BOLT_SIZE.height / 2;
+  const at = (t: number) => ({
+    x: Math.round(x + (tx - x) * Math.max(0, t)),
+    y: Math.round(y + (ty - y) * Math.max(0, t)),
+  });
+  yield* tween(0.18, (p) => {
+    const t = easeIn(p);
+    f.props = [
+      (fb) => {
+        drawCrosshair(fb, cx, cy, 6);
+        for (const lag of [0.24, 0.12]) {
+          const g = at(t - lag);
+          drawSignalBolt(fb, g.x, g.y, true);
+        }
+        const g = at(t);
+        drawSignalBolt(fb, g.x, g.y);
+      },
+    ];
+  });
+  f.props = [];
+}
+
+/** systemctl restart: a status card beside the user goes failed, activating, active while he hops, then drops away. */
+function* restart(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const { left, top } = termSpot(ctx, user, SERVICE_SIZE.width);
+  let state: 0 | 1 | 2 = 0;
+  let drop = 0;
+  f.props = [(fb) => drawServiceCard(fb, left, top + drop, state)];
+  const steps = function* (): Script {
+    yield* sleep(0.18);
+    state = 1;
+    yield* sleep(0.22);
+    state = 2;
+    yield* sleep(0.2);
+  };
+  yield* all(hop(a, 0.5), steps());
+  a.dy = 0;
+  yield* tween(0.12, (p) => {
+    drop = Math.round(30 * easeIn(p));
+  });
+  f.props = [];
+}
+
+/** Ad-hoc fix: a vi pane fills with `~` rows and `:wq!` is typed; it glitches away, then the user lunges. */
+function* adhocFix(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const { left, top } = termSpot(ctx, user, VI_SIZE.width, 42);
+  let rows = 0;
+  let typed = 0;
+  let jitter = 0;
+  f.props = [(fb) => drawViPane(fb, left + jitter, top, rows, typed)];
+  const fill = function* (): Script {
+    for (let i = 1; i < VI_SIZE.rows; i++) {
+      rows = i;
+      yield* sleep(0.06);
+    }
+    yield* tween(0.3, (p) => {
+      typed = Math.ceil(p * VI_COMMAND.length);
+    });
+  };
+  yield* all(hop(a, 0.4), fill());
+  a.dy = 0;
+  f.effects.glitch({ x: left, y: top, w: VI_SIZE.width, h: VI_HEIGHT }, 0.25);
+  yield* tween(0.25, (p) => {
+    jitter = Math.floor(p * 10) % 2 === 0 ? 1 : -1;
+  });
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
+/** Automate: a crontab line is typed on a strip, a gear pops out of it and arcs over to where the Automation's gear will sit by the target. */
+function* automate(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
+  const { left, top } = termSpot(ctx, user, CRON_SIZE.width, 46);
+  let typed = 0;
+  let drop = 0;
+  f.props = [(fb) => drawCronStrip(fb, left, top + drop, typed)];
+  yield* all(
+    hop(a, 0.4),
+    tween(0.4, (p) => {
+      typed = Math.ceil(p * CRON_LINE.length);
+    }),
+  );
+  a.dy = 0;
+  const r = f.bounds(foe);
+  const facing = foe === "RESPONDER" ? 1 : -1;
+  const [sx, sy] = [left + CRON_SIZE.width / 2, top + CRON_SIZE.height / 2];
+  const [tx, ty] = [r.x + r.w / 2 + facing * (r.w / 2 + 5), r.y + r.h * 0.8];
+  yield* tween(0.4, (p) => {
+    const t = easeOut(p);
+    drop = Math.round(6 * easeIn(Math.min(1, p * 2)));
+    const x = sx + (tx - sx) * t;
+    const y = sy + (ty - sy) * t - Math.sin(Math.PI * t) * 16;
+    f.props = [
+      (fb) => {
+        drawCronStrip(fb, left, top + drop, typed);
+        for (const d of gear(x, y, ctx.clock)) fb.set(d.x, d.y, d.color);
+      },
+    ];
+  });
+  f.props = [];
+}
+
 export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   zero_day: {
     *play(ctx, user, move) {
@@ -230,6 +402,10 @@ export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   patch: { play: (ctx, user) => patch(ctx, user) },
   cis_hardening: { play: (ctx, user) => hardening(ctx, user) },
   git_bisect: { play: (ctx, user) => bisect(ctx, user) },
+  kill_9: { play: (ctx, user) => kill9(ctx, user) },
+  systemctl_restart: { play: (ctx, user) => restart(ctx, user) },
+  adhoc_fix: { play: (ctx, user, move) => adhocFix(ctx, user, move) },
+  automate: { play: (ctx, user) => automate(ctx, user) },
   friday_hotfix: { play: (ctx, user, move) => fridayHotfix(ctx, user, move.sound), cuesOwnSound: true },
 };
 

@@ -79,15 +79,20 @@ export function noise(
   }
 }
 
-/** Mix (buffer, gain) pairs into one buffer in -1..1, with gentle saturation. */
-export function mixdown(...voices: [Float32Array, number][]): Float32Array {
-  const length = Math.max(...voices.map(([buf]) => buf.length));
-  const out = new Float32Array(length);
-  for (let i = 0; i < length; i++) {
+/** Mix (buffer, gain) pairs into `out` over [from, to), with `mixdown`'s maths. `out` may be one of the voices. */
+export function mixInto(out: Float32Array, voices: [Float32Array, number][], from: number, to: number): void {
+  for (let i = from; i < to; i++) {
     let sum = 0;
     for (const [buf, gain] of voices) sum += (buf[i] ?? 0) * gain;
     out[i] = Math.tanh(sum * 1.3);
   }
+}
+
+/** Mix (buffer, gain) pairs into one buffer in -1..1, with gentle saturation. */
+export function mixdown(...voices: [Float32Array, number][]): Float32Array {
+  const length = Math.max(...voices.map(([buf]) => buf.length));
+  const out = new Float32Array(length);
+  mixInto(out, voices, 0, length);
   return out;
 }
 

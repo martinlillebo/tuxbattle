@@ -5,7 +5,7 @@
  * channel for the bass, and noise (with a pitched kick and toms) for drums. Each section has its own melody and
  * chords, and says how the other voices back them.
  */
-import { decay, hz, midi, mixdown, noise, SAMPLE_RATE, silence, sweep, tone } from "./synth";
+import { decay, hz, midi, mixInto, noise, SAMPLE_RATE, silence, sweep, tone } from "./synth";
 
 export const STEPS_PER_BAR = 16;
 
@@ -136,8 +136,24 @@ const withLateVibrato = (freq: number) => (t: number) =>
   t > 0.18 ? freq * (1 + 0.006 * Math.sin(2 * Math.PI * 6 * t)) : freq;
 const leadEnvelope = (t: number) => Math.max(0.35, 1 - 0.5 * t);
 
+/** Samples mixed between two yields of `renderSteps`. */
+const MIX_CHUNK = 20000;
+
 /** Render sections of a track (or their first `limitBars` bars) as samples in -1..1. */
 export function render(track: Track, sections: readonly Section[], limitBars?: number): Float32Array {
+  const steps = renderSteps(track, sections, limitBars);
+  for (;;) {
+    const next = steps.next();
+    if (next.done) return next.value;
+  }
+}
+
+/** The same as `render`, in small steps: yields after each bar's notes and every `MIX_CHUNK` samples of the mixdown. */
+export function* renderSteps(
+  track: Track,
+  sections: readonly Section[],
+  limitBars?: number,
+): Generator<void, Float32Array> {
   const total = limitBars ?? sections.reduce((n, s) => n + bars(s), 0);
   const step = stepSeconds(track);
   const limit = total * STEPS_PER_BAR;
@@ -147,6 +163,7 @@ export function render(track: Track, sections: readonly Section[], limitBars?: n
     Float32Array,
     Float32Array,
   ];
+  yield;
   let firstBar = 0;
   for (const s of sections) {
     const origin = firstBar * STEPS_PER_BAR;
@@ -158,6 +175,7 @@ export function render(track: Track, sections: readonly Section[], limitBars?: n
       if (s.arp === ECHO) {
         tone(harmony, t + ECHO_STEPS * step, secs * 0.94, hz(n), { volume: (x) => 0.9 * leadEnvelope(x), duty: 0.125 });
       }
+      yield;
     }
     const chords = s.chords.split(/\s+/).filter(Boolean);
     for (const [i, chord] of chords.entries()) {
@@ -197,11 +215,23 @@ export function render(track: Track, sections: readonly Section[], limitBars?: n
       [...beats].forEach((hit, k) => {
         if (hit !== ".") HITS[hit]?.(drums, t0 + k * step);
       });
+      yield;
     }
     firstBar += bars(s);
     if (firstBar >= total) break;
   }
-  return mixdown([lead, 0.17], [harmony, 0.07], [bass, 0.24], [drums, 0.14]);
+  // Mixed in place into the lead buffer: each sample reads all four voices before it is overwritten.
+  const voices: [Float32Array, number][] = [
+    [lead, 0.17],
+    [harmony, 0.07],
+    [bass, 0.24],
+    [drums, 0.14],
+  ];
+  for (let from = 0; from < lead.length; from += MIX_CHUNK) {
+    mixInto(lead, voices, from, Math.min(lead.length, from + MIX_CHUNK));
+    yield;
+  }
+  return lead;
 }
 
 // ---- Battle in Production: A minor, the original theme, grown into a whole track ----

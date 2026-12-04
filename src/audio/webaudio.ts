@@ -1,8 +1,10 @@
 /** Sound in the browser, through Web Audio. Nothing plays until `unlock()`, called from the first key or tap. */
-import { BATTLE_IN_PRODUCTION, render, seconds } from "./music";
+import { BATTLE_IN_PRODUCTION, render, renderSteps, seconds } from "./music";
 import type { AudioOutput } from "./output";
 import { EFFECTS } from "./sfx";
 import { SAMPLE_RATE } from "./synth";
+
+const SLICE_MS = 8;
 
 export class WebAudio implements AudioOutput {
   private context: AudioContext | undefined;
@@ -10,7 +12,7 @@ export class WebAudio implements AudioOutput {
   private musicGain: GainNode | undefined;
   private readonly effects = new Map<string, AudioBuffer>();
   private intro: AudioBuffer | undefined;
-  private loop: AudioBuffer | undefined;
+  private loop: Promise<AudioBuffer> | undefined;
   private playing: AudioBufferSourceNode[] = [];
   effectsOn = true;
   private volume = 0;
@@ -71,7 +73,7 @@ export class WebAudio implements AudioOutput {
     this.startMusic();
   }
 
-  /** The intro once, then the loop over and over. The loop renders after the intro starts, to keep the wait short. */
+  /** The intro once, then the loop over and over. The loop renders after the intro starts, in slices. */
   private startMusic(): void {
     const context = this.context;
     const gain = this.musicGain;
@@ -84,16 +86,35 @@ export class WebAudio implements AudioOutput {
     intro.connect(gain);
     intro.start(start);
     this.playing = [intro];
-    setTimeout(() => {
+    void this.renderLoop().then((buffer) => {
       if (!this.playing.includes(intro)) return;
-      this.loop ??= this.buffer(render(track, track.loop));
       const loop = context.createBufferSource();
-      loop.buffer = this.loop;
+      loop.buffer = buffer;
       loop.loop = true;
       loop.connect(gain);
-      loop.start(start + seconds(track, track.intro));
+      loop.start(Math.max(start + seconds(track, track.intro), context.currentTime));
       this.playing.push(loop);
-    }, 0);
+    });
+  }
+
+  /**
+   * The loop, rendered once in slices of about 8 ms with a timer between them, so the main thread stays free. Only
+   * the AudioBuffer is kept, not the samples.
+   */
+  private renderLoop(): Promise<AudioBuffer> {
+    this.loop ??= new Promise((resolve) => {
+      const steps = renderSteps(BATTLE_IN_PRODUCTION, BATTLE_IN_PRODUCTION.loop);
+      const slice = () => {
+        const deadline = performance.now() + SLICE_MS;
+        do {
+          const next = steps.next();
+          if (next.done) return resolve(this.buffer(next.value));
+        } while (performance.now() < deadline);
+        setTimeout(slice, 0);
+      };
+      setTimeout(slice, 0);
+    });
+    return this.loop;
   }
 
   private stopMusic(): void {

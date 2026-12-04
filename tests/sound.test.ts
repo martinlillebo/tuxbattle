@@ -8,6 +8,7 @@ import {
   ECHO,
   parseLead,
   render,
+  renderSteps,
   STEPS_PER_BAR,
   seconds,
   stepSeconds,
@@ -70,4 +71,30 @@ test("every sound the game asks for exists", () => {
     ...["hit", "critical", "whiff", "wobble", "gotcha", "pop", "doom", "fled"],
   ];
   for (const name of asked) expect(Object.keys(EFFECTS)).toContain(name);
+});
+
+const checksum = (samples: Float32Array) => {
+  const bits = new Uint32Array(samples.buffer, samples.byteOffset, samples.length);
+  let h = 2166136261;
+  for (const b of bits) h = Math.imul(h ^ b, 16777619) >>> 0;
+  return `${samples.length}:${h}`;
+};
+
+test("the intro and loop samples are bit-identical to the pinned output", () => {
+  expect(checksum(render(TRACK, TRACK.intro))).toBe("139263:2619662533");
+  expect(checksum(render(TRACK, TRACK.loop))).toBe("2506736:1630594445");
+});
+
+test("renderSteps yields many times and returns the same samples as render", () => {
+  const steps = renderSteps(TRACK, TRACK.intro);
+  let yields = 0;
+  for (;;) {
+    const next = steps.next();
+    if (next.done) {
+      expect(next.value).toEqual(render(TRACK, TRACK.intro));
+      break;
+    }
+    yields++;
+  }
+  expect(yields).toBeGreaterThan(10);
 });

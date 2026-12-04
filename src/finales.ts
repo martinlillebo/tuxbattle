@@ -1,5 +1,5 @@
 /** What the Finales draw over the field: the FILED stamp on its ticket, and the kernel panic's text console. */
-import { type Stage, shakeScreen } from "./animations";
+import { type AnimationContext, shakeScreen } from "./animations";
 import { FIELD_HEIGHT, FIELD_WIDTH } from "./arenas";
 import { TAIL } from "./chrome";
 import { drawText, drawTiny, fillRect, hex, hline, strokeRect, tintRect } from "./draw";
@@ -158,8 +158,8 @@ function drawLed(fb: Framebuffer, x: number, y: number, color: Color): void {
 const CONFETTI = ["#ff5a6a", "#ffd040", "#5ad86a", "#5aa8ff", "#ff9ad8", "#ffffff"].map(hex);
 
 /** What plays after the banner: confetti, the FILED stamp, or the kernel panic. */
-export function* playFinale(stage: Stage, outcome: Outcome, responderId: string): Script {
-  const field = stage.field;
+export function* playFinale(ctx: AnimationContext, outcome: Outcome, responderId: string): Script {
+  const field = ctx.field;
   switch (outcome) {
     case "won":
       field.effects.confetti(WIDTH, CONFETTI);
@@ -176,7 +176,7 @@ export function* playFinale(stage: Stage, outcome: Outcome, responderId: string)
         card.scale = scale;
         yield* sleep(0.1);
       }
-      yield* shakeScreen(stage);
+      yield* shakeScreen(ctx);
       yield* sleep(0.3);
       break;
     }

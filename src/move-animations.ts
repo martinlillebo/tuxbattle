@@ -1,6 +1,6 @@
 /** Move animations: a table from Move id to the script that plays when the Move is used. */
 
-import { hop, lunge, type Stage } from "./animations";
+import { type AnimationContext, hop, lunge } from "./animations";
 import type { MoveId } from "./content";
 import { isTargeted, type Move, type Side } from "./model";
 import {
@@ -27,7 +27,7 @@ import {
 import { all, easeIn, easeOut, type Script, sleep, tween } from "./script";
 
 export interface MoveAnimation {
-  play(stage: Stage, user: Side, move: Move): Script;
+  play(ctx: AnimationContext, user: Side, move: Move): Script;
   /** The animation plays the Move's sound itself, when it is time. */
   cuesOwnSound?: boolean;
 }
@@ -37,8 +37,8 @@ const BISECT_COMMITS = 8;
 const FIRST_BAD_COMMIT = 5;
 
 /** Patch: a diff hunk appears beside the user row by row, the red lines are struck out, and it folds into the user as applied. */
-function* patch(stage: Stage, user: Side): Script {
-  const f = stage.field;
+function* patch(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
   const a = f.actors[user];
   const me = f.bounds(user);
   let left = Math.round(user === "RESPONDER" ? me.x + me.w + 28 - HUNK_SIZE.width : me.x - 28);
@@ -69,8 +69,8 @@ function* patch(stage: Stage, user: Side): Script {
 }
 
 /** CIS Hardening: a benchmark checklist card appears beside the user, its boxes tick one by one, then it drops away. */
-function* hardening(stage: Stage, user: Side): Script {
-  const f = stage.field;
+function* hardening(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
   const a = f.actors[user];
   const me = f.bounds(user);
   const left = Math.round(user === "RESPONDER" ? me.x + me.w + 28 - CARD_SIZE.width : me.x - 28);
@@ -99,8 +99,8 @@ function* hardening(stage: Stage, user: Side): Script {
 }
 
 /** git bisect: a short row of commits beside Tux halves towards the first bad one, which glows red (with the sound's chime) and waits. */
-function* bisect(stage: Stage, user: Side): Script {
-  const f = stage.field;
+function* bisect(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
   const a = f.actors[user];
   const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
   const near = f.bounds("RESPONDER");
@@ -138,12 +138,12 @@ function* bisect(stage: Stage, user: Side): Script {
   a.dy = 0;
   const x = xs[FIRST_BAD_COMMIT] ?? 0;
   f.props = [(fb) => drawCommit(fb, x, y, FIRST_BAD)];
-  stage.strike = (hits) => fly(stage, x, y, foe, hits);
+  ctx.strike = (hits) => fly(ctx, x, y, foe, hits);
 }
 
 /** The first bad commit flies at the target trailing two ghosts: into it on a hit, past it on a miss. */
-function* fly(stage: Stage, x: number, y: number, target: Side, hits: boolean): Script {
-  const f = stage.field;
+function* fly(ctx: AnimationContext, x: number, y: number, target: Side, hits: boolean): Script {
+  const f = ctx.field;
   const r = f.bounds(target);
   const tx = (hits ? r.x + r.w / 2 : r.x + r.w + 10) - DOT / 2;
   const ty = (hits ? r.y + r.h / 2 : r.y + r.h * 0.1) - DOT / 2;
@@ -170,36 +170,36 @@ function* fly(stage: Stage, x: number, y: number, target: Side, hits: boolean): 
 }
 
 /** Friday hotfix: a tear-off calendar page drops in beside the user, FRI 16:55, its colon ticking; it waits. */
-function* fridayHotfix(stage: Stage, user: Side, sound: string): Script {
-  const f = stage.field;
+function* fridayHotfix(ctx: AnimationContext, user: Side, sound: string): Script {
+  const f = ctx.field;
   const a = f.actors[user];
   const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
   const me = f.bounds(user);
   const left = Math.round(user === "RESPONDER" ? me.x + me.w + 2 : me.x - PAGE_SIZE.width - 2);
   const top = Math.round(Math.min(me.y + me.h * 0.3, 66 - PAGE_HEIGHT));
   let drop = -10;
-  f.props = [(fb) => drawCalendarPage(fb, left, top + drop, Math.floor(stage.clock / 0.25) % 2 === 0)];
+  f.props = [(fb) => drawCalendarPage(fb, left, top + drop, Math.floor(ctx.clock / 0.25) % 2 === 0)];
   yield* tween(0.3, (p) => {
     a.dy = -5 * Math.sin(p * Math.PI);
     drop = Math.round(-10 * (1 - easeOut(p)));
   });
   a.dy = 0;
-  stage.strike = (hits) => forcePush(stage, user, foe, sound, hits, (d) => (drop = d));
+  ctx.strike = (hits) => forcePush(ctx, user, foe, sound, hits, (d) => (drop = d));
 }
 
 /** The page drops away and `git push --force` goes off: a flaming arrow into the target, or over its head. */
 function* forcePush(
-  stage: Stage,
+  ctx: AnimationContext,
   user: Side,
   target: Side,
   sound: string,
   hits: boolean,
   setDrop: (dy: number) => void,
 ): Script {
-  const f = stage.field;
+  const f = ctx.field;
   yield* tween(0.14, (p) => setDrop(Math.round(28 * easeIn(p))));
   f.props = [];
-  if (sound) stage.audio.effect(sound);
+  if (sound) ctx.audio.effect(sound);
   const me = f.bounds(user);
   const sx = me.x + me.w * (user === "RESPONDER" ? 0.75 : 0.25);
   const sy = me.y + me.h * 0.4;
@@ -228,16 +228,16 @@ function* forcePush(
 
 export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   zero_day: {
-    *play(stage, user, move) {
-      stage.field.effects.glitch(stage.field.bounds(user), 0.4);
+    *play(ctx, user, move) {
+      ctx.field.effects.glitch(ctx.field.bounds(user), 0.4);
       yield* sleep(0.4);
-      yield* playDefault(stage, user, move);
+      yield* playDefault(ctx, user, move);
     },
   },
-  patch: { play: (stage, user) => patch(stage, user) },
-  cis_hardening: { play: (stage, user) => hardening(stage, user) },
-  git_bisect: { play: (stage, user) => bisect(stage, user) },
-  friday_hotfix: { play: (stage, user, move) => fridayHotfix(stage, user, move.sound), cuesOwnSound: true },
+  patch: { play: (ctx, user) => patch(ctx, user) },
+  cis_hardening: { play: (ctx, user) => hardening(ctx, user) },
+  git_bisect: { play: (ctx, user) => bisect(ctx, user) },
+  friday_hotfix: { play: (ctx, user, move) => fridayHotfix(ctx, user, move.sound), cuesOwnSound: true },
 };
 
 /** Move.id is a plain string for now. */
@@ -246,17 +246,17 @@ export function moveAnimation(id: string): MoveAnimation | undefined {
 }
 
 /** Moves without an entry lunge at their target, or hop when they have none. */
-function* playDefault(stage: Stage, user: Side, move: Move): Script {
-  if (isTargeted(move.effect)) yield* lunge(stage, user);
-  else yield* hop(stage.field.actors[user]);
+function* playDefault(ctx: AnimationContext, user: Side, move: Move): Script {
+  if (isTargeted(move.effect)) yield* lunge(ctx, user);
+  else yield* hop(ctx.field.actors[user]);
 }
 
-export function* playMove(stage: Stage, user: Side, move: Move | undefined): Script {
+export function* playMove(ctx: AnimationContext, user: Side, move: Move | undefined): Script {
   if (!move) {
-    yield* hop(stage.field.actors[user]);
+    yield* hop(ctx.field.actors[user]);
     return;
   }
   const entry = moveAnimation(move.id);
-  if (entry) yield* entry.play(stage, user, move);
-  else yield* playDefault(stage, user, move);
+  if (entry) yield* entry.play(ctx, user, move);
+  else yield* playDefault(ctx, user, move);
 }

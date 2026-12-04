@@ -1,4 +1,4 @@
-/** The Event animations: small scripts that move the Field's actors, boxes and effects. Each takes the Stage it plays on. */
+/** The Event animations: small scripts that move the Field's actors, boxes and effects, through an AnimationContext. */
 
 import type { AudioOutput } from "./audio/output";
 import { hex } from "./draw";
@@ -11,7 +11,7 @@ import { all, easeIn, easeOut, type Script, sleep, tween } from "./script";
 export type Strike = (hits: boolean) => Script;
 
 /** What an animation may touch: the Field, the audio, the idle clock, the hit-stop, and the pending projectile. */
-export interface Stage {
+export interface AnimationContext {
   readonly field: Field;
   readonly audio: AudioOutput;
   /** Seconds of idle animation, which stop during a hit-stop. */
@@ -50,24 +50,24 @@ const SPARK_COLORS: Record<string, Color> = {
   evasion: hex("#c8b8ff"),
 };
 
-function centre(stage: Stage, side: Side): { x: number; y: number } {
-  const r = stage.field.bounds(side);
+function centre(ctx: AnimationContext, side: Side): { x: number; y: number } {
+  const r = ctx.field.bounds(side);
   return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
 }
 
-export function sparkle(stage: Stage, side: Side, color: Color): void {
-  stage.field.effects.sparkle(stage.field.bounds(side), color);
+export function sparkle(ctx: AnimationContext, side: Side, color: Color): void {
+  ctx.field.effects.sparkle(ctx.field.bounds(side), color);
 }
 
-export function* statUp(stage: Stage, side: Side, stat: string): Script {
-  const a = stage.field.actors[side];
+export function* statUp(ctx: AnimationContext, side: Side, stat: string): Script {
+  const a = ctx.field.actors[side];
   const color = SPARK_COLORS[stat] ?? TINTS.defense;
-  const area = stage.field.bounds(side);
-  if (stat === "attack") sparkle(stage, side, color);
+  const area = ctx.field.bounds(side);
+  if (stat === "attack") sparkle(ctx, side, color);
   if (stat === "defense") {
-    const c = centre(stage, side);
-    sparkle(stage, side, color);
-    stage.field.effects.ring(c.x, c.y, Math.max(area.w, area.h) * 0.6, color, 0.7, 0.8);
+    const c = centre(ctx, side);
+    sparkle(ctx, side, color);
+    ctx.field.effects.ring(c.x, c.y, Math.max(area.w, area.h) * 0.6, color, 0.7, 0.8);
   }
   if (stat === "evasion") {
     a.tint = TINTS.evasion;
@@ -85,8 +85,8 @@ export function* statUp(stage: Stage, side: Side, stat: string): Script {
   yield* all(pulse(a, TINTS[stat as keyof typeof TINTS] ?? TINTS.defense), hop(a));
 }
 
-export function* statDown(stage: Stage, side: Side, stat: string): Script {
-  const a = stage.field.actors[side];
+export function* statDown(ctx: AnimationContext, side: Side, stat: string): Script {
+  const a = ctx.field.actors[side];
   if (stat === "defense") {
     yield* all(
       pulse(a, TINTS.weak),
@@ -102,8 +102,8 @@ export function* statDown(stage: Stage, side: Side, stat: string): Script {
   yield* all(pulse(a, TINTS.weak), sag(a));
 }
 
-export function* lunge(stage: Stage, side: Side): Script {
-  const a = stage.field.actors[side];
+export function* lunge(ctx: AnimationContext, side: Side): Script {
+  const a = ctx.field.actors[side];
   const toward = side === "RESPONDER" ? 1 : -1;
   yield* tween(0.12, (p) => {
     a.dx = toward * 12 * easeOut(p);
@@ -121,8 +121,8 @@ export function* hop(a: ActorView): Script {
   });
 }
 
-export function* dodge(stage: Stage, side: Side): Script {
-  const a = stage.field.actors[side];
+export function* dodge(ctx: AnimationContext, side: Side): Script {
+  const a = ctx.field.actors[side];
   const away = side === "RESPONDER" ? -1 : 1;
   yield* tween(0.35, (p) => {
     a.dx = away * 10 * Math.sin(p * Math.PI);
@@ -150,8 +150,8 @@ export function* pulse(a: ActorView, color: Color): Script {
   a.tintAmount = 0;
 }
 
-export function* slideBox(stage: Stage, side: Side): Script {
-  const box = stage.field.boxes[side];
+export function* slideBox(ctx: AnimationContext, side: Side): Script {
+  const box = ctx.field.boxes[side];
   box.visible = true;
   const from = side === "RESPONDER" ? 130 : -130;
   yield* tween(0.35, (p) => {
@@ -171,8 +171,8 @@ export function* popOut(actor: ActorView): Script {
 }
 
 /** A hit lands: hit-stop (the target white, everything frozen), the impact sound, then blinking and draining. */
-export function* hit(stage: Stage, side: Side, event: BattleEvent, weight: HitWeight): Script {
-  const { field } = stage;
+export function* hit(ctx: AnimationContext, side: Side, event: BattleEvent, weight: HitWeight): Script {
+  const { field } = ctx;
   const a = field.actors[side];
   if (weight === "crit") {
     yield* tween(0.08, (p) => {
@@ -182,10 +182,10 @@ export function* hit(stage: Stage, side: Side, event: BattleEvent, weight: HitWe
   }
   a.solid = HIT_FLASH;
   field.spike = 1;
-  stage.freeze(true);
-  stage.audio.effect(weight === "crit" ? "critical" : "hit");
+  ctx.freeze(true);
+  ctx.audio.effect(weight === "crit" ? "critical" : "hit");
   yield* sleep(HIT_STOP[weight]);
-  stage.freeze(false);
+  ctx.freeze(false);
   a.solid = undefined;
   const r = field.bounds(side);
   const toward = side === "RESPONDER" ? 1 : -1;
@@ -198,37 +198,37 @@ export function* hit(stage: Stage, side: Side, event: BattleEvent, weight: HitWe
     weight === "normal" ? 130 : 170,
     toward,
   );
-  floatChange(stage, side, event);
-  const shake = weight === "normal" ? undefined : shakeScreen(stage);
+  floatChange(ctx, side, event);
+  const shake = weight === "normal" ? undefined : shakeScreen(ctx);
   const blink = tween(0.45, (p) => {
     a.visible = Math.floor(p * 6) % 2 === 1 || p === 1;
     a.dx = (side === "RESPONDER" ? -1 : 1) * Math.round(2 * Math.sin(p * Math.PI * 4));
   });
-  yield* all(blink, drain(stage, side, event), ...(shake ? [shake] : []));
+  yield* all(blink, drain(ctx, side, event), ...(shake ? [shake] : []));
   a.visible = true;
   a.dx = 0;
 }
 
-export function* shakeScreen(stage: Stage): Script {
+export function* shakeScreen(ctx: AnimationContext): Script {
   yield* tween(0.3, (p) => {
     const k = 1 - p;
-    stage.field.shake = { x: Math.round(3 * k * Math.sin(p * 40)), y: Math.round(2 * k * Math.cos(p * 33)) };
+    ctx.field.shake = { x: Math.round(3 * k * Math.sin(p * 40)), y: Math.round(2 * k * Math.cos(p * 33)) };
   });
-  stage.field.shake = { x: 0, y: 0 };
+  ctx.field.shake = { x: 0, y: 0 };
 }
 
 /** Float the HP change ("-27", "+42"); critical hits get "!" and their own colour. */
-export function floatChange(stage: Stage, side: Side, event: BattleEvent): void {
+export function floatChange(ctx: AnimationContext, side: Side, event: BattleEvent): void {
   const after = side === "RESPONDER" ? event.responder.hp : event.opponent.hp;
-  const change = Math.round(after - stage.field.boxes[side].hp);
+  const change = Math.round(after - ctx.field.boxes[side].hp);
   if (!change) return;
   const color = event.crit ? CRIT_TEXT : change > 0 ? HEAL_TEXT : DAMAGE_TEXT;
-  stage.field.float(side, `${change > 0 ? "+" : ""}${change}${event.crit ? "!" : ""}`, color);
+  ctx.field.float(side, `${change > 0 ? "+" : ""}${change}${event.crit ? "!" : ""}`, color);
 }
 
 /** The HP bar drains (or fills) smoothly to the Event's snapshot. */
-export function* drain(stage: Stage, side: Side, event: BattleEvent): Script {
-  const box = stage.field.boxes[side];
+export function* drain(ctx: AnimationContext, side: Side, event: BattleEvent): Script {
+  const box = ctx.field.boxes[side];
   const target: Combatant = side === "RESPONDER" ? event.responder : event.opponent;
   const from = box.hp;
   const seconds = 0.3 + (0.7 * Math.abs(target.hp - from)) / target.maxHp;
@@ -238,8 +238,8 @@ export function* drain(stage: Stage, side: Side, event: BattleEvent): Script {
 }
 
 /** From the Responder's head in an arc to the Opponent, which whitens and vanishes into it; the ticket drops and bounces. */
-export function* throwTracker(stage: Stage): Script {
-  const { field } = stage;
+export function* throwTracker(ctx: AnimationContext): Script {
+  const { field } = ctx;
   const t = field.tracker;
   const foe = field.actors.OPPONENT;
   const me = field.bounds("RESPONDER");
@@ -271,27 +271,27 @@ export function* throwTracker(stage: Stage): Script {
 }
 
 /** One rock of the ticket, left then right, and a pause, as a Gen 3 ball does before each click. */
-export function* rockTracker(stage: Stage): Script {
-  const t = stage.field.tracker;
+export function* rockTracker(ctx: AnimationContext): Script {
+  const t = ctx.field.tracker;
   yield* tween(0.7, (p) => {
     t.dx = p < 0.75 ? -Math.round(2 * Math.sin((p / 0.75) * Math.PI * 2)) : 0;
   });
   t.dx = 0;
 }
 
-export function* caught(stage: Stage): Script {
-  const t = stage.field.tracker;
-  stage.field.effects.stars(t.home.x + t.dx, t.home.y + t.dy - 8, TINTS.caught, 14);
+export function* caught(ctx: AnimationContext): Script {
+  const t = ctx.field.tracker;
+  ctx.field.effects.stars(t.home.x + t.dx, t.home.y + t.dy - 8, TINTS.caught, 14);
   yield* pulse(t, TINTS.caught);
 }
 
-export function* brokeFree(stage: Stage): Script {
-  stage.field.tracker.visible = false;
-  yield* popOut(stage.field.actors.OPPONENT);
+export function* brokeFree(ctx: AnimationContext): Script {
+  ctx.field.tracker.visible = false;
+  yield* popOut(ctx.field.actors.OPPONENT);
 }
 
-export function* fled(stage: Stage, side: Side): Script {
-  const { field } = stage;
+export function* fled(ctx: AnimationContext, side: Side): Script {
+  const { field } = ctx;
   const a = field.actors[side];
   field.effects.dust(field.bounds(side), DUST);
   let next = 0.05;
@@ -305,9 +305,9 @@ export function* fled(stage: Stage, side: Side): Script {
   a.visible = false;
 }
 
-export function* fainted(stage: Stage, side: Side): Script {
-  const a = stage.field.actors[side];
-  stage.field.effects.dust(stage.field.bounds(side), DUST, 16);
+export function* fainted(ctx: AnimationContext, side: Side): Script {
+  const a = ctx.field.actors[side];
+  ctx.field.effects.dust(ctx.field.bounds(side), DUST, 16);
   yield* tween(0.6, (p) => {
     a.sink = Math.round(a.sheet.height * easeIn(p));
   });

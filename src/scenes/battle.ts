@@ -1,6 +1,7 @@
 /** The Battle scene: intro, the Actions and lists, replaying each Turn's Events, and the Outcome. */
 
 import {
+  type AnimationContext,
   BIG_HIT_POWER,
   brokeFree,
   caught,
@@ -16,7 +17,6 @@ import {
   popOut,
   pulse,
   rockTracker,
-  type Stage,
   type Strike,
   slideBox,
   sparkle,
@@ -134,9 +134,8 @@ export class BattleScene implements Scene {
   /** Fled: the alarm stays on after the banner. */
   private alarmHeld = false;
   /** A Move's projectile, waiting for the next Event to say whether it hits. */
-  /** A Move's projectile, waiting for the next Event to say whether it hits. */
   strike: Strike | undefined;
-  private readonly stage: Stage;
+  private readonly ctx: AnimationContext;
 
   constructor(
     private readonly game: Game,
@@ -145,7 +144,7 @@ export class BattleScene implements Scene {
     this.runner = new Runner(game.instant);
     this.field = new Field(game.sheets, battle.responder.snapshot(), battle.opponent.snapshot());
     const scene = this;
-    this.stage = {
+    this.ctx = {
       field: this.field,
       get audio() {
         return scene.game.audio;
@@ -496,11 +495,11 @@ export class BattleScene implements Scene {
     const fillIn = tween(0.4, (p) => {
       foe.tintAmount = 1 - p;
     });
-    yield* this.say([{ text: appeared, color: WHITE }], all(fillIn, slideBox(this.stage, "OPPONENT")));
+    yield* this.say([{ text: appeared, color: WHITE }], all(fillIn, slideBox(this.ctx, "OPPONENT")));
     foe.tint = undefined;
     this.game.audio.effect("pop");
     const sentOut = `LOPS sent out ${this.battle.responder.name.toUpperCase()}!`;
-    yield* this.say([{ text: sentOut, color: WHITE }], all(popOut(me), slideBox(this.stage, "RESPONDER")));
+    yield* this.say([{ text: sentOut, color: WHITE }], all(popOut(me), slideBox(this.ctx, "RESPONDER")));
     this.showActions();
   }
 
@@ -538,7 +537,7 @@ export class BattleScene implements Scene {
     this.alarmHeld = outcome === "fled";
     if (this.instant) this.menu.finishTyping();
     yield () => !this.menu.typing;
-    yield* playFinale(this.stage, outcome, this.battle.responder.id);
+    yield* playFinale(this.ctx, outcome, this.battle.responder.id);
   }
 
   // ---- Event animations ----
@@ -551,22 +550,22 @@ export class BattleScene implements Scene {
   }
 
   private *animateEvent(event: BattleEvent, strike: Strike | undefined): Script {
-    const stage = this.stage;
+    const ctx = this.ctx;
     const side = event.subject ?? "RESPONDER";
     const a = this.field.actors[side];
     switch (event.kind) {
       case "move_used":
         this.lastMove = event.move;
-        yield* playMove(stage, side, event.move);
+        yield* playMove(ctx, side, event.move);
         return;
       case "damaged": {
         if (strike) yield* strike(true);
         const big = event.crit || (this.lastMove?.power ?? 0) >= BIG_HIT_POWER;
-        yield* hit(stage, side, event, event.crit ? "crit" : big ? "big" : "normal");
+        yield* hit(ctx, side, event, event.crit ? "crit" : big ? "big" : "normal");
         return;
       }
       case "self_hit":
-        yield* hit(stage, side, event, "normal");
+        yield* hit(ctx, side, event, "normal");
         return;
       case "missed":
         if (strike) {
@@ -575,44 +574,44 @@ export class BattleScene implements Scene {
           if (sound) this.game.audio.effect(sound);
         }
         this.field.float(side, "MISS", MISS_TEXT);
-        yield* dodge(stage, side);
+        yield* dodge(ctx, side);
         return;
       case "healed":
-        floatChange(stage, side, event);
-        sparkle(stage, side, TINTS.heal);
-        yield* all(pulse(a, TINTS.heal), drain(stage, side, event));
+        floatChange(ctx, side, event);
+        sparkle(ctx, side, TINTS.heal);
+        yield* all(pulse(a, TINTS.heal), drain(ctx, side, event));
         return;
       case "stat_rose":
-        yield* statUp(stage, side, event.stat ?? "defense");
+        yield* statUp(ctx, side, event.stat ?? "defense");
         return;
       case "stat_fell":
-        yield* statDown(stage, side, event.stat ?? "defense");
+        yield* statDown(ctx, side, event.stat ?? "defense");
         return;
       case "confused":
         yield* wobble(a);
         return;
       case "reconverged":
-        sparkle(stage, side, TINTS.converge);
+        sparkle(ctx, side, TINTS.converge);
         yield* all(pulse(a, TINTS.converge), hop(a));
         return;
       case "item_used":
-        if (event.item?.effect === "catch") yield* throwTracker(stage);
+        if (event.item?.effect === "catch") yield* throwTracker(ctx);
         else yield* hop(a);
         return;
       case "catch_shake":
-        yield* rockTracker(stage);
+        yield* rockTracker(ctx);
         return;
       case "caught":
-        yield* caught(stage);
+        yield* caught(ctx);
         return;
       case "broke_free":
-        yield* brokeFree(stage);
+        yield* brokeFree(ctx);
         return;
       case "fled":
-        yield* fled(stage, side);
+        yield* fled(ctx, side);
         return;
       case "fainted":
-        yield* fainted(stage, side);
+        yield* fainted(ctx, side);
         return;
       default:
         yield* sleep(0);

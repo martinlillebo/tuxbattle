@@ -29,7 +29,7 @@ const MOVE_DATA = {
   git_bisect: { name: "git bisect", effect: "damage", power: 50, flavor: "'fix thing', by you, 3 years ago", sound: "bisect" },
   // the SysAdmin's Moves
   kill_9: { name: "kill -9", effect: "damage", power: 55, ignoresEvasion: true, flavor: "SIGKILL cannot be caught or ignored", sound: "outage" },
-  systemctl_restart: { name: "systemctl restart", effect: "heal", amount: 0.3, pp: 3, flavor: "Root cause: unknown. Fixed: yes.", sound: "restore" },
+  systemctl_restart: { name: "systemctl restart", effect: "heal", amount: 0.4, pp: 3, flavor: "Root cause: unknown. Fixed: yes.", sound: "restore" },
   adhoc_fix: { name: "Ad-hoc fix", effect: "damage", power: 85, accuracy: 60, critChance: 0.25, flavor: "vi on prod, no ticket. It's config drift, but yours.", sound: "glitch" },
   automate: { name: "Automate", effect: "automate", amount: 0.06, flavor: "spent all week on it. Saves 2 min a day.", sound: "fork" },
   // the Bug's Moves
@@ -86,7 +86,7 @@ export type Bag = Partial<Record<ItemId, number>>;
 // biome-ignore format: one line per entry reads like a table
 const RESPONDER_DATA = {
   tux: { name: "Tux", level: "v6.12", blurb: "The Linux penguin. Patches, hardens, and pushes on Fridays.", hp: 120, attack: 55, defense: 50, speed: 60, moves: ["patch", "cis_hardening", "friday_hotfix", "git_bisect"], bag: { vm_snapshot: 1, playbook: 2, bug_tracker: 3 } },
-  sysadmin: { name: "SysAdmin", level: "root", blurb: "TODO: blurb", hp: 125, attack: 52, defense: 52, speed: 45, moves: ["kill_9", "systemctl_restart", "adhoc_fix", "automate"], bag: { coffee: 2, etckeeper: 2, bug_tracker: 3 } },
+  sysadmin: { name: "SysAdmin", level: "root", blurb: "TODO: blurb", hp: 120, attack: 45, defense: 75, speed: 45, moves: ["kill_9", "systemctl_restart", "adhoc_fix", "automate"], bag: { coffee: 2, etckeeper: 2, bug_tracker: 3 } },
 } satisfies Record<string, CombatantData & { bag: Bag }>;
 
 // biome-ignore format: one line per entry reads like a table

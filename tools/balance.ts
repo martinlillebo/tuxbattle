@@ -1,10 +1,19 @@
 /**
- * Simulate many seeded Battles per Opponent and strategy, and report win rates. Compare with docs/SPEC.md.
+ * Simulate many seeded Battles per Responder, Opponent and strategy, and report win rates. Compare with docs/SPEC.md.
  *
- * Usage: bun tools/balance.ts [battles-per-strategy] [opponent-id ...]
+ * Usage: bun tools/balance.ts [battles-per-strategy] [responder-id or opponent-id ...]
  */
 import { Battle } from "../src/battle";
-import { ITEMS, isOpponentId, MOVES, OPPONENT_IDS } from "../src/content";
+import {
+  ITEMS,
+  isOpponentId,
+  isResponderId,
+  MOVES,
+  OPPONENT_IDS,
+  type OpponentId,
+  RESPONDER_IDS,
+  type ResponderId,
+} from "../src/content";
 import type { Item, Move } from "../src/model";
 import { SeededRandom } from "../src/rng";
 
@@ -30,18 +39,42 @@ function carefulWithItems(b: Battle): Move | Item {
   return careful(b);
 }
 
-export const STRATEGIES: Record<string, Strategy> = {
-  "spam git bisect": spam(MOVES.git_bisect),
-  "spam Friday hotfix": spam(MOVES.friday_hotfix),
-  careful,
-  "careful + Items": carefulWithItems,
+/** The SysAdmin's careful play: Automate first, restart when low, otherwise kill -9. */
+function carefulSysAdmin(b: Battle): Move {
+  const t = b.responder;
+  if (t.hp < t.maxHp * 0.4 && t.canUse(MOVES.systemctl_restart)) return MOVES.systemctl_restart;
+  if (!b.opponent.automation) return MOVES.automate;
+  return MOVES.kill_9;
+}
+
+function carefulSysAdminWithItems(b: Battle): Move | Item {
+  const t = b.responder;
+  if (b.opponent.hp < b.opponent.maxHp * 0.25 && b.bag.bug_tracker) return ITEMS.bug_tracker;
+  if ((t.changedStages.some(([, s]) => s < 0) || t.confusedTurns) && b.bag.etckeeper) return ITEMS.etckeeper;
+  if (t.hp < t.maxHp * 0.4 && !t.canUse(MOVES.systemctl_restart) && b.bag.coffee) return ITEMS.coffee;
+  return carefulSysAdmin(b);
+}
+
+export const STRATEGIES: Record<ResponderId, Record<string, Strategy>> = {
+  tux: {
+    "spam git bisect": spam(MOVES.git_bisect),
+    "spam Friday hotfix": spam(MOVES.friday_hotfix),
+    careful,
+    "careful + Items": carefulWithItems,
+  },
+  sysadmin: {
+    "spam kill -9": spam(MOVES.kill_9),
+    "spam Ad-hoc fix": spam(MOVES.adhoc_fix),
+    careful: carefulSysAdmin,
+    "careful + Items": carefulSysAdminWithItems,
+  },
 };
 
-export function simulate(strategy: Strategy, opponent: (typeof OPPONENT_IDS)[number], battles: number) {
+export function simulate(strategy: Strategy, opponent: OpponentId, battles: number, responder: ResponderId = "tux") {
   const outcomes: Record<string, number> = {};
   const turns: number[] = [];
   for (let seed = 0; seed < battles; seed++) {
-    const b = new Battle({ rng: new SeededRandom(seed), opponent });
+    const b = new Battle({ rng: new SeededRandom(seed), responder, opponent });
     let n = 0;
     for (; !b.over && n < 200; n++) {
       const choice = strategy(b);
@@ -60,16 +93,20 @@ export function simulate(strategy: Strategy, opponent: (typeof OPPONENT_IDS)[num
 
 if (import.meta.main) {
   const battles = Number(process.argv[2] ?? 3000);
-  const opponents = process.argv.slice(3).filter(isOpponentId);
+  const ids = process.argv.slice(3);
+  const responders = ids.filter(isResponderId);
+  const opponents = ids.filter(isOpponentId);
   console.log(
-    `${"opponent".padEnd(14)} ${"strategy".padEnd(18)} ${"win %".padStart(6)} ${"turns".padStart(6)}  outcomes`,
+    `${"responder".padEnd(9)} ${"opponent".padEnd(13)} ${"strategy".padEnd(18)} ${"win %".padStart(6)} ${"turns".padStart(6)}  outcomes`,
   );
-  for (const opponent of opponents.length ? opponents : OPPONENT_IDS) {
-    for (const [name, strategy] of Object.entries(STRATEGIES)) {
-      const { wins, median, outcomes } = simulate(strategy, opponent, battles);
-      console.log(
-        `${opponent.padEnd(14)} ${name.padEnd(18)} ${wins.toFixed(1).padStart(6)} ${String(median).padStart(6)}  ${JSON.stringify(outcomes)}`,
-      );
+  for (const responder of responders.length ? responders : RESPONDER_IDS) {
+    for (const opponent of opponents.length ? opponents : OPPONENT_IDS) {
+      for (const [name, strategy] of Object.entries(STRATEGIES[responder])) {
+        const { wins, median, outcomes } = simulate(strategy, opponent, battles, responder);
+        console.log(
+          `${responder.padEnd(9)} ${opponent.padEnd(13)} ${name.padEnd(18)} ${wins.toFixed(1).padStart(6)} ${String(median).padStart(6)}  ${JSON.stringify(outcomes)}`,
+        );
+      }
     }
   }
 }

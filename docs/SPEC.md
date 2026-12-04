@@ -89,13 +89,13 @@ LOPS picks one in the Chooser. Each Responder has its own Moves and its own Bag 
 **SysAdmin** (sketched in session 11; Moves and Bag settled with the user in session 15). The one who actually runs prod: where Tux hardens himself, it sets up an Automation that wears the Opponent down; a small heal only; slower than Tux, a little sturdier.
 
 - Level `root`. Blurb: a placeholder ("TODO: blurb") for now; the sketched "Runs prod by hand. Automates the rest. Owns a lot of hoodies." overflowed the Chooser's info box, and the user asked for a placeholder (session 15).
-- Starting stats, to tune with the balance tool: HP 125, Attack 52, Defense 52, Speed 45 (slower than every Opponent but the Expired Cert, so it usually takes the first hit).
+- Stats (tuned in session 15, see *Balance targets*): HP 120, Attack 45, Defense 75, Speed 45 (slower than every Opponent but the Expired Cert, so it usually takes the first hit). The Defense makes it the sturdy one; the low Attack keeps spamming in check.
 - Moves:
 
 | Move | Effect | Flavour line |
 |---|---|---|
 | kill -9 | damage, power 55; ignores the target's Evasion stage, so it's the one hit that doesn't miss the Heisenbug | SIGKILL cannot be caught or ignored |
-| systemctl restart | heals 30%, PP 3 | Root cause: unknown. Fixed: yes. |
+| systemctl restart | heals 40%, PP 3 | Root cause: unknown. Fixed: yes. |
 | Ad-hoc fix | damage, power 85, accuracy 60, likelier critical (its gamble) | vi on prod, no ticket. It's config drift, but yours. |
 | Automate | sets up an **Automation** on the Opponent: from the next Turn on, at the end of every Turn, it loses 6% of its max HP (ignoring stages), for the rest of the Battle. Never misses. Used again: "It's already automated!", and the Turn is spent | spent all week on it. Saves 2 min a day. |
 
@@ -116,7 +116,7 @@ Measured with `bun tools/balance.ts` (3,000 seeded Battles per Opponent and stra
 - **Careful:** CIS Hardening ×2, Patch when below 40% HP, otherwise git bisect.
 - **Careful + Items:** the same, plus a Playbook on any lowered stage or confusion, a VM Snapshot when low and out of Patch, and a Bug Tracker when the Opponent is below 25% HP.
 
-Every Opponent must be a fight (spamming one attack wins about half the time at most) and beatable with good play (careful + Items wins at least 85%). These ranges are the acceptance test. They are Tux's; a new Responder gets its own strategies and targets in the same spirit before it ships. If a rate lands outside, tune the stats (and record why).
+Every Opponent must be a fight (spamming one attack wins about half the time at most) and beatable with good play (careful + Items wins at least 85%). These ranges are the acceptance test. They are Tux's; a new Responder gets its own strategies and targets in the same spirit before it ships (`tools/balance.ts` has strategies per Responder). If a rate lands outside, tune the stats (and record why).
 
 | Opponent | Spam git bisect | Spam Friday hotfix | Careful | Careful + Items |
 |---|---|---|---|---|
@@ -129,6 +129,22 @@ Every Opponent must be a fight (spamming one attack wins about half the time at 
 The reference measured (bisect / hotfix / careful / + Items): Bug 39 / 45 / 84 / 92, Heisenbug 37 / 44 / 84 / 93, Fork Bomb 40 / 51 / 76 / 89, Expired Cert 14 / 40 / 61 / 92, DNS 35 / 49 / 87 / 94. A different random number generator moves these by up to about ±2 points, so Bug's Friday hotfix (45%) may land just outside its range.
 
 Measured in the rebuild (seeds 0–2999, sfc32): Bug 39.1 / 46.5 / 82.6 / 91.9, Heisenbug 36.2 / 45.4 / 81.7 / 93.8, Fork Bomb 40.6 / 50.6 / 76.4 / 88.3, Expired Cert 15.0 / 40.3 / 61.3 / 92.7, DNS 34.4 / 50.4 / 86.5 / 93.9. Bug's and the Heisenbug's Friday hotfix land just above 45%: that's sampling noise around the true rates (30,000 Battles give 45.9% and 44.7%), not a rules difference, so the content stays as it is.
+
+### The SysAdmin's balance
+
+Strategies: **spam** kill -9 or Ad-hoc fix; **careful:** systemctl restart below 40% HP, Automate once, otherwise kill -9; **careful + Items:** the same, plus etckeeper on a lowered stage or confusion, Coffee when low and out of restarts, and a Bug Tracker below 25%.
+
+The SysAdmin has **matchups** (the user's call, session 15): stat tuning can't put it inside Tux's ranges everywhere, because careful play adds little over spamming (no Defense up, one small heal), and its Moves counter three Opponents: kill -9 ignores the Heisenbug's Evasion, the Automation ignores the Expired Cert's Defense wall and Attack drop, and its Defense shrugs off the Fork Bomb. So the Bug and DNS are tuned to be a fight and winnable with good play, and the other three are easy for it, by design.
+
+| Opponent | Spam kill -9 | Spam Ad-hoc fix | Careful | Careful + Items |
+|---|---|---|---|---|
+| Bug | 35–50% | 40–52% | 65–80% | 85–95% |
+| DNS | 40–52% | 40–52% | 75–88% | 85–95% |
+| Expired Cert | 25–45% | 35–52% | 95–100% | 95–100% |
+| Fork Bomb | 65–85% | 55–75% | 92–100% | 95–100% |
+| Heisenbug | 60–80% | 35–50% | 90–100% | 95–100% |
+
+Measured (seeds 0–2999): Bug 39.3 / 45.7 / 71.7 / 89.5, DNS 47.9 / 48.2 / 80.5 / 86.0, Expired Cert 34.3 / 46.1 / 100 / 99.0, Fork Bomb 74.3 / 64.2 / 97.9 / 99.8, Heisenbug 69.3 / 42.7 / 95.4 / 97.9. More PP or Coffee changes nothing: Battles last about 6–8 Turns.
 
 ## Presentation
 
@@ -276,7 +292,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 
 - `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build (into a cleared `dist/`). A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, standing in for CI because there's no remote.
 - `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves screenshots of the Title screen and (as `OUT-battle.png`) of the screen after Enter. Run `bun run build` first.
-- `bun tools/balance.ts [battles] [opponent-id …]`: win rates per Opponent and strategy, for the balance targets.
+- `bun tools/balance.ts [battles] [responder-id or opponent-id …]`: win rates per Responder, Opponent and strategy, for the balance targets.
 - `bun tools/sprites.ts`: regenerates every sprite sheet in `src/sprites/` and `sheets.json` from the grids in `art/` (listed in `art/index.ts`). A test fails if they're out of date.
 - `bun tools/frames.ts NAME OUT.png [--zoom N] [--only a,b]`: renders a sheet's frames from `art/` side by side on a dark and a light background, for judging art.
 - `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title] [--chooser] [--sheet NAME=PATH]`: renders the framebuffer to a PNG headless, without a browser. `--chooser` starts at the Chooser (keys then pick in it); otherwise the Battle is Tux against `--opponent` and its intro plays first; `wait` plays on until LOPS has to choose, `@0.5` plays on for half a second. `--sheet tux=art/tux-hand` swaps in a candidate sheet (`PATH.png` plus its layout in `PATH.json`), for comparing art. Byte-comparing renders before and after (`cmp`) is how refactors prove they changed no pixel.
@@ -297,7 +313,7 @@ Updated with every change. Last updated 2026-12-04, at the end of session 14. Wh
 | Phone playtest and its fixes: two-tap picking on touch with NEXT/FIGHT!/USE/SHIFT buttons, the Menu, a RANDOM Arena by default, a Help line for phones | Done (session 12), accepted on the phone (Firefox on Android). Chrome and Safari stay untested: the user is fine with that |
 | Move animations for Patch (a diff hunk) and CIS Hardening (a checklist card); per-Responder Bags; audio resumes on `pointerup`/`touchend` | Done (session 13); the animations accepted by the user in session 15; the audio resume untested on Chrome for Android and Safari on iOS |
 | Refactor: Battle scene split, typed content ids, sprite-sync test, shared picking, palette, music loop in slices, `dist/` cleared before builds | Done (session 14), no behaviour or pixel change |
-| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | In progress (session 15): rules (kill -9 ignores Evasion, Automation), content, sprite and idle, in the Chooser. Not yet: balance strategies and targets, Automation Status mark, the user's look at it in the game |
+| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | In progress (session 15): rules (kill -9 ignores Evasion, Automation), content, sprite and idle, in the Chooser, balanced with matchups. Not yet: the blurb (a placeholder), the Automation's Status mark, the user's look at it in the game |
 | Hosting | Next: likely GitHub Pages, where the user's blog is (session 13); needs a remote, which AGENTS.md forbids today |
 
 ### Next up

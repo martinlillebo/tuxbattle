@@ -301,7 +301,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 
 ## Status
 
-Updated with every change. Last updated 2026-12-04, at the end of session 14. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
+Updated with every change. Last updated 2026-12-04, at the end of session 15. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
 
 | Area | Status |
 |---|---|
@@ -321,11 +321,11 @@ Updated with every change. Last updated 2026-12-04, at the end of session 14. Wh
 
 Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`. Nothing is half-done.
 
-1. **Hosting:** the build is static and works from any sub-path and in an iframe, so any static host will do; the user's blog is on GitHub Pages, so that's the likely pick. It takes a GitHub remote and pushing (or a Pages deploy from a workflow), so first agree with the user how AGENTS.md's "no remote, never push" rule changes.
-2. **SysAdmin:** playable (session 15). Left: the user plays it and judges the sprite (the swirl is boxy), the tick's animation and the gear; a real blurb (about 60 characters fit the Chooser's info box); Move animations for its Moves (optional); whether the Title screen shows only Tux. Files: `src/content.ts`, `art/sysadmin.ts`, `src/marks.ts` (`gear`), `src/scenes/battle.ts` (Automation Events).
+1. **SysAdmin playtest:** playable (session 15). Left: the user plays it and judges the sprite (the swirl is boxy), the tick's animation and the gear; a real blurb (about 60 characters fit the Chooser's info box); Move animations for its Moves (optional); whether the Title screen shows only Tux. Files: `src/content.ts`, `art/sysadmin.ts`, `src/marks.ts` (`gear`), `src/scenes/battle.ts` (Automation Events).
+2. **Hosting:** the build is static and works from any sub-path and in an iframe, so any static host will do; the user's blog is on GitHub Pages, so that's the likely pick. It takes a GitHub remote and pushing (or a Pages deploy from a workflow), so first agree with the user how AGENTS.md's "no remote, never push" rule changes.
 3. The **Backlog** (below).
 
-**Known rough edges:** none recorded. Not done in session 14, on purpose: inlining the sprites into the bundle (Bun 1.4.5's `dataurl` and `base64` loaders emit empty strings, and it would save only one parallel round trip) and packing monogram (it saves under 0.5 KB after compression).
+**Known rough edges:** the Automation's tick reuses the plain hit (hit-stop and hit sound), so it looks like an attack nobody made; the Debian swirl is a boxy square spiral; the SysAdmin's Moves have no Move animations (they lunge or hop). Balance was tuned by changing `COMBATANTS.sysadmin`, `MOVES` and `BAGS` in memory from a scratch script around `simulate()` in `tools/balance.ts` (not kept); re-tune the same way. Not done in session 14, on purpose: inlining the sprites into the bundle (Bun 1.4.5's `dataurl` and `base64` loaders emit empty strings, and it would save only one parallel round trip) and packing monogram (it saves under 0.5 KB after compression).
 
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the scenes play. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 

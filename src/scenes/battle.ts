@@ -31,22 +31,22 @@ import type { Battle } from "../battle";
 import { hpLevel } from "../chrome";
 import { fill } from "../content";
 import { hex, tintRect } from "../draw";
-import { type Banner, Field, ICONS } from "../field";
+import { type Banner, Field } from "../field";
 import { playFinale } from "../finales";
 import { type Color, type Framebuffer, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
 import { GameMenu } from "../game-menu";
-import { type Command, contains, type Input, PICKS, type Pointer } from "../input";
+import type { Command, Input, Pointer } from "../input";
 import { type Entry, FLAVOR, type Line, Menu } from "../menu";
 import { type BattleEvent, type Move, type Outcome, STAGE_EFFECTS, STAT_LABEL } from "../model";
 import { moveAnimation, playMove } from "../move-animations";
+import { GOLD, SILHOUETTE, WHITE } from "../palette";
+import { pickIndex, pickRow, tapIcon } from "../picking";
 import { all, easeOut, Runner, type Script, sleep, tween } from "../script";
 import { shoutNames, statusTags } from "../text";
 
 /** How long an Action button stays pushed in before the game acts on it. */
 export const PRESS_SECONDS = 0.12;
-const WHITE = hex("#f8f8f8");
-const SILHOUETTE = hex("#101018");
 const EVENT_COLORS: Partial<Record<BattleEvent["kind"], Color>> = {
   damaged: hex("#ffb4a8"),
   self_hit: hex("#ffb4a8"),
@@ -57,7 +57,7 @@ const EVENT_COLORS: Partial<Record<BattleEvent["kind"], Color>> = {
   stat_rose: hex("#b8dcff"),
   missed: hex("#c8d8e0"),
   catch_shake: hex("#e0e8f0"),
-  caught: hex("#ffe060"),
+  caught: GOLD,
   fled: hex("#ffb4a8"),
 };
 
@@ -99,7 +99,7 @@ export function dialogLines(event: BattleEvent): Line[] {
     if (flavor) lines.push({ text: shoutNames(flavor.trim(), names), color: FLAVOR });
     return lines;
   }
-  if (event.text.startsWith("A critical hit")) return [{ text: event.text, color: hex("#ffe060") }];
+  if (event.text.startsWith("A critical hit")) return [{ text: event.text, color: GOLD }];
   return [{ text: shoutNames(event.text, names), color: EVENT_COLORS[event.kind] ?? WHITE }];
 }
 
@@ -134,7 +134,7 @@ export class BattleScene implements Scene {
   /** Fled: the alarm stays on after the banner. */
   private alarmHeld = false;
   /** A Move's projectile, waiting for the next Event to say whether it hits. */
-  strike: Strike | undefined;
+  private strike: Strike | undefined;
   private readonly ctx: AnimationContext;
 
   constructor(
@@ -178,10 +178,8 @@ export class BattleScene implements Scene {
 
   update(dt: number): void {
     if (!this.frozen || this.gameMenu.active) {
-      const before = this.field.moment(this.clock);
+      const cue = this.field.advance(this.clock, dt);
       this.clock += dt;
-      this.field.update(dt);
-      const cue = this.field.arena.cue?.(before, this.field.moment(this.clock));
       if (cue) this.game.audio.effect(cue);
     }
     this.gameMenu.update(dt);
@@ -238,8 +236,8 @@ export class BattleScene implements Scene {
     else if (c === "right") this.menu.move(1, 0);
     else if (c === "confirm") this.choose(this.menu.cursor);
     else if (c === "back") this.back();
-    else if (PICKS.includes(c)) {
-      const index = PICKS.indexOf(c);
+    else if (pickIndex(c) >= 0) {
+      const index = pickIndex(c);
       if (index < this.menu.entries.length) {
         this.menu.setCursor(index);
         this.choose(index);
@@ -268,8 +266,8 @@ export class BattleScene implements Scene {
     else if (c === "down") s.move(1);
     else if (c === "confirm") this.menuChoose(s.cursor);
     else if (c === "back" || c === "menu") this.closeMenu();
-    else if (PICKS.includes(c)) {
-      const index = PICKS.indexOf(c);
+    else if (pickIndex(c) >= 0) {
+      const index = pickIndex(c);
       s.setCursor(index);
       this.menuChoose(index);
     }
@@ -319,10 +317,8 @@ export class BattleScene implements Scene {
       return;
     }
     if (kind === "tap") {
-      const icon = (["music", "sound", "menu"] as const).find((name) => contains(ICONS[name], x, y));
-      if (icon === "music") this.game.cycleMusic();
-      else if (icon === "sound") this.game.toggleSound();
-      else if (icon === "menu") {
+      const icon = tapIcon(this.game, x, y, ["menu"]);
+      if (icon === "menu") {
         if (this.gameMenu.open) this.closeMenu();
         else this.openMenu();
       }
@@ -344,7 +340,7 @@ export class BattleScene implements Scene {
     if (typeof hit === "number") {
       const fresh = hit !== this.menu.cursor;
       if (this.menu.entries[hit] && fresh) this.menu.setCursor(hit);
-      if (kind === "tap" && !(touch && fresh && this.menu.mode === "list")) this.choose(hit);
+      if (pickRow({ kind, touch }, fresh, this.menu.mode === "list") === "choose") this.choose(hit);
     } else if (hit === "button") {
       if (kind === "tap") this.choose(this.menu.cursor);
     } else if (kind === "tap" && hit === "outside" && this.menu.mode === "list") {

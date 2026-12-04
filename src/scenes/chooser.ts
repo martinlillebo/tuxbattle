@@ -1,4 +1,5 @@
 /** The Chooser: before every Battle, LOPS picks the Responder to send out and then the Opponent (or RANDOM). */
+
 import { drawBox, STATUS_BOX } from "../chrome";
 import {
   CHOOSER_OPPONENTS,
@@ -8,24 +9,35 @@ import {
   RESPONDER_IDS,
   type ResponderId,
 } from "../content";
-import { drawText, hex, textWidth } from "../draw";
-import { Field, ICONS } from "../field";
-import type { Framebuffer } from "../framebuffer";
+import { drawText, textWidth } from "../draw";
+import { Field } from "../field";
+import { type Framebuffer, HEIGHT, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
-import { contains, type Input, PICKS, type Pointer, type Rect } from "../input";
-import { drawEntryList, drawInfoPanel, drawPill, type Entry, NUDGE_AT, NUDGE_PERIOD, padded } from "../menu";
+import { contains, type Input, type Pointer, type Rect } from "../input";
+import {
+  drawEntryList,
+  drawInfoPanel,
+  drawPill,
+  type Entry,
+  NUDGE_AT,
+  NUDGE_PERIOD,
+  PANEL_HEIGHT,
+  PANEL_Y,
+  padded,
+} from "../menu";
 import { Combatant } from "../model";
+import { BLACK, PANEL_FILL, SILHOUETTE, TEXT } from "../palette";
+import { pickIndex, pickRow, tapIcon } from "../picking";
 import { sheetFor } from "../sprites";
 
 export type Step = "responder" | "opponent";
 
-const SILHOUETTE = hex("#101018");
 const SILHOUETTE_SECONDS = 0.4;
 const ROW = 12;
 const LIST_W = 8 + 10 + textWidth("EXPIRED CERT") + 4;
 const LIST_Y = 68;
-const LIST_BOX: Rect = { x: 240 - LIST_W, y: LIST_Y, w: LIST_W, h: 160 - LIST_Y };
-const INFO_BOX: Rect = { x: 0, y: 112, w: 240 - LIST_W, h: 48 };
+const LIST_BOX: Rect = { x: WIDTH - LIST_W, y: LIST_Y, w: LIST_W, h: HEIGHT - LIST_Y };
+const INFO_BOX: Rect = { x: 0, y: PANEL_Y, w: WIDTH - LIST_W, h: PANEL_HEIGHT };
 export const CHOOSER_ROWS: Rect[] = [0, 1, 2, 3, 4, 5].map((i) => ({
   x: LIST_BOX.x + 4,
   y: LIST_Y + 4 + i * ROW,
@@ -137,10 +149,8 @@ export class ChooserScene implements Scene {
   }
 
   update(dt: number): void {
-    const before = this.field.moment(this.clock);
+    const cue = this.field.advance(this.clock, dt);
     this.clock += dt;
-    this.field.update(dt);
-    const cue = this.field.arena.cue?.(before, this.field.moment(this.clock));
     if (cue) this.game.audio.effect(cue);
     this.sync();
   }
@@ -154,8 +164,8 @@ export class ChooserScene implements Scene {
     drawEntryList(fb, LIST_BOX, CHOOSER_ROWS, entries, this.cursor, nudged);
     const text = HEADERS[this.step];
     const w = textWidth(text) + 10;
-    drawBox(fb, 4, 6, w, 13, { ...STATUS_BOX, fill: hex("#202830") }, 1);
-    drawText(fb, text, 9, 8, hex("#e8eef8"), hex("#000000"));
+    drawBox(fb, 4, 6, w, 13, { ...STATUS_BOX, fill: PANEL_FILL }, 1);
+    drawText(fb, text, 9, 8, TEXT, BLACK);
     drawPill(fb, this.buttonRect, BUTTON_LABELS[this.step]);
   }
 
@@ -171,7 +181,7 @@ export class ChooserScene implements Scene {
     else if (c === "confirm") this.choose(this.cursor);
     else if (c === "back") this.back();
     else {
-      const pick = PICKS.indexOf(c);
+      const pick = pickIndex(c);
       if (pick >= 0 && pick < count) this.choose(pick);
     }
     this.sync();
@@ -182,12 +192,7 @@ export class ChooserScene implements Scene {
       this.back();
       return;
     }
-    if (kind === "tap") {
-      const icon = (["music", "sound"] as const).find((name) => contains(ICONS[name], x, y));
-      if (icon === "music") this.game.cycleMusic();
-      else if (icon === "sound") this.game.toggleSound();
-      if (icon) return;
-    }
+    if (kind === "tap" && tapIcon(this.game, x, y)) return;
     if (kind === "tap" && contains(padded(this.buttonRect), x, y)) {
       this.choose(this.cursor);
       this.sync();
@@ -195,9 +200,9 @@ export class ChooserScene implements Scene {
     }
     const row = CHOOSER_ROWS.slice(0, this.entries.length).findIndex((r) => contains(r, x, y));
     if (row >= 0) {
-      const fresh = row !== this.cursor;
+      const pick = pickRow({ kind, touch }, row !== this.cursor);
       this.cursor = row;
-      if (kind === "tap" && !(touch && fresh)) this.choose(row);
+      if (pick === "choose") this.choose(row);
     } else if (kind === "tap" && !contains(LIST_BOX, x, y)) {
       this.back();
     }

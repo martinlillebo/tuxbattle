@@ -1,9 +1,9 @@
 /** What every Arena shares: the interface, the field's size, and drawing helpers for backdrops and platforms. */
 import { mix } from "../draw";
-import { type Color, type Framebuffer, rgb } from "../framebuffer";
+import { type Color, type Framebuffer, rgb, WIDTH } from "../framebuffer";
 import type { Side } from "../model";
 
-export const FIELD_WIDTH = 240;
+export const FIELD_WIDTH = WIDTH;
 export const FIELD_HEIGHT = 112;
 
 /** What an Arena's moving details react to at one moment. */

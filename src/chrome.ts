@@ -2,6 +2,7 @@
 
 import { drawTiny, fillRect, hex, hline, mix, vline } from "./draw";
 import type { Color, Framebuffer } from "./framebuffer";
+import { TEXT, WHITE } from "./palette";
 
 export interface BoxStyle {
   outline: Color;
@@ -22,14 +23,14 @@ export const MENU_BOX: BoxStyle = {
   outline: hex("#1e1a2c"),
   light: hex("#b4aae0"),
   dark: hex("#6a60a0"),
-  fill: hex("#f8f8f8"),
+  fill: WHITE,
 };
 /** "What will TUX do?" (the Responder's name): grey frame, white inside. */
 export const PROMPT_BOX: BoxStyle = {
   outline: hex("#383840"),
   light: hex("#c8c8d0"),
   dark: hex("#80808c"),
-  fill: hex("#f8f8f8"),
+  fill: WHITE,
 };
 export const STATUS_BOX: BoxStyle = {
   outline: hex("#18181c"),
@@ -172,7 +173,7 @@ export function drawButton(
 // ---- icons ----
 
 const ICON_COLORS: Record<string, Color> = {
-  S: hex("#e8eef8"),
+  S: TEXT,
   s: hex("#8898b0"),
   W: hex("#7cf0a0"),
   X: hex("#ff5a5a"),
@@ -238,7 +239,7 @@ export function drawMusicNote(fb: Framebuffer, x: number, y: number, level: numb
 }
 
 const MENU_FACE = hex("#5a6a80");
-const MENU_TEXT = hex("#e8eef8");
+const MENU_TEXT = TEXT;
 
 /** The MENU icon: a small grey pill, like a handheld's START button. */
 export function drawMenuIcon(fb: Framebuffer, x: number, y: number, lit: boolean): void {

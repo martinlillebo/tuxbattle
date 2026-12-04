@@ -2,15 +2,16 @@
 
 import { drawTiny, fillRect, hex, mix, tinyWidth } from "./draw";
 import type { Color, Framebuffer } from "./framebuffer";
+import { GOLD, TEXT } from "./palette";
 
 /** Something drawn over the Combatants and under the effects. */
 export type Prop = (fb: Framebuffer) => void;
 
-export const COMMIT = hex("#e8eef8");
+export const COMMIT = TEXT;
 export const COMMIT_GOOD = hex("#5ad86a");
 export const COMMIT_BAD = hex("#9a3a44");
 export const FIRST_BAD = hex("#ff3030");
-export const PROBE = hex("#ffe060");
+export const PROBE = GOLD;
 const GRAPH_LINE = hex("#8898b0");
 const PANE = hex("#101418");
 
@@ -20,7 +21,7 @@ const PAGE_HEADER_TEXT = hex("#fff8f0");
 const PAGE = hex("#f8f6ec");
 const PAGE_TEXT = hex("#202028");
 export const PUSH_EDGE = hex("#ff5a1a");
-const PUSH_CORE = hex("#ffe060");
+const PUSH_CORE = GOLD;
 const PUSH_GHOST = hex("#a03010");
 
 export const DAY = "FRI";

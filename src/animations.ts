@@ -5,6 +5,7 @@ import { hex } from "./draw";
 import type { ActorView, Field } from "./field";
 import type { Color } from "./framebuffer";
 import type { BattleEvent, Combatant, Side } from "./model";
+import { PURE_WHITE, TEXT } from "./palette";
 import { all, easeIn, easeOut, type Script, sleep, tween } from "./script";
 
 /** A Move's projectile, waiting for the next Event to say whether it hits. */
@@ -25,12 +26,12 @@ export const BIG_HIT_POWER = 80;
 const HIT_STOP = { normal: 0.1, big: 0.15, crit: 0.2 };
 export type HitWeight = keyof typeof HIT_STOP;
 
-export const HIT_FLASH = hex("#ffffff");
+export const HIT_FLASH = PURE_WHITE;
 /** How far above the straight line the Bug Tracker flies at the top of its arc. */
 const THROW_ARC = 34;
 const DAMAGE_TEXT = hex("#ff6a5a");
 const HEAL_TEXT = hex("#70ff90");
-export const MISS_TEXT = hex("#e8eef8");
+export const MISS_TEXT = TEXT;
 const CRIT_TEXT = hex("#ffe040");
 export const TINTS = {
   heal: hex("#6dff6d"),
@@ -115,8 +116,8 @@ export function* lunge(ctx: AnimationContext, side: Side): Script {
   });
 }
 
-export function* hop(a: ActorView): Script {
-  yield* tween(0.25, (p) => {
+export function* hop(a: ActorView, seconds = 0.25): Script {
+  yield* tween(seconds, (p) => {
     a.dy = -5 * Math.sin(p * Math.PI);
   });
 }

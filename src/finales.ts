@@ -1,4 +1,5 @@
 /** What the Finales draw over the field: the FILED stamp on its ticket, and the kernel panic's text console. */
+
 import { type AnimationContext, shakeScreen } from "./animations";
 import { FIELD_HEIGHT, FIELD_WIDTH } from "./arenas";
 import { TAIL } from "./chrome";
@@ -7,6 +8,7 @@ import { BOX_WIDTH, BOXES, ICONS } from "./field";
 import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
 import type { Rect } from "./input";
 import type { Outcome } from "./model";
+import { LED_GREEN } from "./palette";
 import { type Script, sleep, tween } from "./script";
 
 /** Drawn over the field after the banner, under the toast and the icons. */
@@ -82,7 +84,7 @@ export const LED_SECONDS = 0.2;
 const CONSOLE_TEXT = hex("#aaaaaa");
 const KEYS_BG = hex("#1c1c22");
 const KEYS_LABEL = hex("#8a8a94");
-const LED_ON = hex("#3cff6a");
+const LED_ON = LED_GREEN;
 const LED_OFF = hex("#2c3a30");
 const BLACK = 0xff000000;
 

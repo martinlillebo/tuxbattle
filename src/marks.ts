@@ -1,6 +1,8 @@
 /** Status marks: lasting signs of a Combatant's status, worked out from its snapshot and the idle clock. */
+
 import { hex, mix, type Picture } from "./draw";
 import type { Color } from "./framebuffer";
+import { PURE_WHITE, SILHOUETTE } from "./palette";
 
 export interface Dot {
   x: number;
@@ -11,7 +13,7 @@ export interface Dot {
 export const CONFUSED_FRONT = hex("#ffd84a");
 export const CONFUSED_BACK = hex("#b08a20");
 export const ORBIT_SECONDS = 1.4;
-export const GLINT_CORE = hex("#ffffff");
+export const GLINT_CORE = PURE_WHITE;
 export const GLINT_RAYS = hex("#9ccfff");
 export const GLINT_EVERY = 2.5;
 export const GLINT_SECONDS = 0.4;
@@ -136,7 +138,7 @@ export function shimmering(t: number): boolean {
 }
 
 const QUESTION = ["##.", "..#", ".#.", "...", ".#."];
-const OUTLINE = hex("#101018");
+const OUTLINE = SILHOUETTE;
 
 interface Offset {
   dx: number;

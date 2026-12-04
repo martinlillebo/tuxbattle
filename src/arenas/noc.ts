@@ -1,6 +1,8 @@
 /** The NOC: a wall of monitors graphing prod; every hit spikes the graphs red. */
+
 import { blit, drawTiny, fillRect, hex, type Picture, tinyWidth } from "../draw";
 import type { Color, Framebuffer } from "../framebuffer";
+import { LED_GREEN } from "../palette";
 import { type Arena, ellipse, FIELD_HEIGHT, FIELD_WIDTH, fieldPixels, type Moment, tiledRoom } from "./common";
 
 const WALL: [Color, Color] = [hex("#080c14"), hex("#121a28")];
@@ -9,7 +11,7 @@ const BEZEL = hex("#2c3344");
 const SCREEN = hex("#04100c");
 const DESK = hex("#161b26");
 const DESK_EDGE = hex("#38404f");
-const GRAPH_COLORS = [hex("#3cff6a"), hex("#ffb000"), hex("#4ad8ff")];
+const GRAPH_COLORS = [LED_GREEN, hex("#ffb000"), hex("#4ad8ff")];
 const GRAPH_SPIKE = hex("#ff3a3a");
 const SLA_OK = "99.9%";
 const SLA_BREACHED = "97.3%";

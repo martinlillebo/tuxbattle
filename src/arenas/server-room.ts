@@ -1,6 +1,8 @@
 /** The Server room: racks with blinking LEDs, which flash red in unison in an alarm. */
+
 import { blit, hex, type Picture } from "../draw";
 import type { Color, Framebuffer } from "../framebuffer";
+import { LED_GREEN } from "../palette";
 import { type Arena, ellipse, FIELD_HEIGHT, FIELD_WIDTH, fieldPixels, type Moment, tiledRoom } from "./common";
 
 const WALL: [Color, Color] = [hex("#0c121c"), hex("#1a2638")];
@@ -8,7 +10,7 @@ const FLOOR: [Color, Color] = [hex("#2d405a"), hex("#526d8d")];
 const RACK = hex("#0d131d");
 const RACK_FRAME = hex("#26354b");
 const RACK_UNIT = hex("#162131");
-const LED_COLORS = [hex("#3cff6a"), hex("#3cff6a"), hex("#ffb000"), hex("#4aa8ff")];
+const LED_COLORS = [LED_GREEN, LED_GREEN, hex("#ffb000"), hex("#4aa8ff")];
 const LED_OFF = hex("#22303f");
 const LED_ALARM = hex("#ff2a2a");
 const PAD_RIM = hex("#7593b4");

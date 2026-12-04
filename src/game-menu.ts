@@ -1,10 +1,12 @@
 /** The Menu and the Help screen: UI only; the scene and the Game act on what it returns. */
+
 import { ARENAS } from "./arenas";
 import { DIALOG_BOX, drawBox } from "./chrome";
-import { drawText, drawTiny, hex, textWidth } from "./draw";
-import type { Framebuffer } from "./framebuffer";
+import { drawText, drawTiny, textWidth } from "./draw";
+import { type Framebuffer, HEIGHT, WIDTH } from "./framebuffer";
 import { contains, type Rect } from "./input";
 import { drawEntryList, drawInfoPanel, type Entry, FLAVOR, INFO, NUDGE_AT, NUDGE_PERIOD, TEXT_SHADOW } from "./menu";
+import { WHITE } from "./palette";
 import { RANDOM_ARENA, type Settings } from "./settings";
 
 export type MenuAction = "arena" | "weather" | "music" | "sound" | "newBattle" | "help" | "exit";
@@ -12,10 +14,9 @@ const ACTIONS: readonly MenuAction[] = ["arena", "weather", "music", "sound", "n
 const LABELS = ["ARENA", "WEATHER", "MUSIC", "SOUND", "NEW BATTLE", "HELP", "EXIT"];
 const MUSIC_NAMES = ["off", "quiet", "medium", "loud"];
 
-const WHITE = hex("#f8f8f8");
 const ROW = 12;
 const BOX_W = 8 + 10 + textWidth("NEW BATTLE") + 4;
-const BOX: Rect = { x: 240 - 2 - BOX_W, y: 13, w: BOX_W, h: 8 + ACTIONS.length * ROW };
+const BOX: Rect = { x: WIDTH - 2 - BOX_W, y: 13, w: BOX_W, h: 8 + ACTIONS.length * ROW };
 const ROWS: Rect[] = ACTIONS.map((_, i) => ({ x: BOX.x + 4, y: BOX.y + 4 + i * ROW, w: BOX.w - 8, h: ROW }));
 
 const HELP_ROWS: [string, string][] = [
@@ -128,7 +129,7 @@ export class GameMenu {
   }
 
   private drawHelp(fb: Framebuffer): void {
-    drawBox(fb, 0, 0, 240, 160, DIALOG_BOX);
+    drawBox(fb, 0, 0, WIDTH, HEIGHT, DIALOG_BOX);
     drawText(fb, "KEYS", 10, 8, INFO, TEXT_SHADOW);
     HELP_ROWS.forEach(([keys, what], i) => {
       const y = 24 + i * 12;

@@ -1,6 +1,8 @@
 /** The Cloud: a sea of clouds; its Weather is outage storms. */
+
 import { blit, hex, mix, type Picture } from "../draw";
 import type { Color, Framebuffer } from "../framebuffer";
+import { BLACK, PURE_WHITE, TEXT } from "../palette";
 import { SeededRandom } from "../rng";
 import { type Arena, ellipse, FIELD_HEIGHT, FIELD_WIDTH, fieldPixels, type Moment, puff } from "./common";
 
@@ -9,9 +11,9 @@ const LOW_SKY = hex("#8cc4ff");
 const SEA_TOP = hex("#f4f8ff");
 const SEA_SHADE = hex("#b8cce8");
 const SEA_DEEP = hex("#9ab4dc");
-const PUFF = hex("#ffffff");
+const PUFF = PURE_WHITE;
 const PUFF_SHADE = hex("#c4d4ec");
-const PLANE = hex("#e8eef8");
+const PLANE = TEXT;
 const PLANE_RED = hex("#ff4040");
 const BOLT = hex("#fff3a0");
 const BLINK_HZ = 6;
@@ -26,7 +28,7 @@ type Tone = "overcast" | "lit" | "outage";
 const TONES: Record<Tone, [Color, number]> = {
   overcast: [hex("#2c3444"), 0.35],
   lit: [hex("#f4f6ff"), 0.55],
-  outage: [hex("#000000"), 0.55],
+  outage: [BLACK, 0.55],
 };
 
 /** When strike `n` falls: somewhere in its own period, the same every time. */

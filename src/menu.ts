@@ -1,8 +1,10 @@
 /** The bottom panel, Gen 3 style: battle text typed into a dialog box, the Action buttons, and the lists. */
+
 import { BUTTONS, type ButtonStyle, buttonFace, DIALOG_BOX, drawBox, drawButton, MENU_BOX, PROMPT_BOX } from "./chrome";
 import { CHAR_WIDTH, drawText, hex, textWidth, wrap } from "./draw";
-import type { Color, Framebuffer } from "./framebuffer";
+import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
 import { contains, type Rect } from "./input";
+import { DARK_TEXT, WHITE } from "./palette";
 
 export const PANEL_Y = 112;
 export const PANEL_HEIGHT = 48;
@@ -17,9 +19,7 @@ const MORE_SHOWN = 0.5;
 export const NUDGE_PERIOD = 0.8;
 export const NUDGE_AT = 0.55;
 
-const WHITE = hex("#f8f8f8");
 export const TEXT_SHADOW = hex("#18303c");
-const DARK_TEXT = hex("#404040");
 const DARK_SHADOW = hex("#d0d0c8");
 const DISABLED = hex("#b8b8b8");
 const MORE = hex("#ff7a6a");
@@ -52,7 +52,7 @@ export const ACTIONS: readonly Action[] = [
   { label: "RUN", style: BUTTONS.run },
 ];
 
-const PANEL: Rect = { x: 0, y: PANEL_Y, w: 240, h: PANEL_HEIGHT };
+const PANEL: Rect = { x: 0, y: PANEL_Y, w: WIDTH, h: PANEL_HEIGHT };
 const BUTTON_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({
   x: 122 + (i % 2) * 59,
   y: 115 + Math.floor(i / 2) * 22,
@@ -61,8 +61,8 @@ const BUTTON_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({
 }));
 /** Lists sit in the panel's right part, wide enough for "Bug Tracker ×3"; the info box fills the rest. */
 const LIST_W = 8 + 10 + 14 * CHAR_WIDTH + 4;
-const LIST_BOX: Rect = { x: 240 - LIST_W, y: PANEL_Y, w: LIST_W, h: PANEL_HEIGHT };
-const INFO_BOX: Rect = { x: 0, y: PANEL_Y, w: 240 - LIST_W, h: PANEL_HEIGHT };
+const LIST_BOX: Rect = { x: WIDTH - LIST_W, y: PANEL_Y, w: LIST_W, h: PANEL_HEIGHT };
+const INFO_BOX: Rect = { x: 0, y: PANEL_Y, w: WIDTH - LIST_W, h: PANEL_HEIGHT };
 const ENTRY_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({ x: LIST_BOX.x + 4, y: 114 + i * 10, w: LIST_W - 8, h: 10 }));
 
 /** A small pill button with a label, e.g. USE in a list's info box. */

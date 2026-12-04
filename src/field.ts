@@ -1,4 +1,5 @@
 /** The battlefield: Arena, platforms, Combatants, status boxes, floating text and the Outcome banner. */
+
 import { ALARM_TINT, ARENAS, type Arena, FIELD_HEIGHT, FIELD_WIDTH, type Moment } from "./arenas";
 import {
   drawBox,
@@ -21,6 +22,7 @@ import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
 import type { Rect } from "./input";
 import { chevrons, confusion, DULL, dullAmount, glint, headTop, question, sag, shimmering } from "./marks";
 import type { Combatant, Side } from "./model";
+import { BLACK, DARK_TEXT, PANEL_FILL, SILHOUETTE, TEXT } from "./palette";
 import type { Prop } from "./props";
 import { frame, type Sheet, type Sheets, sheetFor } from "./sprites";
 import { statusTags } from "./text";
@@ -114,7 +116,7 @@ const PLATFORMS: Record<Side, { x: number; y: number; rx: number; ry: number }> 
   OPPONENT: { x: 176, y: 62, rx: 46, ry: 9 },
   RESPONDER: { x: 64, y: 106, rx: 56, ry: 10 },
 };
-const NAME = hex("#404040");
+const NAME = DARK_TEXT;
 const NAME_SHADOW = hex("#d0d0b8");
 /** Lowest a `?` may start: its outline stays below the Opponent's status box (Responder) or the icons (Opponent). */
 const RESPONDER_QUESTION_MIN = BOXES.OPPONENT.y + BOXES.OPPONENT.h + 2;
@@ -231,7 +233,7 @@ export class Field {
     for (const f of this.floaters) {
       const rise = Math.min(1, f.age / 0.3) * 8;
       const x = Math.round(f.x - tinyWidth(f.text) / 2);
-      drawTiny(fb, f.text, x, Math.round(f.y - rise), f.color, hex("#101018"));
+      drawTiny(fb, f.text, x, Math.round(f.y - rise), f.color, SILHOUETTE);
     }
     if (this.banner) this.drawBanner(fb, this.banner);
     this.finale?.draw(fb, t);
@@ -316,9 +318,9 @@ export class Field {
     const center = PLATFORMS[banner.over].x;
     const x = Math.max(2, Math.min(WIDTH - w - 2, Math.round(center - w / 2)));
     const y = BOXES.OPPONENT.y + BOXES.OPPONENT.h;
-    drawBox(fb, x, y, w, h, { ...STATUS_BOX, fill: hex("#202830") }, 1);
-    drawText(fb, banner.title, x + (w - textWidth(banner.title)) / 2, y + 4, banner.color, hex("#000000"));
-    drawText(fb, banner.subtitle, x + (w - textWidth(banner.subtitle)) / 2, y + 15, hex("#e8eef8"), hex("#000000"));
+    drawBox(fb, x, y, w, h, { ...STATUS_BOX, fill: PANEL_FILL }, 1);
+    drawText(fb, banner.title, x + (w - textWidth(banner.title)) / 2, y + 4, banner.color, BLACK);
+    drawText(fb, banner.subtitle, x + (w - textWidth(banner.subtitle)) / 2, y + 15, TEXT, BLACK);
   }
 
   /** A toast: a small dark box centred on the field, just below the Opponent's status box. */
@@ -326,8 +328,8 @@ export class Field {
     const w = textWidth(text) + 10;
     const x = Math.round((WIDTH - w) / 2);
     const y = BOXES.OPPONENT.y + BOXES.OPPONENT.h + 2;
-    drawBox(fb, x, y, w, 13, { ...STATUS_BOX, fill: hex("#202830") }, 1);
-    drawText(fb, text, x + 5, y + 2, hex("#e8eef8"), hex("#000000"));
+    drawBox(fb, x, y, w, 13, { ...STATUS_BOX, fill: PANEL_FILL }, 1);
+    drawText(fb, text, x + 5, y + 2, TEXT, BLACK);
   }
 
   private drawIcons(fb: Framebuffer): void {
@@ -346,6 +348,13 @@ export class Field {
   /** Show a toast for a moment, replacing any earlier one. */
   say(text: string): void {
     this.toast = { text, age: 0 };
+  }
+
+  /** Advance the idle clock `t` by `dt` and update; returns the sound the Arena cues across that step. */
+  advance(t: number, dt: number): string | undefined {
+    const before = this.moment(t);
+    this.update(dt);
+    return this.arena.cue?.(before, this.moment(t + dt));
   }
 
   update(dt: number): void {

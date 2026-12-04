@@ -1,12 +1,14 @@
 /** Route 404: a grass route; its Weather is packet-loss rain. */
+
 import { blit, hex, mix, type Picture } from "../draw";
 import type { Color, Framebuffer } from "../framebuffer";
+import { PURE_WHITE } from "../palette";
 import { SeededRandom } from "../rng";
 import { type Arena, ellipse, FIELD_HEIGHT, FIELD_WIDTH, fieldPixels, type Moment } from "./common";
 
 const SKY_TOP = hex("#68b8f0");
 const SKY_LOW = hex("#c8ecff");
-const CLOUD = hex("#ffffff");
+const CLOUD = PURE_WHITE;
 const CLOUD_SHADE = hex("#d8eefc");
 const TREES = hex("#2c7a3c");
 const TREES_LIGHT = hex("#3c9a4a");

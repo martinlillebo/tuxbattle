@@ -48,9 +48,7 @@ function* patch(ctx: AnimationContext, user: Side): Script {
   let fold = 0;
   f.props = [(fb) => drawDiffHunk(fb, left, top, shown, wiped, fold)];
   yield* all(
-    tween(0.3, (p) => {
-      a.dy = -5 * Math.sin(p * Math.PI);
-    }),
+    hop(a, 0.3),
     tween(0.25, (p) => {
       shown = Math.ceil(p * 5);
     }),
@@ -85,12 +83,7 @@ function* hardening(ctx: AnimationContext, user: Side): Script {
       yield* sleep(0.12);
     }
   };
-  yield* all(
-    tween(0.4, (p) => {
-      a.dy = -5 * Math.sin(p * Math.PI);
-    }),
-    tick(),
-  );
+  yield* all(hop(a, 0.4), tick());
   a.dy = 0;
   yield* tween(0.12, (p) => {
     drop = Math.round(30 * easeIn(p));
@@ -109,9 +102,7 @@ function* bisect(ctx: AnimationContext, user: Side): Script {
   const xs = commitRow(near.x + near.w - 6, near.x + near.w + 42, BISECT_COMMITS);
   const colors = Array.from({ length: BISECT_COMMITS }, () => COMMIT);
   f.props = [(fb) => drawCommits(fb, xs, y, colors)];
-  const hop = tween(0.35, (p) => {
-    a.dy = -5 * Math.sin(p * Math.PI);
-  });
+  const jump = hop(a, 0.35);
   const search = function* (): Script {
     yield* sleep(0.03);
     let [lo, hi] = [0, BISECT_COMMITS - 1];
@@ -134,7 +125,7 @@ function* bisect(ctx: AnimationContext, user: Side): Script {
     }
     colors[lo] = FIRST_BAD;
   };
-  yield* all(hop, search());
+  yield* all(jump, search());
   a.dy = 0;
   const x = xs[FIRST_BAD_COMMIT] ?? 0;
   f.props = [(fb) => drawCommit(fb, x, y, FIRST_BAD)];
@@ -179,10 +170,12 @@ function* fridayHotfix(ctx: AnimationContext, user: Side, sound: string): Script
   const top = Math.round(Math.min(me.y + me.h * 0.3, 66 - PAGE_HEIGHT));
   let drop = -10;
   f.props = [(fb) => drawCalendarPage(fb, left, top + drop, Math.floor(ctx.clock / 0.25) % 2 === 0)];
-  yield* tween(0.3, (p) => {
-    a.dy = -5 * Math.sin(p * Math.PI);
-    drop = Math.round(-10 * (1 - easeOut(p)));
-  });
+  yield* all(
+    hop(a, 0.3),
+    tween(0.3, (p) => {
+      drop = Math.round(-10 * (1 - easeOut(p)));
+    }),
+  );
   a.dy = 0;
   ctx.strike = (hits) => forcePush(ctx, user, foe, sound, hits, (d) => (drop = d));
 }

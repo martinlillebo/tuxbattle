@@ -70,6 +70,8 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **Confused**: A status effect from Prompt injection. A confused Combatant may hit itself instead of using its Move.
 
+**Automation**: A lasting effect the SysAdmin's Automate sets up on the Opponent: at the end of every later Turn it costs the Opponent a share of its max HP, until the Battle ends. A Combatant has at most one.
+
 **Critical hit**: A hit that deals 1.5× damage. 0-day exploit is much more likely to land one.
 
 **Level**: The tag in a status box where Gen 3 shows the level: a Responder's version (Tux's kernel, `v6.12`) and an Opponent's severity (such as `SEV1`). Purely cosmetic; the rules have no levels.

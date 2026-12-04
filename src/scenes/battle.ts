@@ -23,16 +23,21 @@ import {
   STAT_LABEL,
 } from "../model";
 import {
+  CARD_SIZE,
   COMMIT,
   COMMIT_BAD,
   COMMIT_GOOD,
+  CONTROLS,
   commitRow,
   DOT,
   drawCalendarPage,
+  drawChecklist,
   drawCommit,
   drawCommits,
+  drawDiffHunk,
   drawPushArrow,
   FIRST_BAD,
+  HUNK_SIZE,
   PAGE_HEIGHT,
   PAGE_SIZE,
   PROBE,
@@ -632,7 +637,9 @@ export class BattleScene implements Scene {
           this.field.effects.glitch(this.field.bounds(side), 0.4);
           yield* sleep(0.4);
         }
-        if (event.move?.id === "git_bisect") yield* this.bisect(side);
+        if (event.move?.id === "patch") yield* this.patch(side);
+        else if (event.move?.id === "cis_hardening") yield* this.hardening(side);
+        else if (event.move?.id === "git_bisect") yield* this.bisect(side);
         else if (event.move?.id === "friday_hotfix") yield* this.fridayHotfix(side, event.move.sound);
         else if (event.move && isTargeted(event.move.effect)) yield* this.lunge(side);
         else yield* this.hop(a);
@@ -778,6 +785,68 @@ export class BattleScene implements Scene {
       a.dx = toward * 12 * (1 - p);
       a.dy = -toward * 4 * (1 - p);
     });
+  }
+
+  /** Patch: a diff hunk appears beside the user row by row, the red lines are struck out, and it folds into the user as applied. */
+  private *patch(user: Side): Script {
+    const f = this.field;
+    const a = f.actors[user];
+    const me = f.bounds(user);
+    let left = Math.round(user === "RESPONDER" ? me.x + me.w + 28 - HUNK_SIZE.width : me.x - 28);
+    const top = 42;
+    let shown = 0;
+    let wiped = 0;
+    let fold = 0;
+    f.props = [(fb) => drawDiffHunk(fb, left, top, shown, wiped, fold)];
+    yield* all(
+      tween(0.3, (p) => {
+        a.dy = -5 * Math.sin(p * Math.PI);
+      }),
+      tween(0.25, (p) => {
+        shown = Math.ceil(p * 5);
+      }),
+    );
+    a.dy = 0;
+    yield* tween(0.15, (p) => {
+      wiped = p;
+    });
+    const toward = me.x + me.w / 2 - HUNK_SIZE.width / 2 - left;
+    const from = left;
+    yield* tween(0.2, (p) => {
+      fold = easeIn(p);
+      left = Math.round(from + toward * easeIn(p));
+    });
+    f.props = [];
+  }
+
+  /** CIS Hardening: a benchmark checklist card appears beside the user, its boxes tick one by one, then it drops away. */
+  private *hardening(user: Side): Script {
+    const f = this.field;
+    const a = f.actors[user];
+    const me = f.bounds(user);
+    const left = Math.round(user === "RESPONDER" ? me.x + me.w + 28 - CARD_SIZE.width : me.x - 28);
+    const top = 42;
+    let ticks = 0;
+    let drop = 0;
+    f.props = [(fb) => drawChecklist(fb, left, top + drop, ticks)];
+    const tick = function* (): Script {
+      yield* sleep(0.06);
+      for (let i = 1; i <= CONTROLS.length; i++) {
+        ticks = i;
+        yield* sleep(0.12);
+      }
+    };
+    yield* all(
+      tween(0.4, (p) => {
+        a.dy = -5 * Math.sin(p * Math.PI);
+      }),
+      tick(),
+    );
+    a.dy = 0;
+    yield* tween(0.12, (p) => {
+      drop = Math.round(30 * easeIn(p));
+    });
+    f.props = [];
   }
 
   /** git bisect: a short row of commits beside Tux halves towards the first bad one, which glows red (with the sound's chime) and waits. */

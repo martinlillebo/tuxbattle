@@ -3,15 +3,22 @@ import { MOVES } from "../src/content";
 import { Framebuffer } from "../src/framebuffer";
 import type { BattleEvent } from "../src/model";
 import {
+  CARD_HEIGHT,
+  CARD_SIZE,
   COMMIT,
   commitRow,
   DOT,
   drawCalendarPage,
+  drawChecklist,
   drawCommit,
   drawCommits,
+  drawDiffHunk,
   drawPushArrow,
+  HUNK_HEIGHT,
+  HUNK_SIZE,
   PAGE_HEIGHT,
   PAGE_SIZE,
+  TICK,
 } from "../src/props";
 import { SeededRandom } from "../src/rng";
 import { type BattleScene, soundFor } from "../src/scenes/battle";
@@ -79,6 +86,37 @@ test("Friday hotfix's explosion is cued by the animation, not by its Event", () 
   expect(soundFor(event("git_bisect"))).toBe("bisect");
 });
 
+test("the diff hunk grows row by row, wipes its red rows and folds away", () => {
+  const draw = (shown: number, wiped = 0, fold = 0) => {
+    const fb = new Framebuffer();
+    drawDiffHunk(fb, 20, 20, shown, wiped, fold);
+    return fb;
+  };
+  const [one, five, wiped, folded] = [draw(1), draw(5), draw(5, 1), draw(5, 0, 1)];
+  expect(painted(five)).toBe(HUNK_SIZE.width * HUNK_HEIGHT);
+  expect(five.pixels).not.toEqual(one.pixels);
+  expect(wiped.pixels).not.toEqual(five.pixels);
+  expect(painted(folded)).toBe(0);
+  for (let y = 0; y < 160; y++) {
+    for (let x = 0; x < 240; x++) {
+      if (five.get(x, y) !== 0)
+        expect(x >= 20 && x < 20 + HUNK_SIZE.width && y >= 20 && y < 20 + HUNK_HEIGHT).toBe(true);
+    }
+  }
+});
+
+test("the checklist ticks its boxes one by one", () => {
+  const draw = (ticks: number) => {
+    const fb = new Framebuffer();
+    drawChecklist(fb, 20, 20, ticks);
+    return fb;
+  };
+  const ticked = (fb: Framebuffer) => fb.pixels.filter((p) => p === TICK).length;
+  expect(ticked(draw(0))).toBe(0);
+  expect(ticked(draw(2))).toBe(2 * ticked(draw(1)));
+  expect(painted(draw(3))).toBe(CARD_SIZE.width * CARD_HEIGHT);
+});
+
 async function turn(seed: number, key: "pick3" | "pick4") {
   const game = await headlessGame({ rng: new SeededRandom(seed), opponent: "bug" });
   settle(game);
@@ -138,11 +176,37 @@ test("Friday hotfix: the page waits, the explosion goes off at the push, before 
   expect(miss).toBeGreaterThan(0);
 });
 
-test("instant mode finishes a git bisect Turn at once, leaving no prop", async () => {
-  const game = await headlessGame({ rng: new SeededRandom(3), opponent: "bug", instant: true });
-  settle(game);
-  const s = game.scene as BattleScene;
-  for (const command of ["pick1", "pick4"] as const) game.input({ command });
-  expect(s.screen).toBe("actions");
-  expect(s.field.props).toHaveLength(0);
+test("instant mode finishes a git bisect, Patch or CIS Hardening Turn at once, leaving no prop", async () => {
+  for (const key of ["pick4", "pick1", "pick2"] as const) {
+    const game = await headlessGame({ rng: new SeededRandom(3), opponent: "bug", instant: true });
+    settle(game);
+    const s = game.scene as BattleScene;
+    for (const command of ["pick1", key] as const) game.input({ command });
+    expect(s.screen).toBe("actions");
+    expect(s.field.props).toHaveLength(0);
+  }
 });
+
+for (const [id, key] of [
+  ["Patch", "pick1"],
+  ["CIS Hardening", "pick2"],
+] as const) {
+  test(`${id} shows a prop with the Move and leaves none behind`, async () => {
+    const game = await headlessGame({ rng: new SeededRandom(1), opponent: "bug" });
+    settle(game);
+    const s = game.scene as BattleScene;
+    for (const command of ["pick1", key] as const) {
+      game.input({ command });
+      advance(game, FRAME);
+      while (s.menu.pressed !== null) advance(game, FRAME);
+    }
+    let max = 0;
+    for (let i = 0; i < 3000 && s.screen === "busy"; i++) {
+      advance(game, FRAME);
+      if (s.menu.waiting && !s.menu.typing) game.input({ command: "confirm" });
+      max = Math.max(max, s.field.props.length);
+    }
+    expect(max).toBeGreaterThan(0);
+    expect(s.field.props).toHaveLength(0);
+  });
+}

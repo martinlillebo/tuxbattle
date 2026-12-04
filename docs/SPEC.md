@@ -198,6 +198,8 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 - **Move animations**, landing on the hit-stop:
   - git bisect: a small `git log` row of eight commits appears on a dark strip beside Tux's head, clear of his status box. Three yellow probes halve it (good commits turn green, bad ones dark red) until the first bad commit glows red, in time with the sound's chime. It waits for the hit, then flies into the Opponent trailing two ghosts as the hit-stop starts (past it on a miss). Props never outlive the Turn.
   - Friday hotfix: a tear-off desk calendar page drops in beside Tux: a red FRI header over 16:55, its colon ticking. On the hit (or miss) the page drops away and `git push --force` goes off: a ring and sparks at Tux, the explosion sound, and a flaming arrow that flies into the Opponent, or over its head on a miss.
+  - Patch: a diff hunk on a dark pane beside Tux (a blue `@@` row, two red `-` rows, two green `+` rows, the code drawn as bars) appears row by row while he hops; the red rows are struck out, then the pane slides into him and folds away before the heal sparkles.
+  - CIS Hardening: a pale `CIS L2` checklist card beside Tux (`1.1.1`, `5.2.4`, `6.1.10`) ticks its boxes green one by one while he hops, then drops away before the shield ring.
 - **Finales** (after the Outcome banner):
   - Won: confetti drifts down over the field.
   - Caught: a red FILED rubber stamp slams onto a cream ticket (`BUG-1337`) in the Opponent's empty spot above the Bug Tracker, in three shrinking frames with a small shake. The resting ticket keeps clear of the banner, the status boxes and the icons.
@@ -277,7 +279,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · sprites.ts (sheets) ─▶ m
 
 ## Status
 
-Updated with every change. Last updated 2026-12-02, at the end of session 12.
+Updated with every change. Last updated 2026-12-04, at the end of session 13.
 
 | Area | Status |
 |---|---|
@@ -300,7 +302,9 @@ Updated with every change. Last updated 2026-12-02, at the end of session 12.
 | Parity: Menu, Help, saved Settings, `?opponent=` | Done (session 8): `src/game-menu.ts`, `src/settings.ts` |
 | Parity: all 30 sound effects | Done (ported with the slice; thunder cued by The Cloud's strikes in session 7) |
 | Chooser: the Responder (only Tux for now) and the Opponent (or RANDOM) before every Battle; the Responder as a concept in content, rules and UI | Done (session 11): `src/scenes/chooser.ts`; adding a Responder is content, art and balance work (see Next up) |
-| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | Planned (sketched in session 11, under *Responders*) |
+| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | Planned (sketched in session 11, under *Responders*); per-Responder Bags are in place (session 13) |
+| Move animations for Patch (a diff hunk) and CIS Hardening (a checklist card) | Done (session 13): `src/props.ts`, `patch()` and `hardening()` in `src/scenes/battle.ts`; not yet seen by the user |
+| Audio on touch: resume on `pointerup` and `touchend` for browsers that don't count `pointerdown` as a gesture | Done (session 13), untested on Chrome for Android and Safari on iOS |
 | Phone playtest (session 12) and its fixes: two-tap picking on touch with NEXT/FIGHT!/USE/SHIFT buttons, the Menu (was the START menu), a RANDOM Arena by default, a Help line for phones | Done (session 12); the user accepted all of it on the phone (Firefox on Android). Chrome and Safari stay untested: the user is fine with that |
 | Hosting | Next (the user picks a host) |
 
@@ -310,15 +314,17 @@ Updated with every change. Last updated 2026-12-02, at the end of session 12.
 
 **Parity is done** (session 8): every Status row but Hosting. Every sheet is hand-pixelled (ADR 0005); the art trial's candidates are in git if ever needed (`93c8c07`).
 
-**Session 12** ran the phone playtest and built its fixes (see the Status row); the user accepted them on the phone. Nothing is half-done. The agreed order from here: **Hosting** (the user picks a host; the build is static), then the **SysAdmin** (see Session 11 below), then animations for Patch and CIS Hardening, then the rest of the Backlog.
+**Session 13** did the work that needed no input from the user, who had no time to help: the Patch and CIS Hardening animations, per-Responder Bags (no behaviour change; balance output identical) and the audio resume on touch. Nothing is half-done. Next session: show the user the two new animations (`bun run dev`, use Patch and CIS Hardening) and adjust if asked; then **Hosting** (the user's blog is on GitHub Pages, so that's the likely host; it needs a remote and pushing, which AGENTS.md forbids today, so settle that rule with the user first), then the **SysAdmin**.
 
-**Session 11** added the Chooser and the Responder concept, and sketched the SysAdmin (nothing half-done in code). The user accepted the Chooser as built. Next: build the SysAdmin. Start by revisiting the Moves with the user (they asked to), then the rest of the sketch under *Responders* (Bag, stats, the back view) and its open points; then, in this order: per-Responder Bags, content, art (`art/sysadmin.ts`, a subagent), idle, balance strategies and targets. See *Adding a Responder* below.
+**Session 12** ran the phone playtest and built its fixes (see the Status row); the user accepted them on the phone. The agreed order from here: **Hosting** (the user picks a host; the build is static), then the **SysAdmin** (see Session 11 below), then animations for Patch and CIS Hardening (done in session 13), then the rest of the Backlog.
+
+**Session 11** added the Chooser and the Responder concept, and sketched the SysAdmin (nothing half-done in code). The user accepted the Chooser as built. Next: build the SysAdmin. Start by revisiting the Moves with the user (they asked to), then the rest of the sketch under *Responders* (Bag, stats, the back view) and its open points; then, in this order: content, art (`art/sysadmin.ts`, a subagent), idle, balance strategies and targets (per-Responder Bags were built in session 13). See *Adding a Responder* below.
 
 **TODO** (from session 10, ordered in session 12):
 
 - [x] **Playtest on phones** (session 12, Firefox on Android 16, the build served on the LAN): rotate hint, scaling, sound, taps and gestures all fine. The user's findings became session 12's changes: two-tap picking on touch, the Menu rename, a RANDOM Arena, a Help line for phones. Not yet tried: Chrome on Android and Safari on iOS (they may be stricter about starting audio; since session 13 audio also resumes on `pointerup` and `touchend`, which count as user gestures for touch where `pointerdown` doesn't, but that is untested on those browsers). To repeat: `bun run build`, then serve `dist/` on `0.0.0.0` (the `dev` script has no `--host`).
 - [ ] **Hosting:** next (session 12's order). The build is static and works from any sub-path and in an iframe, so any static host will do; the user picks one.
-- [ ] **SysAdmin**, then the **Backlog** (below): the Move animations for Patch and CIS Hardening first, then more Opponents, a smarter AI, a Tux back sprite, the on-call campaign.
+- [ ] **SysAdmin**, then the **Backlog** (below): more Opponents, a smarter AI, a Tux back sprite, the on-call campaign. (The Patch and CIS Hardening animations were done in session 13.)
 
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the Battle scene plays. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
@@ -387,7 +393,7 @@ Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin
 ### Backlog
 
 - More Responders (the user's plan): roles such as SysAdmin and Tech Lead. Earlier ideas: Ferris (Rust), Go Gopher, Puffy (OpenBSD), Beastie (BSD), Moby Dock (Docker), Phippy (Kubernetes).
-- A Tux back sprite (Gen 3 convention; the user's call, since Tux's face is his charm); Move animations for Patch and CIS Hardening (Tux's two Moves without one) and the Items.
+- A Tux back sprite (Gen 3 convention; the user's call, since Tux's face is his charm); Move animations for the Items.
 - More Opponents: Race Condition, Zombie Process, Technical Debt. Move animations for the Opponents' signature Moves.
 - A smarter Opponent AI; types and effectiveness; a meaningful Speed stat.
 - An "on-call shift" campaign of several Battles.
@@ -408,3 +414,4 @@ Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin
 - **Session 10 (2026-12-02):** the user accepted session 8's work; status-box names got a narrower word space (EXPIRED CERT clears SEV2); the Bug Tracker's throw, drop, bounce and rock follow the reference; a TODO for the next session.
 - **Session 11 (2026-12-02):** the Responder: Tux became the first of several planned Responders (roles such as SysAdmin and Tech Lead), in content, rules, battle text and sprites; the Chooser before every Battle (Responder, then Opponent or RANDOM), with `?responder=`; the user accepted it. Sketched the SysAdmin; settled that each Responder has its own Bag.
 - **Session 12 (2026-12-02):** ordered the TODOs (phone playtest, Hosting, SysAdmin, then the Backlog); the phone playtest (Firefox on Android) passed, and the user's findings became two-tap picking on touch with pill buttons, the START menu renamed the Menu, a RANDOM Arena as the default, and a Help line for phones; the user accepted them on the phone and reworded Help's pointer lines.
+- **Session 13 (2026-12-04):** Hosting postponed (the user's blog is on GitHub Pages; no time to set it up today). Built what needed no input: Move animations for Patch (a diff hunk) and CIS Hardening (a CIS L2 checklist), by a subagent and reviewed here; per-Responder Bags (`bag` in `RESPONDER_DATA`); audio resumes on `pointerup`/`touchend`.

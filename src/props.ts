@@ -104,3 +104,91 @@ export function drawPushArrow(fb: Framebuffer, tipX: number, tipY: number, angle
     }
   }
 }
+
+const HUNK_HEADER = hex("#6ab4ff");
+const HUNK_DEL = hex("#e85a5a");
+const HUNK_ADD = hex("#5ad86a");
+
+/** Each diff row's code as bar lengths in pixels: `@@`, two removed lines, two added. */
+const HUNK_ROWS: { marker: "@" | "-" | "+"; bars: number[] }[] = [
+  { marker: "@", bars: [10, 5] },
+  { marker: "-", bars: [6, 8, 4] },
+  { marker: "-", bars: [10, 5] },
+  { marker: "+", bars: [6, 8, 5] },
+  { marker: "+", bars: [8, 5, 3] },
+];
+export const HUNK_SIZE = { width: 32, row: 6, pad: 2 };
+export const HUNK_HEIGHT = HUNK_ROWS.length * HUNK_SIZE.row + HUNK_SIZE.pad * 2;
+
+/**
+ * A diff hunk on a dark pane: a light-blue `@@` header, two red `-` rows, two green `+` rows, each code line a few bars.
+ * `shown` rows are drawn (fractions don't count); `wiped` (0..1) blanks the red rows left to right; `fold` (0..1) shrinks the pane towards its centre, hiding the rows once past 0.4.
+ */
+export function drawDiffHunk(fb: Framebuffer, left: number, top: number, shown: number, wiped = 0, fold = 0): void {
+  const { width, row, pad } = HUNK_SIZE;
+  if (fold > 0.4) {
+    const squash = (fold - 0.4) / 0.6;
+    const w = Math.max(0, Math.round(width * (1 - squash)));
+    const h = Math.max(0, Math.round(HUNK_HEIGHT * (1 - squash)));
+    fillRect(fb, left + (width - w) / 2, top + (HUNK_HEIGHT - h) / 2, w, h, PANE);
+    return;
+  }
+  fillRect(fb, left, top, width, HUNK_HEIGHT, PANE);
+  const rows = Math.min(HUNK_ROWS.length, Math.floor(shown));
+  for (let i = 0; i < rows; i++) {
+    const { marker, bars } = HUNK_ROWS[i] ?? { marker: "@" as const, bars: [] };
+    const y = top + pad + i * row;
+    const color = marker === "@" ? HUNK_HEADER : marker === "-" ? HUNK_DEL : HUNK_ADD;
+    if (marker !== "@") fillRect(fb, left + 2, y + 2, 3, 1, color);
+    if (marker === "+") fillRect(fb, left + 3, y + 1, 1, 3, color);
+    if (marker === "@") fillRect(fb, left + 2, y + 2, 2, 1, color);
+    let x = left + 7;
+    const wipeTo = left + 7 + Math.round((width - 9) * wiped);
+    for (const bar of bars) {
+      fillRect(fb, x, y + 1, bar, 3, color);
+      x += bar + 2;
+    }
+    if (marker === "-" && wiped > 0) {
+      fillRect(fb, left + 7, y + 1, wipeTo - left - 7, 3, PANE);
+      fillRect(fb, left + 2, y + 2, wipeTo - left - 2, 1, HUNK_DEL);
+    }
+  }
+}
+
+const CARD = hex("#f8f6ec");
+const CARD_HEADER = hex("#2a4a7a");
+const CARD_HEADER_TEXT = hex("#f8f6ec");
+const CARD_TEXT = hex("#202028");
+const BOX_EDGE = hex("#6a7488");
+export const TICK = hex("#1fae3a");
+
+export const CONTROLS = ["1.1.1", "5.2.4", "6.1.10"];
+export const CARD_SIZE = { width: tinyWidth("6.1.10") + 13, header: 8, row: 8, pad: 2, box: 5 };
+export const CARD_HEIGHT = CARD_SIZE.header + CONTROLS.length * CARD_SIZE.row + CARD_SIZE.pad;
+
+/** A CIS benchmark checklist card: a `CIS L2` header and three controls, each with a box that is ticked once `ticks` (0..3) reaches it. */
+export function drawChecklist(fb: Framebuffer, left: number, top: number, ticks: number): void {
+  const { width, header, row, pad, box } = CARD_SIZE;
+  fillRect(fb, left, top, width, CARD_HEIGHT, CARD);
+  fillRect(fb, left, top, width, header, CARD_HEADER);
+  drawTiny(fb, "CIS L2", left + Math.floor((width - tinyWidth("CIS L2")) / 2), top + 1, CARD_HEADER_TEXT);
+  CONTROLS.forEach((id, i) => {
+    const y = top + header + pad + i * row - 1;
+    const x = left + 3;
+    fillRect(fb, x, y, box, box, BOX_EDGE);
+    fillRect(fb, x + 1, y + 1, box - 2, box - 2, CARD);
+    if (ticks >= i + 1) {
+      for (const [dx, dy] of [
+        [0, 2],
+        [1, 3],
+        [2, 2],
+        [3, 1],
+        [4, 0],
+      ] as const) {
+        fb.set(x + dx, y + dy, TICK);
+        fb.set(x + dx, y + dy + 1, TICK);
+      }
+    }
+    drawTiny(fb, id, x + box + 3, y, CARD_TEXT);
+  });
+}

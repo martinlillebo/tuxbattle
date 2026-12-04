@@ -1,4 +1,4 @@
-/** The Chooser: before every Battle, LOPS picks the Responder to send out and then the Opponent (or RANDOM). */
+/** The Chooser: before every Battle, the player picks the Responder to send out and then the Opponent (or RANDOM). */
 
 import { drawBox, STATUS_BOX } from "../chrome";
 import {

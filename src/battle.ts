@@ -123,7 +123,7 @@ export class Battle {
     }
   }
 
-  // ---- LOPS's choices: Fight, Bag, Run ----
+  // ---- The player's choices: Fight, Bag, Run ----
 
   /** Fight: the Responder uses a Move, the Opponent answers. The faster Combatant goes first. */
   playTurn(move: Move): BattleEvent[] {
@@ -145,7 +145,7 @@ export class Battle {
     return this.turn(() => this.applyItem(item), true);
   }
 
-  /** Run: LOPS abandons the Battle, and the infrastructure with it. */
+  /** Run: the player abandons the Battle, and the infrastructure with it. */
   run(): BattleEvent[] {
     if (this.over) return [];
     this.outcome = "fled";
@@ -174,14 +174,14 @@ export class Battle {
       this.outcome = "won";
       return [
         this.event(`${this.opponent.name} was squashed!`, "fainted", this.opponent),
-        this.event("LOPS wins! Closing ticket as RESOLVED."),
+        this.event("You win! Closing ticket as RESOLVED."),
       ];
     }
     if (this.responder.fainted) {
       this.outcome = "lost";
       return [
         this.event(`${this.responder.name} fainted...`, "fainted", this.responder),
-        this.event("LOPS whited out. Kernel panic!"),
+        this.event("You whited out. Kernel panic!"),
       ];
     }
     return [];
@@ -198,7 +198,7 @@ export class Battle {
     const me = this.responder;
     const article = /^[aeiou]/i.test(item.name) ? "an" : "a";
     const events = [
-      this.event(`LOPS used ${article} ${item.name}!\n  » ${this.say(item.flavor)}`, "item_used", me, { item }),
+      this.event(`You used ${article} ${item.name}!\n  » ${this.say(item.flavor)}`, "item_used", me, { item }),
     ];
     switch (item.effect) {
       case "restore_hp": {

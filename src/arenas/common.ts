@@ -14,7 +14,7 @@ export interface Moment {
   alarm: boolean;
   /** 1 the moment a hit lands, fading to 0. */
   spike: number;
-  /** LOPS has switched Weather on. */
+  /** The player has switched Weather on. */
   weather: boolean;
 }
 

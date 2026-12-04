@@ -1,6 +1,6 @@
 # Tuxbattle
 
-A Pokémon-style battle in the browser. LOPS sends out Tux to deal with trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert, or DNS (it's always DNS).
+A Pokémon-style battle in the browser. The player sends out Tux to deal with trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert, or DNS (it's always DNS).
 
 Work in progress: a rebuild of a terminal game. See [`docs/SPEC.md`](docs/SPEC.md) for what it will be and how far it has got.
 

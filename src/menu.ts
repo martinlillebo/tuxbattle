@@ -105,7 +105,7 @@ export class Menu {
   typed = 0;
   /** The time the page finished typing, for the ▼ blink. */
   private finishedAt = 0;
-  /** Whether the ▼ shows: the page is typed and waits for LOPS. */
+  /** Whether the ▼ shows: the page is typed and waits for the player. */
   waiting = false;
 
   // ---- choosing ----

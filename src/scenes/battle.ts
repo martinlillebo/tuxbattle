@@ -459,7 +459,7 @@ export class BattleScene implements Scene {
     this.menu.waiting = false;
   }
 
-  /** Battle text alongside an animation: the first page types while it plays; every page waits for LOPS. */
+  /** Battle text alongside an animation: the first page types while it plays; every page waits for the player. */
   private *say(lines: Line[], animation?: Script): Script {
     const pages = Menu.pages(lines);
     for (const [i, page] of pages.entries()) {
@@ -497,7 +497,7 @@ export class BattleScene implements Scene {
     yield* this.say([{ text: appeared, color: WHITE }], all(fillIn, slideBox(this.ctx, "OPPONENT")));
     foe.tint = undefined;
     this.game.audio.effect("pop");
-    const sentOut = `LOPS sent out ${this.battle.responder.name.toUpperCase()}!`;
+    const sentOut = `Go! ${this.battle.responder.name.toUpperCase()}!`;
     yield* this.say([{ text: sentOut, color: WHITE }], all(popOut(me), slideBox(this.ctx, "RESPONDER")));
     this.showActions();
   }

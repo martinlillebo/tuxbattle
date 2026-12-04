@@ -45,9 +45,9 @@ export interface GameOptions {
   rng?: Random;
   /** Fight this Opponent every Battle; by default each Battle picks one at random. */
   opponent?: OpponentId;
-  /** Send out this Responder every Battle; by default LOPS chooses in the Chooser. */
+  /** Send out this Responder every Battle; by default the player chooses in the Chooser. */
   responder?: ResponderId;
-  /** No waiting: animations and text finish at once and messages don't wait for LOPS (tests and tools). */
+  /** No waiting: animations and text finish at once and messages don't wait for the player (tests and tools). */
   instant?: boolean;
   /** Start with the Title screen (the default) or straight in a Battle. */
   title?: boolean;

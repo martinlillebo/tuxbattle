@@ -7,7 +7,7 @@
  * `--sheet tux=art/tux-hand` swaps in a candidate sheet: PATH.png laid out as described by PATH.json (the
  * `sheets.json` format). The Battle's intro plays first (unless --title). `--keys` is a space-separated list of keys to press: key names
  * as the browser reports them or short ones (enter, esc, up, down, left, right, space); "wait" plays on until
- * LOPS has to choose, letting each message go once typed; "@0.5" plays on for 0.5 s.
+ * the player has to choose, letting each message go once typed; "@0.5" plays on for 0.5 s.
  */
 import { parseArgs } from "node:util";
 import { isOpponentId } from "../src/content";

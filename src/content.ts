@@ -3,7 +3,7 @@
  * Rules (damage formula, Turn order, catch maths) live in battle.ts.
  * After editing, run `bun tools/balance.ts` and compare with the targets in docs/SPEC.md.
  *
- * - A Combatant is either a Responder (LOPS sends one out) or an Opponent; LOPS chooses both before each Battle.
+ * - A Combatant is either a Responder (the player sends one out) or an Opponent; the player chooses both before each Battle.
  * - `level` is shown in the status box where Gen 3 shows the level (at most 6 characters); cosmetic.
  * - `blurb` is the one-line description in the chooser.
  * - Messages, intros and Item texts may name the Opponent as {opponent} and the Responder as {responder}.
@@ -82,7 +82,7 @@ type CombatantData = Omit<CombatantSpec, "id" | "moves" | "intro"> & { moves: Mo
 /** A Bag: how many of each Item, in menu order. */
 export type Bag = Partial<Record<ItemId, number>>;
 
-// The Responders LOPS can send out, in the order the chooser lists them, each with its own Bag.
+// The Responders the player can send out, in the order the chooser lists them, each with its own Bag.
 // biome-ignore format: one line per entry reads like a table
 const RESPONDER_DATA = {
   tux: { name: "Tux", level: "v6.12", blurb: "The Linux penguin. Patches, hardens, and pushes on Fridays.", hp: 120, attack: 55, defense: 50, speed: 60, moves: ["patch", "cis_hardening", "friday_hotfix", "git_bisect"], bag: { vm_snapshot: 1, playbook: 2, bug_tracker: 3 } },
@@ -113,11 +113,11 @@ export const COMBATANTS: Record<CombatantId, CombatantSpec> = mapEntries(
   }),
 );
 
-/** The Responders LOPS can send out, in the chooser's order. */
+/** The Responders the player can send out, in the chooser's order. */
 export const RESPONDER_IDS = Object.keys(RESPONDER_DATA) as ResponderId[];
 /** Each Responder's Bag at the start of a Battle. */
 export const BAGS: Record<ResponderId, Readonly<Bag>> = mapEntries(RESPONDER_DATA, (_, data) => data.bag);
-/** The Responder when LOPS doesn't choose (tests, tools). */
+/** The Responder when the player doesn't choose (tests, tools). */
 export const DEFAULT_RESPONDER: ResponderId = "tux";
 
 /** The Opponents a Battle can be against, sorted by id. */
@@ -154,11 +154,11 @@ export const ITEMS = mapEntries(
 
 export const RUN_MESSAGES: readonly string[] = [
   "Got away safely! {opponent} now has root on prod-db-01.",
-  "LOPS fled. {opponent} changed the root password to 'hunter2'.",
+  "You fled. {opponent} changed the root password to 'hunter2'.",
   "Got away safely! prod-web-03 is now mining crypto for {opponent}.",
-  "LOPS ran. The backups were on the same server. They belong to {opponent} now.",
+  "You ran. The backups were on the same server. They belong to {opponent} now.",
   "Got away safely! The status page still says 'All systems operational'.",
-  "LOPS fled. {opponent} has been promoted to Head of Infrastructure.",
+  "You fled. {opponent} has been promoted to Head of Infrastructure.",
   "Got away safely! The postmortem just says: 'We ran.'",
 ];
 

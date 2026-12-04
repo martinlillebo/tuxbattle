@@ -28,13 +28,13 @@ export function advance(game: Game, seconds: number): void {
   for (let t = 0; t < seconds - 1e-9; t += FRAME) game.update(FRAME);
 }
 
-/** Whether the Battle waits for LOPS to choose, or is over. */
+/** Whether the Battle waits for the player to choose, or is over. */
 export function idle(game: Game): boolean {
   const scene = game.scene;
   return !(scene instanceof BattleScene) || scene.choosing || (scene.screen === "over" && !scene.menu.typing);
 }
 
-/** Play on until LOPS has to choose (or the Battle is over), letting each message go once it has typed out. */
+/** Play on until the player has to choose (or the Battle is over), letting each message go once it has typed out. */
 export function settle(game: Game, maxSeconds = 120): void {
   for (let t = 0; t < maxSeconds && !idle(game); t += FRAME) {
     game.update(FRAME);

@@ -4,8 +4,8 @@ import { shoutNames, statusTags } from "../src/text";
 
 test("Combatant names are shouted, but the Bug Tracker keeps its name", () => {
   expect(shoutNames("Tux used Patch!", ["Tux", "Bug"])).toBe("TUX used Patch!");
-  expect(shoutNames("LOPS used a Bug Tracker! Bug broke free", ["Tux", "Bug"])).toBe(
-    "LOPS used a Bug Tracker! BUG broke free",
+  expect(shoutNames("You used a Bug Tracker! Bug broke free", ["Tux", "Bug"])).toBe(
+    "You used a Bug Tracker! BUG broke free",
   );
   expect(shoutNames("Fork Bomb's Attack rose!", ["Tux", "Fork Bomb"])).toBe("FORK BOMB's Attack rose!");
 });

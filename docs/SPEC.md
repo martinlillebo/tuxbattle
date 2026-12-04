@@ -1,17 +1,17 @@
 # Tuxbattle: spec and status
 
-A Pokémon-style battle in the browser. LOPS (the player) sends out a Responder (for now Tux, the Linux penguin) against trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert or DNS. A hobby project, shared with friends as a link (later on a homepage).
+A Pokémon-style battle in the browser. The player sends out a Responder (for now Tux, the Linux penguin) against trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert or DNS. A hobby project, shared with friends as a link (later on a homepage).
 
 Tuxbattle is a rebuild of a terminal game, **the reference**: `~/repos/pokemon`, frozen at commit `95582d5`. The rebuild carries over the *idea* of the game, not its code. Domain terms are defined in [`GLOSSARY.md`](../GLOSSARY.md); decisions that would surprise a newcomer are in [`docs/adr/`](adr/).
 
 ## Scope
 
-- **In scope:** one Battle scene, from the Title screen through the Chooser and the intro to an Outcome and its Finale, then a new Battle. A Responder against an Opponent LOPS chooses (or a random one), turn-based. Pixel-art battlefield, Gen 3-style menus, chiptune music and sound effects. Keyboard, mouse and touch. Settings remembered between visits. A static web build.
+- **In scope:** one Battle scene, from the Title screen through the Chooser and the intro to an Outcome and its Finale, then a new Battle. A Responder against an Opponent the player chooses (or a random one), turn-based. Pixel-art battlefield, Gen 3-style menus, chiptune music and sound effects. Keyboard, mouse and touch. Settings remembered between visits. A static web build.
 - **Out of scope for now:** overworld, several Battles or progression, switching Combatants (the Party holds only the chosen Responder), saving games, desktop builds, choosing a host.
 
 ## The rebuild and the reference
 
-- **Kept exactly:** the rules and formulas, the content (names, text, stats, Levels, intro lines, messages; except git bisect's flavour line, changed by the user in session 9), the balance targets, each Opponent's signature, the music note data and the chip sound (pulse, wave and noise voices), and the *concept* of every Arena, Weather, Move animation, Finale, Status mark, Mood and effect.
+- **Kept exactly:** the rules and formulas, the content (names, text, stats, Levels, intro lines, messages; except git bisect's flavour line, changed by the user in session 9, and "LOPS", the player's name, which the user dropped in session 17: battle text says "you" and the intro "Go! TUX!"; the kernel panic reads `6.12.0-tux` and `Tuxbattle Server Room`), the balance targets, each Opponent's signature, the music note data and the chip sound (pulse, wave and noise voices), and the *concept* of every Arena, Weather, Move animation, Finale, Status mark, Mood and effect.
 - **Free to redesign:** art, layout, animation timing and implementation, code structure. Nothing is translated line by line; the reference is where to look up numbers and see how something looked.
 - **Dropped:** octant and half-block rendering and `--low-res`, the two-colours-per-cell rule, external audio players, the Tracks Five Nines and Major Incident (with the random Track and the toast naming it), the footer, `q`, and the planned `miniaudio` and single-file work.
 
@@ -43,9 +43,9 @@ To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it
    - "WHAT BROKE?": the Opponent: RANDOM, then the five Opponents, the boss last. The chosen Responder stands on its platform; the highlighted Opponent idles on its own (RANDOM: a black silhouette cycling through them).
    - A lavender list box on the right; the teal info box shows the highlighted entry's Level and HP, and its blurb. Back from the second step returns to the first. The picks are remembered for the visit (first time, the cursor rests on RANDOM).
    - A pill button right of the step's header confirms the highlighted entry: NEXT on the first step, FIGHT! on the second. It works for every pointer.
-   - Picking on touch takes two taps (session 12, after the user's phone playtest), so LOPS can read an entry first: a tap highlights an entry, and a tap on the highlighted entry or on the button chooses it. A mouse click on an entry chooses at once (hovering already highlights), as do Enter and `1`–`4`.
+   - Picking on touch takes two taps (session 12, after the user's phone playtest), so the player can read an entry first: a tap highlights an entry, and a tap on the highlighted entry or on the button chooses it. A mouse click on an entry chooses at once (hovering already highlights), as do Enter and `1`–`4`.
    - `?responder=ID` and `?opponent=ID` fix a pick and skip its step.
-3. **Intro**, Gen 3 style: black blinds open on the Arena, and both platforms slide in from opposite sides, the Opponent riding its own as a black silhouette. The Opponent fills in with colour with its own line (the Bug's: "A wild BUG appeared in production!") and its status box slides in. Then the Responder pops out in a white flash ("LOPS sent out TUX!") and its box slides in.
+3. **Intro**, Gen 3 style: black blinds open on the Arena, and both platforms slide in from opposite sides, the Opponent riding its own as a black silhouette. The Opponent fills in with colour with its own line (the Bug's: "A wild BUG appeared in production!") and its status box slides in. Then the Responder pops out in a white flash ("Go! TUX!") and its box slides in.
 4. Each Turn, the opening menu asks "What will TUX do?" (the Responder's name) with four Actions:
    - **FIGHT**: choose one of the Responder's Moves (Tux has four).
    - **BAG**: choose an Item. An Item that would have no effect is refused, and no Turn passes.
@@ -54,7 +54,7 @@ To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it
 5. The Opponent answers with a Move. The Turn plays out as a series of messages and animations.
 6. The Battle ends with an Outcome: Won, Caught, Lost or Fled. A banner shows it, its Finale plays, and Enter, a tap, `r` or the Menu goes back to the Chooser for a new Battle.
 
-Battle text types out letter by letter. Once a message has finished typing, a red ▼ blinks after it and the Battle waits until LOPS presses Enter (or Space, `z`), clicks or taps. Pressing during typing shows the rest of the line at once.
+Battle text types out letter by letter. Once a message has finished typing, a red ▼ blinks after it and the Battle waits until the player presses Enter (or Space, `z`), clicks or taps. Pressing during typing shows the rest of the line at once.
 
 ### Rules
 
@@ -65,7 +65,7 @@ Battle text types out letter by letter. Once a message has finished typing, a re
 - Confused: 2–4 Turns; each Turn there's a 1/3 chance of hitting itself (power 30).
 - Catch chance: `0.08 + 0.85 × (1 − hp/max_hp)`, rolled as three wobbles.
 - Opponent AI: random choice among its Moves. It skips confusing Tux while he's confused, and any Move that would push a stage beyond ±2 (raising its own Attack at +2, lowering Tux's Defense at -2, and so on).
-- Each Battle is against the Opponent LOPS chose; RANDOM picks one, all equally likely, with the Battle's random number generator. The URL parameter `?opponent=ID` (a content id: `bug`, `heisenbug`, `fork_bomb`, `expired_cert`, `dns`) picks one for every Battle, and `?responder=ID` (`tux`) the Responder.
+- Each Battle is against the Opponent the player chose; RANDOM picks one, all equally likely, with the Battle's random number generator. The URL parameter `?opponent=ID` (a content id: `bug`, `heisenbug`, `fork_bomb`, `expired_cert`, `dns`) picks one for every Battle, and `?responder=ID` (`tux`) the Responder.
 - All randomness goes through one seedable random number generator that tests can replace (the reference's tests use `FixedRandom` and `AlwaysLow`).
 
 Details not listed here (PP, ticket numbers, message choice, the exact Event sequence) follow the reference's `battle.py`.
@@ -82,7 +82,7 @@ Details not listed here (PP, ticket numbers, message choice, the exact Event seq
 
 ### Responders
 
-LOPS picks one in the Chooser. Each Responder has its own Moves and its own Bag (settled in session 11, built in session 13: `bag` in `RESPONDER_DATA`, copied fresh into each Battle).
+The player picks one in the Chooser. Each Responder has its own Moves and its own Bag (settled in session 11, built in session 13: `bag` in `RESPONDER_DATA`, copied fresh into each Battle).
 
 **Tux** (`v6.12`): Moves Patch (heals, PP), CIS Hardening (Defense up, PP), Friday hotfix (the gamble) and git bisect (never misses unless the target's Evasion is raised). Bag: VM Snapshot, Playbook, Bug Tracker.
 
@@ -106,7 +106,7 @@ LOPS picks one in the Chooser. Each Responder has its own Moves and its own Bag 
 
 ### Content
 
-All Combatants, Moves, Items and battle messages live in `src/content.ts`, a typed module the compiler checks, carried over from the reference's `content.toml`. Every Combatant is either a **Responder** (one LOPS can send out; for now only Tux) or an Opponent, each with a one-line blurb for the Chooser. Text names the Opponent as `{opponent}` and the Responder as `{responder}`; hard-coded battle text uses the Responder's name, never "Tux". The UI shows Combatant names in capitals. Rules live in code; each Combatant's looks live in its sprite sheet.
+All Combatants, Moves, Items and battle messages live in `src/content.ts`, a typed module the compiler checks, carried over from the reference's `content.toml`. Every Combatant is either a **Responder** (one the player can send out; for now only Tux) or an Opponent, each with a one-line blurb for the Chooser. Text names the Opponent as `{opponent}` and the Responder as `{responder}`; hard-coded battle text uses the Responder's name, never "Tux". The UI shows Combatant names in capitals. Rules live in code; each Combatant's looks live in its sprite sheet.
 
 ### Balance targets
 
@@ -161,7 +161,7 @@ Gen 3's battle layout: the battlefield on top (240×112) and a 48-pixel panel at
 
 The bottom panel (confirmed by the user in session 3):
 
-- **Battle text:** one full-width teal box, three lines of 36 characters. A Move's or Item's headline and flavour line type out together; longer text goes in pages of three lines, each waiting for LOPS.
+- **Battle text:** one full-width teal box, three lines of 36 characters. A Move's or Item's headline and flavour line type out together; longer text goes in pages of three lines, each waiting for the player.
 - **Actions:** "What will / TUX do?" in a white box on the left, the four pill buttons in a 2×2 grid on the right.
 - **Lists** (Moves, Bag, Party), as in the reference: the entries in a lavender box in the panel's right part, where the Action buttons were, one per row, 17 characters wide (`systemctl restart`, a name the user kept in session 15; a test holds every Responder's Move and Item names to it); the highlighted entry's info (yellow: "PP 5/5" over "Restores 35% HP", one part per line) in a teal box on the left. Lists show no flavour lines: the user dropped them in session 9, since the panel has no room for them (they still type out when the Move or Item is used).
 - **Picking from a list on touch** works as in the Chooser: a tap highlights, a tap on the highlighted entry or on the list's pill button chooses. The button sits in the info box's bottom-right corner, clear of its text: USE for Moves and Items, SHIFT for the Party (Gen 3's label; it gives the "already in battle" line). The Action buttons and the Menu still act on one tap.
@@ -245,7 +245,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 Synthesised in the browser and played through Web Audio; no audio files ([ADR 0003](adr/0003-sound-synthesised-in-the-browser.md)). Each effect renders the first time it plays (milliseconds). The Track renders when the music is first switched on: the intro at once, the loop (about 0.3 s of work) in slices of at most about 8 ms with a timer between them, starting just after the intro starts, so the game never freezes. The synthesiser, effects and Track live in `src/audio/` and are pure, so tests render them without a browser; `src/audio/webaudio.ts` plays them.
 
 - **Music:** one Track, Battle in Production (A minor, 152 BPM): a 6.3 s intro played once as the Battle opens, then a 1:54 loop of sections (A, the original 16-bar theme; B; A with an echoing second voice; an 8-bar breakdown; B again), each backed differently, with crashes and drum fills between sections. Off by default. The ♪ icon or `m` cycles off → quiet (25%) → medium (50%) → loud (100%) → off; changing level keeps the music's place.
-- **Effects:** one per Move and Item (named in the content; some Opponents' Moves share one), plus hit, critical and miss sounds, a fanfare on a catch, "doom, dooom, doooooom" when somebody faints or LOPS runs, and thunder with lightning. On by default; toggled with the speaker icon or `s`.
+- **Effects:** one per Move and Item (named in the content; some Opponents' Moves share one), plus hit, critical and miss sounds, a fanfare on a catch, "doom, dooom, doooooom" when somebody faints or the player runs, and thunder with lightning. On by default; toggled with the speaker icon or `s`.
 - Most sounds start with their Event. A few are cued at the exact frame: hit and critical sounds on impact (the hit-stop), Friday hotfix's explosion when the push goes off (also on a miss), the miss sound after a git bisect commit or a push has flown past, and thunder when a bolt strikes.
 - Nothing plays before the Title screen is dismissed. Leaving it creates the audio; a touch counts as a user gesture only when it ends, so audio a tap couldn't start resumes when the finger lifts (`pointerup`, `touchend`).
 
@@ -301,7 +301,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 - `bun tools/balance.ts [battles] [responder-id or opponent-id …]`: win rates per Responder, Opponent and strategy, for the balance targets.
 - `bun tools/sprites.ts`: regenerates every sprite sheet in `src/sprites/` and `sheets.json` from the grids in `art/` (listed in `art/index.ts`). A test fails if they're out of date.
 - `bun tools/frames.ts NAME OUT.png [--zoom N] [--only a,b]`: renders a sheet's frames from `art/` side by side on a dark and a light background, for judging art.
-- `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title] [--chooser] [--sheet NAME=PATH]`: renders the framebuffer to a PNG headless, without a browser. `--chooser` starts at the Chooser (keys then pick in it); otherwise the Battle is Tux against `--opponent` and its intro plays first; `wait` plays on until LOPS has to choose, `@0.5` plays on for half a second. `--sheet tux=art/tux-hand` swaps in a candidate sheet (`PATH.png` plus its layout in `PATH.json`), for comparing art. Byte-comparing renders before and after (`cmp`) is how refactors prove they changed no pixel.
+- `bun tools/preview.ts OUT.png [--keys "1 4 wait @0.5"] [--opponent ID] [--seed N] [--zoom N] [--title] [--chooser] [--sheet NAME=PATH]`: renders the framebuffer to a PNG headless, without a browser. `--chooser` starts at the Chooser (keys then pick in it); otherwise the Battle is Tux against `--opponent` and its intro plays first; `wait` plays on until the player has to choose, `@0.5` plays on for half a second. `--sheet tux=art/tux-hand` swaps in a candidate sheet (`PATH.png` plus its layout in `PATH.json`), for comparing art. Byte-comparing renders before and after (`cmp`) is how refactors prove they changed no pixel.
 - Tests to carry over as behaviour: the reference's `test_battle.py` (rules), `test_content.py`, the pure parts of `test_sound.py` and `test_graphics.py`, and the flows in `test_app.py`.
 
 ## Status

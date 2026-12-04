@@ -2,49 +2,49 @@
 
 Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in production.
 
-**LOPS**: The human player. Commands the Responder during a Battle.
+**Player**: The human at the keyboard or screen. Commands the Responder during a Battle. In-game text addresses the player as "you" ("You used a Coffee!").
 
-**Responder**: The Combatant LOPS sends out: the one on call for the incident. LOPS chooses one before each Battle. For now Tux is the only one; roles such as SysAdmin and Tech Lead are planned.
+**Responder**: The Combatant the player sends out: the one on call for the incident. The player chooses one before each Battle. For now Tux is the only one; roles such as SysAdmin and Tech Lead are planned.
 
-**Tux**: The Linux penguin, the first Responder, and the face of Tuxbattle (the Title screen shows him whichever Responder LOPS picks).
+**Tux**: The Linux penguin, the first Responder, and the face of Tuxbattle (the Title screen shows him whichever Responder the player picks).
 
-**Opponent**: The Combatant the Responder faces in a Battle: trouble in production. LOPS chooses one (or RANDOM) before each Battle. Always computer-controlled. Every Combatant is either a Responder or an Opponent.
+**Opponent**: The Combatant the Responder faces in a Battle: trouble in production. The player chooses one (or RANDOM) before each Battle. Always computer-controlled. Every Combatant is either a Responder or an Opponent.
 
 **Bug**: One of the Opponents, a living green software bug. The others: **Heisenbug** (evasive), **Fork Bomb** (fast, grows stronger), **Expired Cert** (a wall that weakens the Responder) and **DNS** (the boss, drawn bigger).
 
 **Combatant**: Either side in a Battle (the Responder or the Opponent). Has HP, Attack, Defense and Speed.
 
-**Party**: The Combatants LOPS has in a Battle. For now it holds only the chosen Responder, so there is no switching.
+**Party**: The Combatants the player has in a Battle. For now it holds only the chosen Responder, so there is no switching.
 
 **Battle**: A one-on-one, turn-based fight between the Responder and an Opponent. It ends with an Outcome.
 
 **Title screen**: The PRESS START screen shown once per visit, before the first Battle.
 
-**Chooser**: The screens before each Battle where LOPS picks the Responder, then the Opponent.
+**Chooser**: The screens before each Battle where the player picks the Responder, then the Opponent.
 
-**Action**: What LOPS chooses each Turn: Fight (use a Move), Bag (use an Item), Party (look at the Party) or Run. Only Fight and Bag take a Turn; Run ends the Battle.
+**Action**: What the player chooses each Turn: Fight (use a Move), Bag (use an Item), Party (look at the Party) or Run. Only Fight and Bag take a Turn; Run ends the Battle.
 
-**Turn**: LOPS picks an Action and the Opponent picks a Move. Items are used before Moves. Otherwise the faster Combatant acts first.
+**Turn**: The player picks an Action and the Opponent picks a Move. Items are used before Moves. Otherwise the faster Combatant acts first.
 
 **Move**: An action a Combatant chooses on its Turn. Moves can deal damage, heal, change a stage, or confuse.
 
 **PP**: The number of uses left for a limited Move. Only Patch and CIS Hardening have PP.
 
-**Item**: A consumable in LOPS's Bag: VM Snapshot (restores HP), Playbook (reconverges the Responder: cures Confused and undoes any lowered stage) and Bug Tracker (tries to Catch the Opponent). An Item that would have no effect is refused, and no Turn passes.
+**Item**: A consumable in the player's Bag: VM Snapshot (restores HP), Playbook (reconverges the Responder: cures Confused and undoes any lowered stage) and Bug Tracker (tries to Catch the Opponent). An Item that would have no effect is refused, and no Turn passes.
 
 **Bag**: The Responder's Items and how many of each are left. Each Responder has its own; every Battle starts with a fresh copy.
 
 **Catch**: Filing the Opponent as a ticket with a Bug Tracker. The weaker the Opponent, the likelier it sticks. A caught Opponent is out of the Battle.
 
-**Run**: LOPS abandons the Battle. The Opponent keeps the infrastructure.
+**Run**: The player abandons the Battle. The Opponent keeps the infrastructure.
 
-**Outcome**: How a Battle ended: Won (the Opponent fainted), Caught, Lost (the Responder fainted) or Fled (LOPS ran).
+**Outcome**: How a Battle ended: Won (the Opponent fainted), Caught, Lost (the Responder fainted) or Fled (the player ran).
 
 **Finale**: What plays after the Outcome banner: confetti (Won), the FILED stamp on the ticket (Caught), the kernel-panic console (Lost), the red alarm (Fled).
 
 **Mood**: A Combatant's face, set by the HP bars. A Combatant whose bar is red is worried; the Opponent gloats while the Responder's bar is red. Purely cosmetic.
 
-**Alarm**: The Arena turning red (tint plus red rack LEDs in the Server room). It pulses while the Responder's bar is red (the low-HP alarm) and holds once LOPS has run. Purely cosmetic.
+**Alarm**: The Arena turning red (tint plus red rack LEDs in the Server room). It pulses while the Responder's bar is red (the low-HP alarm) and holds once the player has run. Purely cosmetic.
 
 **Status mark**: A lasting sign of a Combatant's status on the field: circling `?` while Confused, rising chevrons or greyed colours for a raised or lowered Attack, a glint or a sag for Defense, a shimmer for a raised Evasion. Drawn from the latest snapshot, like the Mood.
 
@@ -52,13 +52,13 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **Track**: The battle music, Battle in Production: an intro, then a loop of sections. There is only one, and every Battle plays it.
 
-**Weather**: Conditions LOPS switches on and off, shown in the Arenas that have any: packet-loss rain on Route 404, outage storms in The Cloud. A Setting. Purely cosmetic.
+**Weather**: Conditions the player switches on and off, shown in the Arenas that have any: packet-loss rain on Route 404, outage storms in The Cloud. A Setting. Purely cosmetic.
 
-**Settings**: Sound effects on or off, music level, Arena and Weather. LOPS changes them at any time; they outlast the Battle and are remembered on the next visit.
+**Settings**: Sound effects on or off, music level, Arena and Weather. The player changes them at any time; they outlast the Battle and are remembered on the next visit.
 
-**Toast**: A short note on the field for two seconds naming a Setting LOPS just changed ("Arena: NOC", "Weather: packet loss"). Purely cosmetic.
+**Toast**: A short note on the field for two seconds naming a Setting the player just changed ("Arena: NOC", "Weather: packet loss"). Purely cosmetic.
 
-**Menu**: The menu LOPS can open at any time from the MENU icon or `Esc`, styled after a handheld's START menu: Arena, Weather, music, sound effects, a new Battle and Help. In code, `GameMenu` (`Menu` is the bottom panel).
+**Menu**: The menu the player can open at any time from the MENU icon or `Esc`, styled after a handheld's START menu: Arena, Weather, music, sound effects, a new Battle and Help. In code, `GameMenu` (`Menu` is the bottom panel).
 
 **Help**: The screen listing the keys and pointer controls, opened from the Menu or with `?`. While it or the Menu is open, the Battle pauses.
 
@@ -78,4 +78,4 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **UPTIME bar**: The thin bar in the Responder's status box where Gen 3 shows EXP. Purely decorative: it never moves.
 
-_Avoid_: "stage" for backdrops (use Arena; a stage modifies a stat), "Pokémon" (use Combatant; the menu label is PARTY), "player" or "hero" for the Combatant LOPS sends out (use Responder; LOPS is the player), "attack" for non-damaging actions (use Move), "Ability" (no passive traits exist), "Potion" and other game item names (use the Item's own name), "Expired Certificate" (the Opponent is the Expired Cert; the full name doesn't fit a status box), "tuxbattle" in lower case (the game is Tuxbattle), "START menu" (the Menu's old name; PRESS START on the Title screen stays).
+_Avoid_: "stage" for backdrops (use Arena; a stage modifies a stat), "Pokémon" (use Combatant; the menu label is PARTY), "player" or "hero" for the Combatant the player sends out (use Responder; the player is the human), "attack" for non-damaging actions (use Move), "Ability" (no passive traits exist), "Potion" and other game item names (use the Item's own name), "Expired Certificate" (the Opponent is the Expired Cert; the full name doesn't fit a status box), "tuxbattle" in lower case (the game is Tuxbattle), "START menu" (the Menu's old name; PRESS START on the Title screen stays), "LOPS" (the player's old name, dropped in session 17).

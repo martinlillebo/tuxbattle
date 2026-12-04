@@ -1,4 +1,4 @@
-/** What LOPS can do, from the keyboard, a mouse or a touch screen, in the game's own terms. */
+/** What the player can do, from the keyboard, a mouse or a touch screen, in the game's own terms. */
 
 export type Command =
   | "up"

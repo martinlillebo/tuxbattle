@@ -5,7 +5,7 @@ export const MAX_STAGE = 6;
 /** Each stage changes a stat by 25%. */
 export const STAGE_STEP = 0.25;
 
-/** The two sides of a Battle, as Events name them: LOPS's Responder and the Opponent. */
+/** The two sides of a Battle, as Events name them: the player's Responder and the Opponent. */
 export type Side = "RESPONDER" | "OPPONENT";
 
 /** A stat with a stage. */

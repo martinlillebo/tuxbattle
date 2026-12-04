@@ -244,7 +244,7 @@ describe("Events", () => {
     b.opponent.hp = 1;
     const events = b.playTurn(git_bisect);
     expect(events.filter((e) => e.kind === "fainted").map((e) => e.subject)).toEqual(["OPPONENT"]);
-    expect(events.at(-1)?.text).toStartWith("LOPS wins");
+    expect(events.at(-1)?.text).toStartWith("You win");
   });
 
   test("losing ends the Battle as Lost", () => {
@@ -464,7 +464,7 @@ describe("the SysAdmin's Moves", () => {
   test("Item names starting with a vowel take 'an'", () => {
     const b = fixed(0.99);
     b.responder.stages.defense = -1;
-    expect(b.applyItem(ITEMS.etckeeper)[0]?.text).toStartWith("LOPS used an etckeeper!");
-    expect(b.applyItem(ITEMS.coffee)[0]?.text).toStartWith("LOPS used a Coffee!");
+    expect(b.applyItem(ITEMS.etckeeper)[0]?.text).toStartWith("You used an etckeeper!");
+    expect(b.applyItem(ITEMS.coffee)[0]?.text).toStartWith("You used a Coffee!");
   });
 });

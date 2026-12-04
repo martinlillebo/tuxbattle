@@ -68,7 +68,7 @@ test("the opening menu opens the lists, and Esc goes back", async () => {
   expect(scene(game).menu.note).toBe("TUX is already in battle!");
 });
 
-test("battle text waits for LOPS, and a press while typing shows the whole line", async () => {
+test("battle text waits for the player, and a press while typing shows the whole line", async () => {
   const game = await battle();
   press(game, "pick1", "pick4");
   const s = scene(game);

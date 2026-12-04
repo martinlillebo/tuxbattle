@@ -22,11 +22,11 @@
       "worried-rest",
       "worried-sip"
     ],
-    "width": 56,
-    "height": 57,
+    "width": 50,
+    "height": 60,
     "anchor": [
-      32,
-      57
+      23,
+      59
     ]
   },
   "bug": {

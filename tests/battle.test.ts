@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Battle } from "../src/battle";
-import { BAGS, COMBATANTS, ITEMS, MOVES, OPPONENT_IDS, RUN_MESSAGES } from "../src/content";
+import { BAGS, COMBATANTS, ITEMS, MOVES, type MoveId, OPPONENT_IDS, RUN_MESSAGES } from "../src/content";
 import { type BattleEvent, MAX_STAGE, type Move } from "../src/model";
 import { SeededRandom } from "../src/rng";
 import { FixedRandom } from "./support";
@@ -13,8 +13,9 @@ const kinds = (events: BattleEvent[]) => events.map((e) => e.kind);
 const seeded = (seed: number) => new Battle({ rng: new SeededRandom(seed), opponent: "bug" });
 const fixed = (value: number) => new Battle({ rng: new FixedRandom(value), opponent: "bug" });
 
+/** A Move that isn't in the content, so its id is made up. */
 function testMove(id: string, effect: Move["effect"]): Move {
-  return { ...git_bisect, id, name: id[0]?.toUpperCase() + id.slice(1), effect, power: 0 };
+  return { ...git_bisect, id: id as MoveId, name: id[0]?.toUpperCase() + id.slice(1), effect, power: 0 };
 }
 const FORK = testMove("fork", "attack_up");
 const WARNING = testMove("warning", "attack_down");

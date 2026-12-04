@@ -1,4 +1,5 @@
 /** Sprite sheets: one frame per pose and Mood, all frames the same size and anchored alike (ADR 0004). */
+import type { CombatantId } from "./content";
 import type { Picture } from "./draw";
 import { decodePng } from "./png";
 import bugUrl from "./sprites/bug.png";
@@ -6,11 +7,12 @@ import dnsUrl from "./sprites/dns.png";
 import expiredCertUrl from "./sprites/expired_cert.png";
 import forkBombUrl from "./sprites/fork_bomb.png";
 import heisenbugUrl from "./sprites/heisenbug.png";
-import SHEET_INFO from "./sprites/sheets.json";
+import SHEETS_JSON from "./sprites/sheets.json";
 import trackerUrl from "./sprites/tracker.png";
 import tuxUrl from "./sprites/tux.png";
 
-export type SheetName = keyof typeof SHEET_INFO;
+/** One sheet per Combatant, plus the Bug Tracker. */
+export type SheetName = CombatantId | "tracker";
 
 export interface Sheet {
   readonly frames: ReadonlyMap<string, Picture>;
@@ -43,6 +45,9 @@ export interface SheetInfo {
   anchor: readonly number[];
 }
 
+/** The layout of every sheet; a sheet missing from `sheets.json` fails to compile. */
+export const SHEET_INFO: Record<SheetName, SheetInfo> = SHEETS_JSON;
+
 export async function loadSheet(read: ReadBytes, url: string, info: SheetInfo): Promise<Sheet> {
   const picture = await decodePng(await read(url));
   const frames = new Map<string, Picture>();
@@ -64,9 +69,9 @@ export async function loadSheets(read: ReadBytes): Promise<Sheets> {
   return Object.fromEntries(entries) as Sheets;
 }
 
-/** A Combatant's sheet by content id (every Combatant has one; tests check), falling back to the Bug's. */
-export function sheetFor(sheets: Sheets, id: string): Sheet {
-  return id in sheets ? sheets[id as SheetName] : sheets.bug;
+/** A Combatant's sheet by content id. */
+export function sheetFor(sheets: Sheets, id: CombatantId): Sheet {
+  return sheets[id];
 }
 
 /** A frame by name, falling back to the first frame. */

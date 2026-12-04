@@ -13,6 +13,7 @@ import {
   STATUS_BOX,
   TAIL,
 } from "./chrome";
+import type { CombatantId } from "./content";
 import { blit, drawText, drawTiny, fillRect, hex, textWidth, tintRect, tinyWidth } from "./draw";
 import { Effects } from "./effects";
 import type { Finale } from "./finales";
@@ -67,17 +68,17 @@ export interface Banner {
 /** Each Combatant's idle animation: the pose (frame name without the Mood) and the bob at idle time `t`. */
 type Idle = (t: number, worried: boolean) => { pose: string; bob: number };
 const withBlink = (pose: string, blink: boolean) => [pose, blink && "blink"].filter(Boolean).join("-") || "rest";
-const bugIdle: Idle = (t) => ({
-  pose: t % 3.1 < 0.2 ? "blink" : Math.floor(t / 0.3) % 2 ? "wiggle" : "rest",
-  bob: (t + 0.4) % 0.9 < 0.45 ? -1 : 0,
-});
-const IDLES: Record<string, Idle> = {
+/** Every Combatant has one: a new Combatant without an idle fails to compile. */
+const IDLES: Record<CombatantId, Idle> = {
   tux: (t, worried) => {
     const flap = !worried && (t % 6.7 < 0.2 || (t % 6.7 >= 0.4 && t % 6.7 < 0.6));
     const pose = [t % 4.3 < 0.15 && "blink", flap && "flap"].filter(Boolean).join("-") || "rest";
     return { pose, bob: t % 1.2 < 0.6 ? -1 : 0 };
   },
-  bug: bugIdle,
+  bug: (t) => ({
+    pose: t % 3.1 < 0.2 ? "blink" : Math.floor(t / 0.3) % 2 ? "wiggle" : "rest",
+    bob: (t + 0.4) % 0.9 < 0.45 ? -1 : 0,
+  }),
   heisenbug: (t) => ({
     pose: withBlink(t % 2.3 < 0.5 || (t % 2.3 >= 1.1 && t % 2.3 < 1.3) ? "phase" : "", t % 3.4 < 0.2),
     bob: (t + 0.2) % 1.1 < 0.55 ? -1 : 0,
@@ -96,8 +97,8 @@ const IDLES: Record<string, Idle> = {
 export type Mood = "" | "worried" | "gloat";
 
 /** A Combatant's frame name and bob at idle time `t`, in a Mood. */
-export function idlePose(id: string, t: number, mood: Mood = ""): { name: string; bob: number } {
-  const { pose, bob } = (IDLES[id] ?? bugIdle)(t, mood === "worried");
+export function idlePose(id: CombatantId, t: number, mood: Mood = ""): { name: string; bob: number } {
+  const { pose, bob } = IDLES[id](t, mood === "worried");
   return { name: mood ? `${mood}-${pose}` : pose, bob };
 }
 

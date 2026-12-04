@@ -1,4 +1,5 @@
 /** The domain model: Combatants, Moves, Items, Events and Outcomes. Rules live in battle.ts. */
+import type { CombatantId, ItemId, MoveId } from "./content";
 
 export const MAX_STAGE = 6;
 /** Each stage changes a stat by 25%. */
@@ -61,7 +62,7 @@ export type EventKind =
   | "fainted";
 
 export interface Move {
-  readonly id: string;
+  readonly id: MoveId;
   readonly name: string;
   readonly effect: Effect;
   readonly power: number;
@@ -76,7 +77,7 @@ export interface Move {
 }
 
 export interface Item {
-  readonly id: string;
+  readonly id: ItemId;
   readonly name: string;
   readonly effect: ItemEffect;
   readonly description: string;
@@ -87,7 +88,7 @@ export interface Item {
 
 /** A Combatant as written in the content, before it enters a Battle. */
 export interface CombatantSpec {
-  readonly id: string;
+  readonly id: CombatantId;
   readonly name: string;
   readonly hp: number;
   readonly attack: number;
@@ -113,11 +114,11 @@ export class Combatant {
   stages: Record<Stat, number> = { attack: 0, defense: 0, evasion: 0 };
   confusedTurns = 0;
   /** PP left, by Move id, for Moves that have PP. */
-  pp: Record<string, number> = {};
+  pp: Partial<Record<MoveId, number>> = {};
 
   constructor(
     /** Its content id, which also picks its sprite. */
-    readonly id: string,
+    readonly id: CombatantId,
     readonly name: string,
     readonly maxHp: number,
     readonly attack: number,

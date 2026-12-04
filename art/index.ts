@@ -1,0 +1,20 @@
+/** Every sprite sheet's art, by sheet name: `bun tools/sprites.ts` writes them all, and a test checks they match. */
+import type { SheetName } from "../src/sprites";
+import { bug } from "./bug";
+import { dns } from "./dns";
+import { expiredCert } from "./expired_cert";
+import { forkBomb } from "./fork_bomb";
+import type { Art } from "./grid";
+import { heisenbug } from "./heisenbug";
+import { tracker } from "./tracker";
+import { tux } from "./tux";
+
+export const ART: Record<SheetName, Art> = {
+  tux,
+  bug,
+  heisenbug,
+  fork_bomb: forkBomb,
+  expired_cert: expiredCert,
+  dns,
+  tracker,
+};

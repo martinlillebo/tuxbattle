@@ -44,7 +44,7 @@ export class ChooserScene implements Scene {
   step: Step;
   clock = 0;
   private cursorAt = 0;
-  private shownIds: Record<"RESPONDER" | "OPPONENT", string> = { RESPONDER: "", OPPONENT: "" };
+  private shownIds: Record<"RESPONDER" | "OPPONENT", CombatantId | null> = { RESPONDER: null, OPPONENT: null };
 
   constructor(private readonly game: Game) {
     this.field = new Field(
@@ -107,13 +107,13 @@ export class ChooserScene implements Scene {
     return this.game.responder ?? (RESPONDER_IDS[this.game.picks.responder] as ResponderId);
   }
 
-  private show(side: "RESPONDER" | "OPPONENT", id: string | null): void {
+  private show(side: "RESPONDER" | "OPPONENT", id: CombatantId | null): void {
     const actor = this.field.actors[side];
     actor.visible = id !== null;
     if (id === null || this.shownIds[side] === id) return;
     this.shownIds[side] = id;
     actor.sheet = sheetFor(this.game.sheets, id);
-    const c = Combatant.spawn(COMBATANTS[id as CombatantId]);
+    const c = Combatant.spawn(COMBATANTS[id]);
     this.field.shown[side] = c;
     this.field.boxes[side].hp = c.hp;
   }

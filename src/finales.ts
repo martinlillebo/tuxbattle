@@ -1,8 +1,13 @@
 /** What the Finales draw over the field: the FILED stamp on its ticket, and the kernel panic's text console. */
+import { type Stage, shakeScreen } from "./animations";
 import { FIELD_HEIGHT, FIELD_WIDTH } from "./arenas";
+import { TAIL } from "./chrome";
 import { drawText, drawTiny, fillRect, hex, hline, strokeRect, tintRect } from "./draw";
-import type { Color, Framebuffer } from "./framebuffer";
+import { BOX_WIDTH, BOXES, ICONS } from "./field";
+import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
 import type { Rect } from "./input";
+import type { Outcome } from "./model";
+import { type Script, sleep, tween } from "./script";
 
 /** Drawn over the field after the banner, under the toast and the icons. */
 export interface Finale {
@@ -148,4 +153,46 @@ export class PanicConsole implements Finale {
 
 function drawLed(fb: Framebuffer, x: number, y: number, color: Color): void {
   fillRect(fb, x, y, 5, 5, color);
+}
+
+const CONFETTI = ["#ff5a6a", "#ffd040", "#5ad86a", "#5aa8ff", "#ff9ad8", "#ffffff"].map(hex);
+
+/** What plays after the banner: confetti, the FILED stamp, or the kernel panic. */
+export function* playFinale(stage: Stage, outcome: Outcome, responderId: string): Script {
+  const field = stage.field;
+  switch (outcome) {
+    case "won":
+      field.effects.confetti(WIDTH, CONFETTI);
+      break;
+    case "caught": {
+      const top = ICONS.menu.y + ICONS.menu.h + 2;
+      const bannerTop = BOXES.OPPONENT.y + BOXES.OPPONENT.h;
+      const left = BOXES.OPPONENT.x + BOX_WIDTH + TAIL;
+      const w = TICKET.w;
+      const x = Math.max(left, Math.min(WIDTH - w - 2, Math.round(field.tracker.home.x - w / 2)));
+      const card = new StampCard({ x, y: top, w, h: Math.min(TICKET.h, bannerTop - top) });
+      field.finale = card;
+      for (const scale of STAMP_SCALES) {
+        card.scale = scale;
+        yield* sleep(0.1);
+      }
+      yield* shakeScreen(stage);
+      yield* sleep(0.3);
+      break;
+    }
+    case "lost": {
+      const console = new PanicConsole();
+      field.finale = console;
+      yield* tween(0.5, (p) => {
+        console.fade = p;
+      });
+      for (const line of kernelPanic(responderId)) {
+        console.print(line);
+        yield* sleep(0.08);
+      }
+      break;
+    }
+    case "fled":
+      break;
+  }
 }

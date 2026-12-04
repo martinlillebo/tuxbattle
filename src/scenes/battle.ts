@@ -1,90 +1,52 @@
 /** The Battle scene: intro, the Actions and lists, replaying each Turn's Events, and the Outcome. */
 
+import {
+  BIG_HIT_POWER,
+  brokeFree,
+  caught,
+  dodge,
+  drain,
+  fainted,
+  fled,
+  floatChange,
+  HIT_FLASH,
+  hit,
+  hop,
+  MISS_TEXT,
+  popOut,
+  pulse,
+  rockTracker,
+  type Stage,
+  type Strike,
+  slideBox,
+  sparkle,
+  statDown,
+  statUp,
+  TINTS,
+  throwTracker,
+  wobble,
+} from "../animations";
 import { FIELD_HEIGHT } from "../arenas";
 import type { Battle } from "../battle";
-import { hpLevel, TAIL } from "../chrome";
+import { hpLevel } from "../chrome";
 import { fill } from "../content";
 import { hex, tintRect } from "../draw";
-import { type ActorView, type Banner, BOX_WIDTH, BOXES, Field, ICONS } from "../field";
-import { kernelPanic, PanicConsole, STAMP_SCALES, StampCard, TICKET } from "../finales";
+import { type Banner, Field, ICONS } from "../field";
+import { playFinale } from "../finales";
 import { type Color, type Framebuffer, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
 import { GameMenu } from "../game-menu";
 import { type Command, contains, type Input, PICKS, type Pointer } from "../input";
 import { type Entry, FLAVOR, type Line, Menu } from "../menu";
-import {
-  type BattleEvent,
-  type Combatant,
-  isTargeted,
-  type Move,
-  type Outcome,
-  type Side,
-  STAGE_EFFECTS,
-  STAT_LABEL,
-} from "../model";
-import {
-  CARD_SIZE,
-  COMMIT,
-  COMMIT_BAD,
-  COMMIT_GOOD,
-  CONTROLS,
-  commitRow,
-  DOT,
-  drawCalendarPage,
-  drawChecklist,
-  drawCommit,
-  drawCommits,
-  drawDiffHunk,
-  drawPushArrow,
-  FIRST_BAD,
-  HUNK_SIZE,
-  PAGE_HEIGHT,
-  PAGE_SIZE,
-  PROBE,
-  PUSH_EDGE,
-} from "../props";
-import { all, easeIn, easeOut, Runner, type Script, sleep, tween } from "../script";
+import { type BattleEvent, type Move, type Outcome, STAGE_EFFECTS, STAT_LABEL } from "../model";
+import { moveAnimation, playMove } from "../move-animations";
+import { all, easeOut, Runner, type Script, sleep, tween } from "../script";
 import { shoutNames, statusTags } from "../text";
 
 /** How long an Action button stays pushed in before the game acts on it. */
 export const PRESS_SECONDS = 0.12;
-const BIG_HIT_POWER = 80;
-/** The hit-stop: how long the scene freezes as a hit lands. */
-const HIT_STOP = { normal: 0.1, big: 0.15, crit: 0.2 };
-
 const WHITE = hex("#f8f8f8");
 const SILHOUETTE = hex("#101018");
-const HIT_FLASH = hex("#ffffff");
-/** How far above the straight line the Bug Tracker flies at the top of its arc. */
-const THROW_ARC = 34;
-const DAMAGE_TEXT = hex("#ff6a5a");
-const HEAL_TEXT = hex("#70ff90");
-const MISS_TEXT = hex("#e8eef8");
-const CRIT_TEXT = hex("#ffe040");
-const TINTS = {
-  heal: hex("#6dff6d"),
-  attack: hex("#ff8a30"),
-  defense: hex("#6fb8ff"),
-  evasion: hex("#c8b8ff"),
-  weak: hex("#80808a"),
-  converge: hex("#c8f0ff"),
-  caught: hex("#fff4a0"),
-};
-
-/** git bisect's row: eight commits, the sixth the first bad one. */
-const BISECT_COMMITS = 8;
-const FIRST_BAD_COMMIT = 5;
-/** Moves whose animation plays their own sound when it is time. */
-const SELF_CUED_MOVES = new Set(["friday_hotfix"]);
-
-const DUST = hex("#c8b89a");
-const SPARK = hex("#ffd860");
-const SPARK_COLORS: Record<string, Color> = {
-  attack: hex("#ff9a40"),
-  defense: hex("#6fb8ff"),
-  evasion: hex("#c8b8ff"),
-};
-
 const EVENT_COLORS: Partial<Record<BattleEvent["kind"], Color>> = {
   damaged: hex("#ffb4a8"),
   self_hit: hex("#ffb4a8"),
@@ -108,7 +70,6 @@ const EVENT_SOUNDS: Partial<Record<BattleEvent["kind"], string>> = {
   fled: "fled",
 };
 
-const CONFETTI = ["#ff5a6a", "#ffd040", "#5ad86a", "#5aa8ff", "#ff9ad8", "#ffffff"].map(hex);
 const BANNERS: Record<Outcome, Omit<Banner, "subtitle"> & { subtitle: string }> = {
   won: {
     title: "✔ TICKET RESOLVED",
@@ -145,7 +106,7 @@ export function dialogLines(event: BattleEvent): Line[] {
 /** The sound an Event starts with. Hits play their sound on impact instead. */
 export function soundFor(event: BattleEvent): string | undefined {
   if (event.kind === "move_used")
-    return event.move && !SELF_CUED_MOVES.has(event.move.id) ? event.move.sound || undefined : undefined;
+    return event.move && !moveAnimation(event.move.id)?.cuesOwnSound ? event.move.sound || undefined : undefined;
   if (event.kind === "item_used") return event.item?.sound || undefined;
   return EVENT_SOUNDS[event.kind];
 }
@@ -173,7 +134,9 @@ export class BattleScene implements Scene {
   /** Fled: the alarm stays on after the banner. */
   private alarmHeld = false;
   /** A Move's projectile, waiting for the next Event to say whether it hits. */
-  private strike: ((hits: boolean) => Script) | undefined;
+  /** A Move's projectile, waiting for the next Event to say whether it hits. */
+  strike: Strike | undefined;
+  private readonly stage: Stage;
 
   constructor(
     private readonly game: Game,
@@ -181,6 +144,25 @@ export class BattleScene implements Scene {
   ) {
     this.runner = new Runner(game.instant);
     this.field = new Field(game.sheets, battle.responder.snapshot(), battle.opponent.snapshot());
+    const scene = this;
+    this.stage = {
+      field: this.field,
+      get audio() {
+        return scene.game.audio;
+      },
+      get clock() {
+        return scene.clock;
+      },
+      freeze: (on) => {
+        scene.frozen = on;
+      },
+      get strike() {
+        return scene.strike;
+      },
+      set strike(value) {
+        scene.strike = value;
+      },
+    };
     this.syncSettings();
     this.runner.start(this.intro());
   }
@@ -514,32 +496,12 @@ export class BattleScene implements Scene {
     const fillIn = tween(0.4, (p) => {
       foe.tintAmount = 1 - p;
     });
-    yield* this.say([{ text: appeared, color: WHITE }], all(fillIn, this.slideBox("OPPONENT")));
+    yield* this.say([{ text: appeared, color: WHITE }], all(fillIn, slideBox(this.stage, "OPPONENT")));
     foe.tint = undefined;
     this.game.audio.effect("pop");
     const sentOut = `LOPS sent out ${this.battle.responder.name.toUpperCase()}!`;
-    yield* this.say([{ text: sentOut, color: WHITE }], all(this.popOut(me), this.slideBox("RESPONDER")));
+    yield* this.say([{ text: sentOut, color: WHITE }], all(popOut(me), slideBox(this.stage, "RESPONDER")));
     this.showActions();
-  }
-
-  private *slideBox(side: Side): Script {
-    const box = this.field.boxes[side];
-    box.visible = true;
-    const from = side === "RESPONDER" ? 130 : -130;
-    yield* tween(0.35, (p) => {
-      box.dx = from * (1 - easeOut(p));
-    });
-    box.dx = 0;
-  }
-
-  private *popOut(actor: ActorView): Script {
-    actor.visible = true;
-    actor.solid = HIT_FLASH;
-    yield* tween(0.2, (p) => {
-      actor.dy = -6 * Math.sin(p * Math.PI);
-    });
-    actor.solid = undefined;
-    actor.dy = 0;
   }
 
   private *turn(events: BattleEvent[]): Script {
@@ -576,46 +538,7 @@ export class BattleScene implements Scene {
     this.alarmHeld = outcome === "fled";
     if (this.instant) this.menu.finishTyping();
     yield () => !this.menu.typing;
-    yield* this.playFinale(outcome);
-  }
-
-  private *playFinale(outcome: Outcome): Script {
-    const field = this.field;
-    switch (outcome) {
-      case "won":
-        field.effects.confetti(WIDTH, CONFETTI);
-        break;
-      case "caught": {
-        const top = ICONS.menu.y + ICONS.menu.h + 2;
-        const bannerTop = BOXES.OPPONENT.y + BOXES.OPPONENT.h;
-        const left = BOXES.OPPONENT.x + BOX_WIDTH + TAIL;
-        const w = TICKET.w;
-        const x = Math.max(left, Math.min(WIDTH - w - 2, Math.round(field.tracker.home.x - w / 2)));
-        const card = new StampCard({ x, y: top, w, h: Math.min(TICKET.h, bannerTop - top) });
-        field.finale = card;
-        for (const scale of STAMP_SCALES) {
-          card.scale = scale;
-          yield* sleep(0.1);
-        }
-        yield* this.shakeScreen();
-        yield* sleep(0.3);
-        break;
-      }
-      case "lost": {
-        const console = new PanicConsole();
-        field.finale = console;
-        yield* tween(0.5, (p) => {
-          console.fade = p;
-        });
-        for (const line of kernelPanic(this.battle.responder.id)) {
-          console.print(line);
-          yield* sleep(0.08);
-        }
-        break;
-      }
-      case "fled":
-        break;
-    }
+    yield* playFinale(this.stage, outcome, this.battle.responder.id);
   }
 
   // ---- Event animations ----
@@ -627,31 +550,23 @@ export class BattleScene implements Scene {
     if (strike && event.kind !== "damaged" && event.kind !== "missed") this.field.props = [];
   }
 
-  private *animateEvent(event: BattleEvent, strike: ((hits: boolean) => Script) | undefined): Script {
+  private *animateEvent(event: BattleEvent, strike: Strike | undefined): Script {
+    const stage = this.stage;
     const side = event.subject ?? "RESPONDER";
     const a = this.field.actors[side];
     switch (event.kind) {
       case "move_used":
         this.lastMove = event.move;
-        if (event.move?.id === "zero_day") {
-          this.field.effects.glitch(this.field.bounds(side), 0.4);
-          yield* sleep(0.4);
-        }
-        if (event.move?.id === "patch") yield* this.patch(side);
-        else if (event.move?.id === "cis_hardening") yield* this.hardening(side);
-        else if (event.move?.id === "git_bisect") yield* this.bisect(side);
-        else if (event.move?.id === "friday_hotfix") yield* this.fridayHotfix(side, event.move.sound);
-        else if (event.move && isTargeted(event.move.effect)) yield* this.lunge(side);
-        else yield* this.hop(a);
+        yield* playMove(stage, side, event.move);
         return;
       case "damaged": {
         if (strike) yield* strike(true);
         const big = event.crit || (this.lastMove?.power ?? 0) >= BIG_HIT_POWER;
-        yield* this.hit(side, event, event.crit ? "crit" : big ? "big" : "normal");
+        yield* hit(stage, side, event, event.crit ? "crit" : big ? "big" : "normal");
         return;
       }
       case "self_hit":
-        yield* this.hit(side, event, "normal");
+        yield* hit(stage, side, event, "normal");
         return;
       case "missed":
         if (strike) {
@@ -660,455 +575,48 @@ export class BattleScene implements Scene {
           if (sound) this.game.audio.effect(sound);
         }
         this.field.float(side, "MISS", MISS_TEXT);
-        yield* this.dodge(side);
+        yield* dodge(stage, side);
         return;
       case "healed":
-        this.floatChange(side, event);
-        this.sparkle(side, TINTS.heal);
-        yield* all(this.pulse(a, TINTS.heal), this.drain(side, event));
+        floatChange(stage, side, event);
+        sparkle(stage, side, TINTS.heal);
+        yield* all(pulse(a, TINTS.heal), drain(stage, side, event));
         return;
       case "stat_rose":
-        yield* this.statUp(side, event.stat ?? "defense");
+        yield* statUp(stage, side, event.stat ?? "defense");
         return;
       case "stat_fell":
-        yield* this.statDown(side, event.stat ?? "defense");
+        yield* statDown(stage, side, event.stat ?? "defense");
         return;
       case "confused":
-        yield* this.wobble(a);
+        yield* wobble(a);
         return;
       case "reconverged":
-        this.sparkle(side, TINTS.converge);
-        yield* all(this.pulse(a, TINTS.converge), this.hop(a));
+        sparkle(stage, side, TINTS.converge);
+        yield* all(pulse(a, TINTS.converge), hop(a));
         return;
       case "item_used":
-        if (event.item?.effect === "catch") yield* this.throwTracker();
-        else yield* this.hop(a);
+        if (event.item?.effect === "catch") yield* throwTracker(stage);
+        else yield* hop(a);
         return;
       case "catch_shake":
-        yield* this.rockTracker();
+        yield* rockTracker(stage);
         return;
-      case "caught": {
-        const t = this.field.tracker;
-        this.field.effects.stars(t.home.x + t.dx, t.home.y + t.dy - 8, TINTS.caught, 14);
-        yield* this.pulse(this.field.tracker, TINTS.caught);
+      case "caught":
+        yield* caught(stage);
         return;
-      }
       case "broke_free":
-        this.field.tracker.visible = false;
-        yield* this.popOut(this.field.actors.OPPONENT);
+        yield* brokeFree(stage);
         return;
-      case "fled": {
-        this.field.effects.dust(this.field.bounds(side), DUST);
-        let next = 0.05;
-        yield* tween(0.5, (p) => {
-          a.dx = -140 * easeIn(p);
-          if (p >= next && p < 0.6) {
-            this.field.effects.dust(this.field.bounds(side), DUST, 3);
-            next += 0.05;
-          }
-        });
-        a.visible = false;
+      case "fled":
+        yield* fled(stage, side);
         return;
-      }
       case "fainted":
-        this.field.effects.dust(this.field.bounds(side), DUST, 16);
-        yield* tween(0.6, (p) => {
-          a.sink = Math.round(a.sheet.height * easeIn(p));
-        });
-        a.visible = false;
+        yield* fainted(stage, side);
         return;
       default:
         yield* sleep(0);
     }
-  }
-
-  private centre(side: Side): { x: number; y: number } {
-    const r = this.field.bounds(side);
-    return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-  }
-
-  private sparkle(side: Side, color: Color): void {
-    this.field.effects.sparkle(this.field.bounds(side), color);
-  }
-
-  private *statUp(side: Side, stat: string): Script {
-    const a = this.field.actors[side];
-    const color = SPARK_COLORS[stat] ?? TINTS.defense;
-    const area = this.field.bounds(side);
-    if (stat === "attack") this.sparkle(side, color);
-    if (stat === "defense") {
-      const c = this.centre(side);
-      this.sparkle(side, color);
-      this.field.effects.ring(c.x, c.y, Math.max(area.w, area.h) * 0.6, color, 0.7, 0.8);
-    }
-    if (stat === "evasion") {
-      a.tint = TINTS.evasion;
-      yield* tween(0.6, (p) => {
-        a.dx = (side === "RESPONDER" ? 1 : -1) * Math.round(8 * Math.sin(p * Math.PI));
-        a.visible = Math.floor(p * 8) % 2 === 0;
-        a.tintAmount = 0.4 * Math.sin(p * Math.PI);
-      });
-      a.dx = 0;
-      a.visible = true;
-      a.tint = undefined;
-      a.tintAmount = 0;
-      return;
-    }
-    yield* all(this.pulse(a, TINTS[stat as keyof typeof TINTS] ?? TINTS.defense), this.hop(a));
-  }
-
-  private *statDown(side: Side, stat: string): Script {
-    const a = this.field.actors[side];
-    if (stat === "defense") {
-      yield* all(
-        this.pulse(a, TINTS.weak),
-        tween(0.6, (p) => {
-          a.dx = Math.round(4 * Math.sin(p * Math.PI * 2) * (1 - p));
-          a.dy = Math.round(2 * Math.sin(p * Math.PI));
-        }),
-      );
-      a.dx = 0;
-      a.dy = 0;
-      return;
-    }
-    yield* all(this.pulse(a, TINTS.weak), this.sag(a));
-  }
-
-  private *lunge(side: Side): Script {
-    const a = this.field.actors[side];
-    const toward = side === "RESPONDER" ? 1 : -1;
-    yield* tween(0.12, (p) => {
-      a.dx = toward * 12 * easeOut(p);
-      a.dy = -toward * 4 * easeOut(p);
-    });
-    yield* tween(0.18, (p) => {
-      a.dx = toward * 12 * (1 - p);
-      a.dy = -toward * 4 * (1 - p);
-    });
-  }
-
-  /** Patch: a diff hunk appears beside the user row by row, the red lines are struck out, and it folds into the user as applied. */
-  private *patch(user: Side): Script {
-    const f = this.field;
-    const a = f.actors[user];
-    const me = f.bounds(user);
-    let left = Math.round(user === "RESPONDER" ? me.x + me.w + 28 - HUNK_SIZE.width : me.x - 28);
-    const top = 42;
-    let shown = 0;
-    let wiped = 0;
-    let fold = 0;
-    f.props = [(fb) => drawDiffHunk(fb, left, top, shown, wiped, fold)];
-    yield* all(
-      tween(0.3, (p) => {
-        a.dy = -5 * Math.sin(p * Math.PI);
-      }),
-      tween(0.25, (p) => {
-        shown = Math.ceil(p * 5);
-      }),
-    );
-    a.dy = 0;
-    yield* tween(0.15, (p) => {
-      wiped = p;
-    });
-    const toward = me.x + me.w / 2 - HUNK_SIZE.width / 2 - left;
-    const from = left;
-    yield* tween(0.2, (p) => {
-      fold = easeIn(p);
-      left = Math.round(from + toward * easeIn(p));
-    });
-    f.props = [];
-  }
-
-  /** CIS Hardening: a benchmark checklist card appears beside the user, its boxes tick one by one, then it drops away. */
-  private *hardening(user: Side): Script {
-    const f = this.field;
-    const a = f.actors[user];
-    const me = f.bounds(user);
-    const left = Math.round(user === "RESPONDER" ? me.x + me.w + 28 - CARD_SIZE.width : me.x - 28);
-    const top = 42;
-    let ticks = 0;
-    let drop = 0;
-    f.props = [(fb) => drawChecklist(fb, left, top + drop, ticks)];
-    const tick = function* (): Script {
-      yield* sleep(0.06);
-      for (let i = 1; i <= CONTROLS.length; i++) {
-        ticks = i;
-        yield* sleep(0.12);
-      }
-    };
-    yield* all(
-      tween(0.4, (p) => {
-        a.dy = -5 * Math.sin(p * Math.PI);
-      }),
-      tick(),
-    );
-    a.dy = 0;
-    yield* tween(0.12, (p) => {
-      drop = Math.round(30 * easeIn(p));
-    });
-    f.props = [];
-  }
-
-  /** git bisect: a short row of commits beside Tux halves towards the first bad one, which glows red (with the sound's chime) and waits. */
-  private *bisect(user: Side): Script {
-    const f = this.field;
-    const a = f.actors[user];
-    const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
-    const near = f.bounds("RESPONDER");
-    // beside his head, clear of his status box below
-    const y = near.y + 10;
-    const xs = commitRow(near.x + near.w - 6, near.x + near.w + 42, BISECT_COMMITS);
-    const colors = Array.from({ length: BISECT_COMMITS }, () => COMMIT);
-    f.props = [(fb) => drawCommits(fb, xs, y, colors)];
-    const hop = tween(0.35, (p) => {
-      a.dy = -5 * Math.sin(p * Math.PI);
-    });
-    const search = function* (): Script {
-      yield* sleep(0.03);
-      let [lo, hi] = [0, BISECT_COMMITS - 1];
-      while (lo < hi) {
-        const mid = Math.floor((lo + hi) / 2);
-        colors[mid] = PROBE;
-        yield* sleep(0.08);
-        if (mid >= FIRST_BAD_COMMIT) {
-          colors.fill(COMMIT_BAD, mid, hi + 1);
-          hi = mid;
-        } else {
-          colors.fill(COMMIT_GOOD, lo, mid + 1);
-          lo = mid + 1;
-        }
-        yield* sleep(0.03);
-      }
-      for (const color of [FIRST_BAD, COMMIT, FIRST_BAD, COMMIT]) {
-        colors[lo] = color;
-        yield* sleep(0.025);
-      }
-      colors[lo] = FIRST_BAD;
-    };
-    yield* all(hop, search());
-    a.dy = 0;
-    const x = xs[FIRST_BAD_COMMIT] ?? 0;
-    f.props = [(fb) => drawCommit(fb, x, y, FIRST_BAD)];
-    this.strike = (hits) => this.fly(x, y, foe, hits);
-  }
-
-  /** The first bad commit flies at the target trailing two ghosts: into it on a hit, past it on a miss. */
-  private *fly(x: number, y: number, target: Side, hits: boolean): Script {
-    const r = this.field.bounds(target);
-    const tx = (hits ? r.x + r.w / 2 : r.x + r.w + 10) - DOT / 2;
-    const ty = (hits ? r.y + r.h / 2 : r.y + r.h * 0.1) - DOT / 2;
-    const at = (t: number) => ({
-      x: Math.round(x + (tx - x) * Math.max(0, t)),
-      y: Math.round(y + (ty - y) * Math.max(0, t)),
-    });
-    yield* tween(0.16, (p) => {
-      const t = easeIn(p);
-      this.field.props = [
-        (fb) => {
-          for (const [lag, color] of [
-            [0.24, COMMIT_BAD],
-            [0.12, COMMIT_BAD],
-            [0, FIRST_BAD],
-          ] as const) {
-            const g = at(t - lag);
-            drawCommit(fb, g.x, g.y, color);
-          }
-        },
-      ];
-    });
-    this.field.props = [];
-  }
-
-  /** Friday hotfix: a tear-off calendar page drops in beside the user, FRI 16:55, its colon ticking; it waits. */
-  private *fridayHotfix(user: Side, sound: string): Script {
-    const f = this.field;
-    const a = f.actors[user];
-    const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
-    const me = f.bounds(user);
-    const left = Math.round(user === "RESPONDER" ? me.x + me.w + 2 : me.x - PAGE_SIZE.width - 2);
-    const top = Math.round(Math.min(me.y + me.h * 0.3, 66 - PAGE_HEIGHT));
-    let drop = -10;
-    f.props = [(fb) => drawCalendarPage(fb, left, top + drop, Math.floor(this.clock / 0.25) % 2 === 0)];
-    yield* tween(0.3, (p) => {
-      a.dy = -5 * Math.sin(p * Math.PI);
-      drop = Math.round(-10 * (1 - easeOut(p)));
-    });
-    a.dy = 0;
-    this.strike = (hits) => this.forcePush(user, foe, sound, hits, (d) => (drop = d));
-  }
-
-  /** The page drops away and `git push --force` goes off: a flaming arrow into the target, or over its head. */
-  private *forcePush(user: Side, target: Side, sound: string, hits: boolean, setDrop: (dy: number) => void): Script {
-    const f = this.field;
-    yield* tween(0.14, (p) => setDrop(Math.round(28 * easeIn(p))));
-    f.props = [];
-    if (sound) this.game.audio.effect(sound);
-    const me = f.bounds(user);
-    const sx = me.x + me.w * (user === "RESPONDER" ? 0.75 : 0.25);
-    const sy = me.y + me.h * 0.4;
-    const r = f.bounds(target);
-    const tx = hits ? r.x + r.w / 2 : r.x + r.w + 4;
-    const ty = hits ? r.y + r.h / 2 : r.y - 8;
-    const angle = Math.atan2(ty - sy, tx - sx);
-    f.effects.ring(sx, sy, 18, PUSH_EDGE, 0.5, 0.7);
-    f.effects.sparks(sx, sy, PUSH_EDGE, 14, 80);
-    const at = (t: number) => ({ x: sx + (tx - sx) * Math.max(0, t), y: sy + (ty - sy) * Math.max(0, t) });
-    yield* tween(0.25, (p) => {
-      const t = easeIn(0.15 + 0.85 * p);
-      f.props = [
-        (fb) => {
-          for (const lag of [0.24, 0.12]) {
-            const g = at(t - lag);
-            drawPushArrow(fb, g.x, g.y, angle, true);
-          }
-          const g = at(t);
-          drawPushArrow(fb, g.x, g.y, angle);
-        },
-      ];
-    });
-    f.props = [];
-  }
-
-  private *hop(a: ActorView): Script {
-    yield* tween(0.25, (p) => {
-      a.dy = -5 * Math.sin(p * Math.PI);
-    });
-  }
-
-  private *dodge(side: Side): Script {
-    const a = this.field.actors[side];
-    const away = side === "RESPONDER" ? -1 : 1;
-    yield* tween(0.35, (p) => {
-      a.dx = away * 10 * Math.sin(p * Math.PI);
-    });
-  }
-
-  private *wobble(a: ActorView): Script {
-    yield* tween(0.5, (p) => {
-      a.dx = Math.round(3 * Math.sin(p * Math.PI * 6) * (1 - p));
-    });
-  }
-
-  private *sag(a: ActorView): Script {
-    yield* tween(0.4, (p) => {
-      a.dy = 3 * Math.sin(p * Math.PI);
-    });
-  }
-
-  private *pulse(a: ActorView, color: Color): Script {
-    a.tint = color;
-    yield* tween(0.5, (p) => {
-      a.tintAmount = 0.6 * Math.sin(p * Math.PI * 2) ** 2;
-    });
-    a.tint = undefined;
-    a.tintAmount = 0;
-  }
-
-  /** A hit lands: hit-stop (the target white, everything frozen), the impact sound, then blinking and draining. */
-  private *hit(side: Side, event: BattleEvent, weight: keyof typeof HIT_STOP): Script {
-    const a = this.field.actors[side];
-    if (weight === "crit") {
-      yield* tween(0.08, (p) => {
-        this.field.flash = 0.8 * (1 - p);
-      });
-      this.field.flash = 0;
-    }
-    a.solid = HIT_FLASH;
-    this.field.spike = 1;
-    this.frozen = true;
-    this.game.audio.effect(weight === "crit" ? "critical" : "hit");
-    yield* sleep(HIT_STOP[weight]);
-    this.frozen = false;
-    a.solid = undefined;
-    const r = this.field.bounds(side);
-    const toward = side === "RESPONDER" ? 1 : -1;
-    const edge = toward > 0 ? r.x + r.w - 4 : r.x + 4;
-    this.field.effects.sparks(
-      edge,
-      r.y + r.h * 0.4,
-      SPARK,
-      weight === "normal" ? 18 : 32,
-      weight === "normal" ? 130 : 170,
-      toward,
-    );
-    this.floatChange(side, event);
-    const shake = weight === "normal" ? undefined : this.shakeScreen();
-    const blink = tween(0.45, (p) => {
-      a.visible = Math.floor(p * 6) % 2 === 1 || p === 1;
-      a.dx = (side === "RESPONDER" ? -1 : 1) * Math.round(2 * Math.sin(p * Math.PI * 4));
-    });
-    yield* all(blink, this.drain(side, event), ...(shake ? [shake] : []));
-    a.visible = true;
-    a.dx = 0;
-  }
-
-  private *shakeScreen(): Script {
-    yield* tween(0.3, (p) => {
-      const k = 1 - p;
-      this.field.shake = { x: Math.round(3 * k * Math.sin(p * 40)), y: Math.round(2 * k * Math.cos(p * 33)) };
-    });
-    this.field.shake = { x: 0, y: 0 };
-  }
-
-  /** Float the HP change ("-27", "+42"); critical hits get "!" and their own colour. */
-  private floatChange(side: Side, event: BattleEvent): void {
-    const after = side === "RESPONDER" ? event.responder.hp : event.opponent.hp;
-    const change = Math.round(after - this.field.boxes[side].hp);
-    if (!change) return;
-    const color = event.crit ? CRIT_TEXT : change > 0 ? HEAL_TEXT : DAMAGE_TEXT;
-    this.field.float(side, `${change > 0 ? "+" : ""}${change}${event.crit ? "!" : ""}`, color);
-  }
-
-  /** The HP bar drains (or fills) smoothly to the Event's snapshot. */
-  private *drain(side: Side, event: BattleEvent): Script {
-    const box = this.field.boxes[side];
-    const target: Combatant = side === "RESPONDER" ? event.responder : event.opponent;
-    const from = box.hp;
-    const seconds = 0.3 + (0.7 * Math.abs(target.hp - from)) / target.maxHp;
-    yield* tween(seconds, (p) => {
-      box.hp = from + (target.hp - from) * p;
-    });
-  }
-
-  /** From the Responder's head in an arc to the Opponent, which whitens and vanishes into it; the ticket drops and bounces. */
-  private *throwTracker(): Script {
-    const t = this.field.tracker;
-    const foe = this.field.actors.OPPONENT;
-    const me = this.field.bounds("RESPONDER");
-    const target = this.field.bounds("OPPONENT");
-    const size = t.sheet.height;
-    const from = { x: me.x + me.w / 2 - t.home.x, y: me.y + size - t.home.y };
-    const to = { x: target.x + target.w / 2 - t.home.x, y: target.y + (target.h + size) / 2 - t.home.y };
-    t.visible = true;
-    yield* tween(0.7, (p) => {
-      t.dx = Math.round(from.x + (to.x - from.x) * p);
-      t.dy = Math.round(from.y + (to.y - from.y) * p - THROW_ARC * 4 * p * (1 - p));
-    });
-    foe.tint = HIT_FLASH;
-    yield* tween(0.2, (p) => {
-      foe.tintAmount = Math.min(1, 0.4 + 0.9 * p);
-    });
-    foe.tint = undefined;
-    foe.tintAmount = 0;
-    foe.visible = false;
-    yield* tween(0.2, (p) => {
-      t.dx = Math.round(to.x * (1 - p));
-      t.dy = Math.round(to.y * (1 - p * p));
-    });
-    t.dx = 0;
-    yield* tween(0.3, (p) => {
-      t.dy = -Math.round(p < 0.6 ? 3 * Math.sin((p / 0.6) * Math.PI) : Math.sin(((p - 0.6) / 0.4) * Math.PI));
-    });
-    t.dy = 0;
-  }
-
-  /** One rock of the ticket, left then right, and a pause, as a Gen 3 ball does before each click. */
-  private *rockTracker(): Script {
-    const t = this.field.tracker;
-    yield* tween(0.7, (p) => {
-      t.dx = p < 0.75 ? -Math.round(2 * Math.sin((p / 0.75) * Math.PI * 2)) : 0;
-    });
-    t.dx = 0;
   }
 }
 

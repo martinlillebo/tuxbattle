@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import {
+  BAGS,
   BREAK_FREE_MESSAGES,
   COMBATANTS,
   ITEMS,
@@ -31,8 +32,8 @@ test("every Combatant is a Responder or an Opponent; each Opponent has an intro"
   for (const c of Object.values(COMBATANTS)) expect(c.blurb.length).toBeGreaterThan(0);
 });
 
-test("the Bag holds a VM Snapshot, Playbooks and Bug Trackers, in that order", () => {
-  expect(Object.values(ITEMS).map((i) => [i.effect, i.count])).toEqual([
+test("Tux's Bag holds a VM Snapshot, Playbooks and Bug Trackers, in that order", () => {
+  expect(Object.entries(BAGS.tux).map(([id, count]) => [ITEMS[id as keyof typeof ITEMS].effect, count])).toEqual([
     ["restore_hp", 1],
     ["reconverge", 2],
     ["catch", 3],

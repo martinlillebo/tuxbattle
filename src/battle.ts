@@ -1,11 +1,14 @@
 /** The rules of a Battle. Synchronous and UI-free: every Action returns the Events it caused. */
 import {
+  BAGS,
+  type Bag,
   BREAK_FREE_MESSAGES,
   COMBATANTS,
   DEFAULT_RESPONDER,
   fill,
   ITEMS,
   type ItemId,
+  isResponderId,
   OPPONENT_IDS,
   type OpponentId,
   type ResponderId,
@@ -48,8 +51,8 @@ export class Battle {
   readonly rng: Random;
   readonly responder: Combatant;
   readonly opponent: Combatant;
-  /** Items left, by Item id. */
-  readonly bag: Record<ItemId, number>;
+  /** Items left, by Item id, in menu order: the Responder's Bag. */
+  readonly bag: Bag;
   outcome: Outcome | null = null;
 
   constructor({ rng, responder, opponent }: BattleOptions = {}) {
@@ -58,7 +61,18 @@ export class Battle {
       responder instanceof Combatant ? responder : Combatant.spawn(COMBATANTS[responder ?? DEFAULT_RESPONDER]);
     this.opponent =
       opponent instanceof Combatant ? opponent : Combatant.spawn(COMBATANTS[opponent ?? this.rng.choice(OPPONENT_IDS)]);
-    this.bag = Object.fromEntries(Object.values(ITEMS).map((item) => [item.id, item.count])) as Record<ItemId, number>;
+    const id = this.responder.id;
+    this.bag = { ...(isResponderId(id) ? BAGS[id] : {}) };
+  }
+
+  /** The Items in the Bag, in menu order, including used-up ones. */
+  get items(): Item[] {
+    return (Object.keys(this.bag) as ItemId[]).map((id) => ITEMS[id]);
+  }
+
+  /** How many of an Item are left. */
+  left(item: Item): number {
+    return this.bag[item.id as ItemId] ?? 0;
   }
 
   get over(): boolean {
@@ -124,9 +138,9 @@ export class Battle {
   useItem(item: Item): BattleEvent[] {
     if (this.over) return [];
     const id = item.id as ItemId;
-    if ((this.bag[id] ?? 0) <= 0) return [this.event(`There are no ${item.name}s left!`)];
+    if (this.left(item) <= 0) return [this.event(`There are no ${item.name}s left!`)];
     if (!this.itemHasEffect(item)) return [this.event("It won't have any effect.")];
-    this.bag[id] -= 1;
+    this.bag[id] = this.left(item) - 1;
     return this.turn(() => this.applyItem(item), true);
   }
 

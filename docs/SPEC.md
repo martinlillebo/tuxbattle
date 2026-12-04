@@ -82,7 +82,7 @@ Details not listed here (PP, ticket numbers, message choice, the exact Event seq
 
 ### Responders
 
-LOPS picks one in the Chooser. Each Responder has its own Moves and, once a second Responder exists, its own Bag (settled in session 11; today the code has one Bag, Tux's).
+LOPS picks one in the Chooser. Each Responder has its own Moves and its own Bag (settled in session 11, built in session 13: `bag` in `RESPONDER_DATA`, copied fresh into each Battle).
 
 **Tux** (`v6.12`): Moves Patch (heals, PP), CIS Hardening (Defense up, PP), Friday hotfix (the gamble) and git bisect (never misses unless the target's Evasion is raised). Bag: VM Snapshot, Playbook, Bug Tracker.
 
@@ -324,7 +324,7 @@ Where things live for the Arenas: one file per Arena in `src/arenas/`, the share
 
 Adding art later (more Opponents, Move props): write `art/<id>.ts` like `art/bug.ts` (one BASE grid, palette legend, non-overlapping patches per pose and Mood; frame names `rest`, `blink`, the idle pose, each also with `worried-` and `gloat-`), look at it with `bun tools/frames.ts <id> OUT.png --zoom 8` and `--zoom 2`, add it to `tools/sprites.ts` and `URLS` in `src/sprites.ts`, give it an idle in `IDLES` (`src/field.ts`), and run `bun tools/sprites.ts`. Subagents draw one art file each ([`WORKFLOW.md`](WORKFLOW.md)); the controller wires the sheet in.
 
-Adding a Responder (SysAdmin, Tech Lead, …): an entry in `RESPONDER_DATA` (`src/content.ts`; name, Level up to 6 characters, blurb, stats, four Moves, new Moves in `MOVE_DATA` with sounds); art facing the Opponent's side (Tux from the front, the SysAdmin from behind; frames `rest`, `blink`, its idle pose, `worried-` variants; no `gloat-`), wired in as above with an idle in `IDLES`; balance strategies for it in `tools/balance.ts` and its own target table here. Each Responder gets its own Bag: move the counts from `ITEM_DATA` into a per-Responder list in `RESPONDER_DATA`, and have `Battle` and the BAG list read the Responder's (today `Battle.bag` and `showBag()` in `src/scenes/battle.ts` take every Item). Rules, the Chooser and the battle text already take any Responder. The SysAdmin's sketch is under *Responders*.
+Adding a Responder (SysAdmin, Tech Lead, …): an entry in `RESPONDER_DATA` (`src/content.ts`; name, Level up to 6 characters, blurb, stats, four Moves, its Bag as Item counts in menu order; new Moves in `MOVE_DATA` and new Items in `ITEM_DATA`, with sounds); art facing the Opponent's side (Tux from the front, the SysAdmin from behind; frames `rest`, `blink`, its idle pose, `worried-` variants; no `gloat-`), wired in as above with an idle in `IDLES`; balance strategies for it in `tools/balance.ts` (today's strategies name Tux's Moves and Items) and its own target table here. Rules, the Bag, the Chooser and the battle text already take any Responder. The SysAdmin's sketch is under *Responders*.
 
 Settled in session 8: the user accepted the START menu and Help as built.
 

@@ -73,12 +73,14 @@ export const MOVES = mapEntries(
 );
 
 type CombatantData = Omit<CombatantSpec, "id" | "moves" | "intro"> & { moves: MoveId[]; intro?: string };
+/** A Bag: how many of each Item, in menu order. */
+export type Bag = Partial<Record<ItemId, number>>;
 
-// The Responders LOPS can send out, in the order the chooser lists them.
+// The Responders LOPS can send out, in the order the chooser lists them, each with its own Bag.
 // biome-ignore format: one line per entry reads like a table
 const RESPONDER_DATA = {
-  tux: { name: "Tux", level: "v6.12", blurb: "The Linux penguin. Patches, hardens, and pushes on Fridays.", hp: 120, attack: 55, defense: 50, speed: 60, moves: ["patch", "cis_hardening", "friday_hotfix", "git_bisect"] },
-} satisfies Record<string, CombatantData>;
+  tux: { name: "Tux", level: "v6.12", blurb: "The Linux penguin. Patches, hardens, and pushes on Fridays.", hp: 120, attack: 55, defense: 50, speed: 60, moves: ["patch", "cis_hardening", "friday_hotfix", "git_bisect"], bag: { vm_snapshot: 1, playbook: 2, bug_tracker: 3 } },
+} satisfies Record<string, CombatantData & { bag: Bag }>;
 
 // biome-ignore format: one line per entry reads like a table
 const OPPONENT_DATA = {
@@ -106,6 +108,8 @@ export const COMBATANTS: Record<CombatantId, CombatantSpec> = mapEntries(
 
 /** The Responders LOPS can send out, in the chooser's order. */
 export const RESPONDER_IDS = Object.keys(RESPONDER_DATA) as ResponderId[];
+/** Each Responder's Bag at the start of a Battle. */
+export const BAGS: Record<ResponderId, Readonly<Bag>> = mapEntries(RESPONDER_DATA, (_, data) => data.bag);
 /** The Responder when LOPS doesn't choose (tests, tools). */
 export const DEFAULT_RESPONDER: ResponderId = "tux";
 
@@ -124,12 +128,12 @@ export function isOpponentId(id: string): id is OpponentId {
 
 type ItemData = Omit<Item, "id" | "amount" | "flavor"> & { effect: ItemEffect; amount?: number; flavor?: string };
 
-// The Bag, in menu order.
+// Every Item; how many a Battle starts with is in the Responder's Bag.
 // biome-ignore format: one line per entry reads like a table
 const ITEM_DATA = {
-  vm_snapshot: { name: "VM Snapshot", effect: "restore_hp", amount: 0.5, count: 1, description: "Restores 50% HP", flavor: "rolls {responder} back to last night's snapshot", sound: "restore" },
-  playbook: { name: "Playbook", effect: "reconverge", count: 2, description: "Cures confusion and drift", flavor: "ansible-playbook site.yml: changed=3 failed=0", sound: "converge" },
-  bug_tracker: { name: "Bug Tracker", effect: "catch", count: 3, description: "Tries to file {opponent} as a ticket", flavor: "works best on a weakened {opponent}", sound: "throw" },
+  vm_snapshot: { name: "VM Snapshot", effect: "restore_hp", amount: 0.5, description: "Restores 50% HP", flavor: "rolls {responder} back to last night's snapshot", sound: "restore" },
+  playbook: { name: "Playbook", effect: "reconverge", description: "Cures confusion and drift", flavor: "ansible-playbook site.yml: changed=3 failed=0", sound: "converge" },
+  bug_tracker: { name: "Bug Tracker", effect: "catch", description: "Tries to file {opponent} as a ticket", flavor: "works best on a weakened {opponent}", sound: "throw" },
 } satisfies Record<string, ItemData>;
 
 export type ItemId = keyof typeof ITEM_DATA;

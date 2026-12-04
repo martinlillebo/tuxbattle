@@ -79,7 +79,6 @@ export interface Item {
   readonly id: string;
   readonly name: string;
   readonly effect: ItemEffect;
-  readonly count: number;
   readonly description: string;
   readonly flavor: string;
   readonly amount: number;

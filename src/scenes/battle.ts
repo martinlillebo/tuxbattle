@@ -3,7 +3,7 @@
 import { FIELD_HEIGHT } from "../arenas";
 import type { Battle } from "../battle";
 import { hpLevel, TAIL } from "../chrome";
-import { fill, ITEMS } from "../content";
+import { fill } from "../content";
 import { hex, tintRect } from "../draw";
 import { type ActorView, type Banner, BOX_WIDTH, BOXES, Field, ICONS } from "../field";
 import { kernelPanic, PanicConsole, STAMP_SCALES, StampCard, TICKET } from "../finales";
@@ -402,9 +402,9 @@ export class BattleScene implements Scene {
     const b = this.battle;
     const names = [b.responder.name, b.opponent.name];
     this.menu.showList(
-      Object.values(ITEMS).map((item) => ({
-        label: `${item.name} ×${b.bag[item.id as keyof typeof b.bag]}`,
-        enabled: b.bag[item.id as keyof typeof b.bag] > 0,
+      b.items.map((item) => ({
+        label: `${item.name} ×${b.left(item)}`,
+        enabled: b.left(item) > 0,
         info: shoutNames(b.say(item.description), names),
       })),
     );
@@ -431,8 +431,8 @@ export class BattleScene implements Scene {
         return;
       }
       case "bag": {
-        const item = Object.values(ITEMS)[index];
-        if (!item || b.bag[item.id as keyof typeof b.bag] <= 0) return;
+        const item = b.items[index];
+        if (!item || b.left(item) <= 0) return;
         if (!b.itemHasEffect(item)) this.menu.note = "It won't have any effect.";
         else this.play(b.useItem(item));
         return;

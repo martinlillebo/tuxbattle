@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Battle } from "../src/battle";
-import { COMBATANTS, ITEMS, MOVES, OPPONENT_IDS, RUN_MESSAGES } from "../src/content";
+import { BAGS, COMBATANTS, ITEMS, MOVES, OPPONENT_IDS, RUN_MESSAGES } from "../src/content";
 import { type BattleEvent, MAX_STAGE, type Move } from "../src/model";
 import { SeededRandom } from "../src/rng";
 import { FixedRandom } from "./support";
@@ -259,6 +259,15 @@ describe("Events", () => {
 });
 
 describe("Bag and Run", () => {
+  test("each Battle starts with a fresh copy of its Responder's Bag", () => {
+    const b = fixed(0.99);
+    expect(b.items).toEqual([vm_snapshot, playbook, bug_tracker]);
+    b.responder.hp = 10;
+    b.useItem(vm_snapshot);
+    expect(BAGS.tux.vm_snapshot).toBe(1);
+    expect(fixed(0.99).bag.vm_snapshot).toBe(1);
+  });
+
   test("a VM Snapshot restores half the HP and is used up", () => {
     const b = fixed(0.99);
     b.responder.hp = 10;

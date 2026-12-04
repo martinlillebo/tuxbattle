@@ -45,7 +45,7 @@ export function simulate(strategy: Strategy, opponent: (typeof OPPONENT_IDS)[num
     let n = 0;
     for (; !b.over && n < 200; n++) {
       const choice = strategy(b);
-      if ("effect" in choice && "count" in choice) b.useItem(choice);
+      if ("description" in choice) b.useItem(choice);
       else b.playTurn(choice as Move);
     }
     const outcome = b.outcome ?? "unfinished";

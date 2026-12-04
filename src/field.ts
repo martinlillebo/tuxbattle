@@ -20,7 +20,7 @@ import { Effects } from "./effects";
 import type { Finale } from "./finales";
 import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
 import type { Rect } from "./input";
-import { chevrons, confusion, DULL, dullAmount, glint, headTop, question, sag, shimmering } from "./marks";
+import { chevrons, confusion, DULL, dullAmount, gear, glint, headTop, question, sag, shimmering } from "./marks";
 import type { Combatant, Side } from "./model";
 import { BLACK, DARK_TEXT, PANEL_FILL, SILHOUETTE, TEXT } from "./palette";
 import type { Prop } from "./props";
@@ -291,6 +291,7 @@ export class Field {
     const facing = side === "RESPONDER" ? 1 : -1;
     if (c.stages.attack > 0) dots(chevrons(x + r.w / 2 - facing * (r.w / 2 + 5), y + r.h * 0.6, r.h * 0.4, t));
     if (c.stages.defense > 0) dots(glint(x + r.w / 2 + facing * r.w * 0.22, y + r.h * 0.3, t));
+    if (c.automation > 0) dots(gear(x + r.w / 2 + facing * (r.w / 2 + 5), y + r.h * 0.8, t));
   }
 
   private drawStatus(fb: Framebuffer, side: Side): void {

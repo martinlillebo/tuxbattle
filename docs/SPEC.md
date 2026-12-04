@@ -99,10 +99,10 @@ LOPS picks one in the Chooser. Each Responder has its own Moves and its own Bag 
 | Ad-hoc fix | damage, power 85, accuracy 60, likelier critical (its gamble) | vi on prod, no ticket. It's config drift, but yours. |
 | Automate | sets up an **Automation** on the Opponent: from the next Turn on, at the end of every Turn, it loses 6% of its max HP (ignoring stages), for the rest of the Battle. Never misses. Used again: "It's already automated!", and the Turn is spent | spent all week on it. Saves 2 min a day. |
 
-- Automation's text: "A cron job now runs against BUG!" when set up; "The automation runs! BUG lost 10 HP." each Turn after. A tick can end the Battle (Won).
+- The Automation: Automate pulses the Opponent cyan with sparkles; each tick lands as a plain hit (hit-stop, sparks, the hit sound); a gear mark and a `CRON` tag show while it runs. Its text: "A cron job now runs against BUG!" when set up; "The automation runs! BUG lost 10 HP." each Turn after. A tick can end the Battle (Won).
 - Bag: **Coffee** ×2 (restores 30% HP; "the third pot of the night"), **etckeeper** ×2 (reconverges, as the Playbook: "git checkout /etc. Drift undone."), **Bug Tracker** ×3 (catch, shared with Tux, so it keeps its sprite and animation).
 - Look: drawn from behind, over the shoulder (the Gen 3 player-side convention, which Tux doesn't follow), so the back of the hoodie shows. A charcoal hoodie with the hood up, a red Debian swirl on the back (a few pixels in Debian red; the Debian Open Use Logo's licence allows that), white earbud cables, and a coffee mug in the near hand. Idle: shoulders bob; every few seconds it lifts the mug for a sip. Worried: hunched shoulders and a sweat drop at the hood (no face to show). No `gloat-` frames, as for every Responder. About Tux's size. Built in session 15 (`art/sysadmin.ts`, frames `rest`, `sip`, `worried-rest`, `worried-sip`): the sip comes every 5.3 s for 0.9 s; the swirl is a small open square spiral, which reads as a red mark at 1×.
-- Open, to settle while building it: sound names for its Moves and Items (reuse first); the Automation's Status mark on the Opponent and the tick's animation; Move animations (none at first); balance targets (start from Tux's table); whether the Title screen keeps showing only Tux.
+- Sounds (reused): kill -9 `outage`, systemctl restart `restore`, Ad-hoc fix `glitch`, Automate `fork`, Coffee `schwoom`, etckeeper `converge`. No Move animations yet (its Moves lunge or hop). Still open: whether the Title screen keeps showing only Tux.
 
 ### Content
 
@@ -179,7 +179,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 
 ### Battlefield
 
-- **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name (words 4 pixels apart, tighter than monogram's space, so EXPIRED CERT clears its Level), the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage and Confused tags (`ATK+1 DEF-2 CONF`, or `A+1 D-2 ?` where that doesn't fit). Tux's box has a decorative UPTIME bar (always 90% full).
+- **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name (words 4 pixels apart, tighter than monogram's space, so EXPIRED CERT clears its Level), the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage, Confused and Automation tags (`ATK+1 DEF-2 CONF CRON`, or `A+1 D-2 ? *` where that doesn't fit). Tux's box has a decorative UPTIME bar (always 90% full).
 - **Arenas** (cycled from the Menu or `b`: RANDOM, Server room, NOC, 3 AM, Route 404, The Cloud, then RANDOM again; a Toast names the new one, with its Weather if that's on). RANDOM, the default since session 12, picks one of the five for each Battle when the Chooser opens (or when the Battle starts, if the URL skips the Chooser), all equally likely; the Battle keeps the Arena the Chooser showed. Switching to RANDOM picks a new one at once, different from the one showing. Its Toast reads "Random Arena: NOC" (the longest, "Random Arena: The Cloud · outage storms", just fits), and the Menu shows "Now: random (NOC)". The pick uses a random number generator of its own, so it never changes a Battle's rolls.
   - Server room: racks with blinking LEDs.
   - NOC: a wall of monitors graphing prod; every hit spikes the graphs red and drops the SLA panel from 99.9% to 97.3% for a moment.
@@ -205,6 +205,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
   - Defense raised: a blue-white glint twinkles on the shoulder every 2.5 s.
   - Defense lowered: the lower half's edges sag below the sprite in grey-purple, deeper down to -3.
   - Evasion raised: every 1.6 s it shimmers for 0.3 s, drawn as a checkerboard with the Arena showing through.
+  - Automation: a small outlined cyan gear low beside it, on the side facing the other Combatant, ticking round every 0.5 s.
 
 ### Animation and effects
 
@@ -313,7 +314,7 @@ Updated with every change. Last updated 2026-12-04, at the end of session 14. Wh
 | Phone playtest and its fixes: two-tap picking on touch with NEXT/FIGHT!/USE/SHIFT buttons, the Menu, a RANDOM Arena by default, a Help line for phones | Done (session 12), accepted on the phone (Firefox on Android). Chrome and Safari stay untested: the user is fine with that |
 | Move animations for Patch (a diff hunk) and CIS Hardening (a checklist card); per-Responder Bags; audio resumes on `pointerup`/`touchend` | Done (session 13); the animations accepted by the user in session 15; the audio resume untested on Chrome for Android and Safari on iOS |
 | Refactor: Battle scene split, typed content ids, sprite-sync test, shared picking, palette, music loop in slices, `dist/` cleared before builds | Done (session 14), no behaviour or pixel change |
-| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | In progress (session 15): rules (kill -9 ignores Evasion, Automation), content, sprite and idle, in the Chooser, balanced with matchups. Not yet: the blurb (a placeholder), the Automation's Status mark, the user's look at it in the game |
+| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | In progress (session 15): rules (kill -9 ignores Evasion, Automation), content, sprite and idle, in the Chooser, balanced with matchups. Not yet: the blurb (a placeholder), the user's look at it in the game |
 | Hosting | Next: likely GitHub Pages, where the user's blog is (session 13); needs a remote, which AGENTS.md forbids today |
 
 ### Next up
@@ -321,7 +322,7 @@ Updated with every change. Last updated 2026-12-04, at the end of session 14. Wh
 Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`. Nothing is half-done.
 
 1. **Hosting:** the build is static and works from any sub-path and in an iframe, so any static host will do; the user's blog is on GitHub Pages, so that's the likely pick. It takes a GitHub remote and pushing (or a Pages deploy from a workflow), so first agree with the user how AGENTS.md's "no remote, never push" rule changes.
-2. **SysAdmin:** in progress (session 15); Moves and Bag settled under *Responders*. See *Adding a Responder* below.
+2. **SysAdmin:** playable (session 15). Left: the user plays it and judges the sprite (the swirl is boxy), the tick's animation and the gear; a real blurb (about 60 characters fit the Chooser's info box); Move animations for its Moves (optional); whether the Title screen shows only Tux. Files: `src/content.ts`, `art/sysadmin.ts`, `src/marks.ts` (`gear`), `src/scenes/battle.ts` (Automation Events).
 3. The **Backlog** (below).
 
 **Known rough edges:** none recorded. Not done in session 14, on purpose: inlining the sprites into the bundle (Bun 1.4.5's `dataurl` and `base64` loaders emit empty strings, and it would save only one parallel round trip) and packing monogram (it saves under 0.5 KB after compression).

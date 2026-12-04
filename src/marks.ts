@@ -137,6 +137,44 @@ export function shimmering(t: number): boolean {
   return t % SHIMMER_EVERY < SHIMMER_SECONDS;
 }
 
+export const GEAR = hex("#5ef0e0");
+/** How often the Automation's gear ticks round by half a tooth. */
+export const GEAR_TICK = 0.5;
+const GEAR_FRAMES = [
+  ["...#...", ".#####.", ".#...#.", "##...##", ".#...#.", ".#####.", "...#..."],
+  ["#.....#", ".#####.", ".#...#.", ".#...#.", ".#...#.", ".#####.", "#.....#"],
+];
+
+/** The Automation's mark: a gear centred on (x, y) that ticks round, with a dark outline. */
+export function gear(x: number, y: number, t: number): Dot[] {
+  const rows = GEAR_FRAMES[Math.floor(t / GEAR_TICK) % 2] ?? [];
+  const left = Math.round(x) - 3;
+  const top = Math.round(y) - 3;
+  const body = new Set<string>();
+  rows.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) if (row[c] === "#") body.add(`${c},${r}`);
+  });
+  const edge = new Set<string>();
+  for (const key of body) {
+    const [c = 0, r = 0] = key.split(",").map(Number);
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      const k = `${c + dx},${r + dy}`;
+      const inHole = c + dx >= 2 && c + dx <= 4 && r + dy >= 2 && r + dy <= 4;
+      if (!body.has(k) && !inHole) edge.add(k);
+    }
+  }
+  const at = (key: string, color: Color): Dot => {
+    const [c = 0, r = 0] = key.split(",").map(Number);
+    return { x: left + c, y: top + r, color };
+  };
+  return [...[...edge].map((k) => at(k, OUTLINE)), ...[...body].map((k) => at(k, GEAR))];
+}
+
 const QUESTION = ["##.", "..#", ".#.", "...", ".#."];
 const OUTLINE = SILHOUETTE;
 

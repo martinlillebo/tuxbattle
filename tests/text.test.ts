@@ -18,4 +18,7 @@ test("status tags shorten when they don't fit", () => {
   c.confusedTurns = 2;
   expect(statusTags(c)).toBe("ATK+1 DEF-2 CONF");
   expect(statusTags(c, 10)).toBe("A+1 D-2 ?");
+  c.automation = 0.06;
+  expect(statusTags(c)).toBe("ATK+1 DEF-2 CONF CRON");
+  expect(statusTags(c, 12)).toBe("A+1 D-2 ? *");
 });

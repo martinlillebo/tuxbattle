@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { BOX_WIDTH, BOXES, ICONS } from "../src/field";
 import { Framebuffer } from "../src/framebuffer";
-import { chevrons, dull, dullAmount, glint, sag, shimmering } from "../src/marks";
+import { chevrons, dull, dullAmount, GEAR, GEAR_TICK, gear, glint, sag, shimmering } from "../src/marks";
 import type { BattleScene } from "../src/scenes/battle";
 import { headlessGame, settle } from "../tools/headless";
 
@@ -49,6 +49,25 @@ test("shimmer lasts 0.3 s every 1.6 s", () => {
   expect(shimmering(0.1)).toBe(true);
   expect(shimmering(0.5)).toBe(false);
   expect(shimmering(1.6 + 0.1)).toBe(true);
+});
+
+test("the Automation's gear ticks between two poses, outlined, with a hole in the middle", () => {
+  const a = gear(10, 10, 0);
+  const b = gear(10, 10, GEAR_TICK);
+  expect(a).not.toEqual(b);
+  expect(gear(10, 10, 2 * GEAR_TICK)).toEqual(a);
+  const body = a.filter((d) => d.color === GEAR);
+  expect(body.length).toBeGreaterThan(0);
+  expect(a.length).toBeGreaterThan(body.length);
+  expect(a.some((d) => d.x === 10 && d.y === 10)).toBe(false);
+});
+
+test("an automated Opponent shows a gear beside it", async () => {
+  const plain = await render(() => {});
+  const automated = await render((scene) => {
+    scene.field.shown.OPPONENT.automation = 0.06;
+  });
+  expect(differences(plain, automated, BOXES.OPPONENT.y + BOXES.OPPONENT.h, 112)).toBeGreaterThan(20);
 });
 
 async function render(setup: (scene: BattleScene) => void, t = 0.1): Promise<Framebuffer> {
@@ -133,6 +152,7 @@ test("a hit flash stays solid: no checkerboard holes, no ?, chevrons or glint ov
       c.stages.evasion = 1;
       c.stages.attack = 1;
       c.stages.defense = 1;
+      c.automation = 0.06;
     }
     const fb = new Framebuffer();
     field.draw(fb, 0.1, false);

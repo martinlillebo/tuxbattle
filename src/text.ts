@@ -9,12 +9,20 @@ export function shoutNames(text: string, names: readonly string[]): string {
   return text.replace(pattern, (name) => name.toUpperCase());
 }
 
-/** Its stages and confusion as tags ("ATK+1 DEF-2 CONF"), shortened to "A+1 D-2 ?" if that's wider than `width`. */
+/** Its stages, confusion and Automation as tags ("ATK+1 DEF-2 CONF CRON"), shortened to "A+1 D-2 ? *" if that's wider than `width`. */
 export function statusTags(c: Combatant, width = 80): string {
   const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
   const stages = c.changedStages;
-  const full = [...stages.map(([stat, n]) => `${STAT_TAG[stat]}${sign(n)}`), ...(c.confusedTurns ? ["CONF"] : [])];
+  const full = [
+    ...stages.map(([stat, n]) => `${STAT_TAG[stat]}${sign(n)}`),
+    ...(c.confusedTurns ? ["CONF"] : []),
+    ...(c.automation ? ["CRON"] : []),
+  ];
   if (full.join(" ").length <= width) return full.join(" ");
-  const short = [...stages.map(([stat, n]) => `${STAT_TAG[stat][0]}${sign(n)}`), ...(c.confusedTurns ? ["?"] : [])];
+  const short = [
+    ...stages.map(([stat, n]) => `${STAT_TAG[stat][0]}${sign(n)}`),
+    ...(c.confusedTurns ? ["?"] : []),
+    ...(c.automation ? ["*"] : []),
+  ];
   return short.join(" ").slice(0, width);
 }

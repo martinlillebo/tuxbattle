@@ -23,7 +23,8 @@ export type Effect =
   | "defense_up"
   | "defense_down"
   | "evasion_up"
-  | "confuse";
+  | "confuse"
+  | "automate";
 
 /** Effects that change a stage: the stat, by how much, and whether it changes the target's stage or the user's own. */
 export const STAGE_EFFECTS: Partial<Record<Effect, { stat: Stat; change: 1 | -1; onTarget: boolean }>> = {
@@ -55,6 +56,8 @@ export type EventKind =
   | "confused"
   | "self_hit"
   | "reconverged"
+  | "automated"
+  | "automation_ran"
   | "catch_shake"
   | "caught"
   | "broke_free"
@@ -70,8 +73,10 @@ export interface Move {
   readonly critChance: number;
   /** Uses per Battle, or null for unlimited. */
   readonly maxPp: number | null;
-  /** The fraction of max HP a heal restores. */
+  /** The fraction of max HP a heal restores, or an Automation takes each Turn. */
   readonly amount: number;
+  /** Hits with its plain accuracy, whatever the target's Evasion stage. */
+  readonly ignoresEvasion: boolean;
   readonly flavor: string;
   readonly sound: string;
 }
@@ -113,6 +118,8 @@ export class Combatant {
   hp: number;
   stages: Record<Stat, number> = { attack: 0, defense: 0, evasion: 0 };
   confusedTurns = 0;
+  /** The share of its max HP an Automation set up against it takes at the end of every Turn, or 0. */
+  automation = 0;
   /** PP left, by Move id, for Moves that have PP. */
   pp: Partial<Record<MoveId, number>> = {};
 
@@ -150,6 +157,7 @@ export class Combatant {
     copy.hp = this.hp;
     copy.stages = { ...this.stages };
     copy.confusedTurns = this.confusedTurns;
+    copy.automation = this.automation;
     copy.pp = { ...this.pp };
     return copy;
   }

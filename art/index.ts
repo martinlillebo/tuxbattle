@@ -6,11 +6,13 @@ import { expiredCert } from "./expired_cert";
 import { forkBomb } from "./fork_bomb";
 import type { Art } from "./grid";
 import { heisenbug } from "./heisenbug";
+import { sysadmin } from "./sysadmin";
 import { tracker } from "./tracker";
 import { tux } from "./tux";
 
 export const ART: Record<SheetName, Art> = {
   tux,
+  sysadmin,
   bug,
   heisenbug,
   fork_bomb: forkBomb,

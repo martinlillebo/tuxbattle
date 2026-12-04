@@ -361,3 +361,110 @@ describe("Bag and Run", () => {
 test("Tux's Moves are Patch, CIS Hardening, Friday hotfix and git bisect", () => {
   expect(COMBATANTS.tux.moves.map((m) => m.name)).toEqual(["Patch", "CIS Hardening", "Friday hotfix", "git bisect"]);
 });
+
+describe("the SysAdmin's Moves", () => {
+  const { kill_9, automate } = MOVES;
+  /** A Turn in which the Opponent only uses Phishing, after the Responder. */
+  const quietTurn = (b: Battle, move: Move) => {
+    b.chooseOpponentMove = () => phishing;
+    b.opponent.speed = 0;
+    return b.playTurn(move);
+  };
+
+  test("kill -9 ignores the target's Evasion; git bisect doesn't", () => {
+    const b = seeded(5);
+    b.opponent.stages.evasion = MAX_STAGE;
+    b.rng.int = () => 99;
+    expect(kinds(b.act(b.responder, b.opponent, kill_9)).at(-1)).toBe("damaged");
+    expect(kinds(b.act(b.responder, b.opponent, git_bisect)).at(-1)).toBe("missed");
+  });
+
+  test("Automate never misses and sets up an Automation on the target", () => {
+    const b = seeded(5);
+    b.opponent.stages.evasion = MAX_STAGE;
+    b.rng.int = () => 99;
+    const events = b.act(b.responder, b.opponent, automate);
+    expect(events.at(-1)).toMatchObject({
+      kind: "automated",
+      subject: "OPPONENT",
+      text: "A cron job now runs against Bug!",
+    });
+    expect(b.opponent.automation).toBe(automate.amount);
+    expect(b.opponent.hp).toBe(b.opponent.maxHp);
+  });
+
+  test("an Automation first runs at the end of the next Turn, then every Turn, ignoring stages", () => {
+    const b = fixed(0.99);
+    b.rng.int = (low) => low;
+    const share = Math.round(b.opponent.maxHp * automate.amount);
+    expect(kinds(quietTurn(b, automate))).not.toContain("automation_ran");
+    b.opponent.stages.defense = MAX_STAGE;
+    b.responder.hp = b.responder.maxHp;
+    const before = b.opponent.hp;
+    b.chooseOpponentMove = () => testMove("idle", "evasion_up");
+    const events = b.playTurn(testMove("wait", "evasion_up"));
+    expect(events.at(-1)).toMatchObject({
+      kind: "automation_ran",
+      subject: "OPPONENT",
+      text: `The automation runs! Bug lost ${share} HP.`,
+    });
+    expect(b.opponent.hp).toBe(before - share);
+    b.bag.vm_snapshot = 1;
+    b.responder.hp = 10;
+    expect(kinds(b.useItem(vm_snapshot)).at(-1)).toBe("automation_ran");
+    expect(b.opponent.hp).toBe(before - 2 * share);
+  });
+
+  test("Automate used again fails, and the Turn is spent", () => {
+    const b = fixed(0.99);
+    b.opponent.automation = automate.amount;
+    const events = quietTurn(b, automate);
+    expect(texts(events)).toContain("It's already automated!");
+    expect(kinds(events)).toContain("move_used");
+    expect(b.opponent.automation).toBe(automate.amount);
+  });
+
+  test("an Automation can win the Battle", () => {
+    const b = fixed(0.99);
+    b.opponent.automation = automate.amount;
+    b.chooseOpponentMove = () => testMove("idle", "evasion_up");
+    b.opponent.hp = 1;
+    const events = b.playTurn(testMove("wait", "evasion_up"));
+    expect(kinds(events).slice(-3)).toEqual(["automation_ran", "fainted", "message"]);
+    expect(b.outcome).toBe("won");
+  });
+
+  test("an Automation doesn't run once the Battle is over", () => {
+    const b = fixed(0.99);
+    b.opponent.automation = automate.amount;
+    b.opponent.hp = 1;
+    const events = b.playTurn(git_bisect);
+    expect(b.outcome).toBe("won");
+    expect(kinds(events)).not.toContain("automation_ran");
+  });
+
+  test("Automate's own Turn doesn't run it, even when the Opponent moves first", () => {
+    const b = fixed(0.99);
+    b.chooseOpponentMove = () => phishing;
+    b.opponent.speed = 999;
+    const events = b.playTurn(automate);
+    expect(kinds(events)[0]).toBe("move_used");
+    expect(events[0]?.subject).toBe("OPPONENT");
+    expect(kinds(events)).not.toContain("automation_ran");
+    expect(b.opponent.automation).toBe(automate.amount);
+  });
+
+  test("the Opponent AI doesn't automate twice", () => {
+    const b = seeded(3);
+    b.opponent.moves = [automate, phishing];
+    b.responder.automation = automate.amount;
+    for (let i = 0; i < 30; i++) expect(b.chooseOpponentMove().name).toBe("Phishing");
+  });
+
+  test("Item names starting with a vowel take 'an'", () => {
+    const b = fixed(0.99);
+    b.responder.stages.defense = -1;
+    expect(b.applyItem(ITEMS.etckeeper)[0]?.text).toStartWith("LOPS used an etckeeper!");
+    expect(b.applyItem(ITEMS.coffee)[0]?.text).toStartWith("LOPS used a Coffee!");
+  });
+});

@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { textWidth } from "../src/draw";
 import type { Game } from "../src/game";
-import { infoButtonRect } from "../src/menu";
+import { INFO_BOX, infoButtonRect } from "../src/menu";
 import { SeededRandom } from "../src/rng";
 import type { BattleScene } from "../src/scenes/battle";
 import { CHOOSER_ROWS, type ChooserScene } from "../src/scenes/chooser";
@@ -56,7 +56,8 @@ test("Battle: touch highlights a Move, a second tap uses it; the USE button uses
   other.input({ command: "pick1" });
   advance(other, 0.2);
   other.input({ command: "down" });
-  tap(other, 115, 152);
+  const use = infoButtonRect("USE", INFO_BOX);
+  tap(other, use.x + use.w / 2, use.y + use.h / 2);
   expect(battle(other).screen).toBe("busy");
 });
 
@@ -80,7 +81,7 @@ test("the pills' touch targets reach 3 px past the drawn pill", async () => {
   settle(b);
   b.input({ command: "pick1" });
   advance(b, 0.2);
-  const r = infoButtonRect("USE", { x: 0, y: 112, w: 134, h: 48 });
+  const r = infoButtonRect("USE", INFO_BOX);
   tap(b, r.x - 2, r.y - 2);
   expect(battle(b).screen).toBe("busy");
 });
@@ -89,7 +90,7 @@ test("each list gets its own button label, and the button refuses a Move without
   const game = await headlessGame({ rng: new SeededRandom(1), opponent: "bug" });
   settle(game);
   const s = battle(game);
-  const pill = (label: string) => infoButtonRect(label, { x: 0, y: 112, w: 134, h: 48 });
+  const pill = (label: string) => infoButtonRect(label, INFO_BOX);
   game.input({ command: "pick3" });
   advance(game, 0.2);
   expect(s.menu.buttonLabel).toBe("SHIFT");

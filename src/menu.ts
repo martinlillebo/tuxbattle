@@ -59,10 +59,13 @@ const BUTTON_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({
   w: 56,
   h: 20,
 }));
-/** Lists sit in the panel's right part, wide enough for "Bug Tracker ×3"; the info box fills the rest. */
-const LIST_W = 8 + 10 + 14 * CHAR_WIDTH + 4;
+/** The longest entry a list fits: "systemctl restart". */
+export const LIST_CHARS = 17;
+/** Lists sit in the panel's right part, wide enough for LIST_CHARS; the info box fills the rest. */
+const LIST_W = 8 + 10 + LIST_CHARS * CHAR_WIDTH + 4;
 const LIST_BOX: Rect = { x: WIDTH - LIST_W, y: PANEL_Y, w: LIST_W, h: PANEL_HEIGHT };
-const INFO_BOX: Rect = { x: 0, y: PANEL_Y, w: WIDTH - LIST_W, h: PANEL_HEIGHT };
+/** The teal box beside an open list, with the highlighted entry's info and the list's button. */
+export const INFO_BOX: Rect = { x: 0, y: PANEL_Y, w: WIDTH - LIST_W, h: PANEL_HEIGHT };
 const ENTRY_RECTS: Rect[] = [0, 1, 2, 3].map((i) => ({ x: LIST_BOX.x + 4, y: 114 + i * 10, w: LIST_W - 8, h: 10 }));
 
 /** A small pill button with a label, e.g. USE in a list's info box. */

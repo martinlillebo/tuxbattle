@@ -10,6 +10,7 @@ import {
   RUN_MESSAGES,
   SHAKE_MESSAGES,
 } from "../src/content";
+import { LIST_CHARS } from "../src/menu";
 
 /** What fits beside the name in the smallest status box. */
 const LEVEL_MAX_LENGTH = 6;
@@ -25,7 +26,7 @@ test("every Combatant has 1 to 4 Moves, and a name and Level that fit a status b
 });
 
 test("every Combatant is a Responder or an Opponent; each Opponent has an intro", () => {
-  expect(RESPONDER_IDS).toEqual(["tux"]);
+  expect(RESPONDER_IDS).toEqual(["tux", "sysadmin"]);
   expect(OPPONENT_IDS).toEqual(["bug", "dns", "expired_cert", "fork_bomb", "heisenbug"]);
   expect(Object.keys(COMBATANTS).sort()).toEqual([...RESPONDER_IDS, ...OPPONENT_IDS].sort());
   for (const id of OPPONENT_IDS) expect(COMBATANTS[id].intro).toContain("{opponent}");
@@ -54,4 +55,23 @@ test("the only placeholders in text are {opponent} and {responder}", () => {
 
 test("every Move has a sound", () => {
   for (const move of Object.values(MOVES)) expect(move.sound).not.toBe("");
+});
+
+test("the SysAdmin's Bag holds Coffee, etckeeper and Bug Trackers, in that order", () => {
+  expect(BAGS.sysadmin).toEqual({ coffee: 2, etckeeper: 2, bug_tracker: 3 });
+  expect(COMBATANTS.sysadmin.moves.map((m) => m.name)).toEqual([
+    "kill -9",
+    "systemctl restart",
+    "Ad-hoc fix",
+    "Automate",
+  ]);
+});
+
+test("every Responder's Moves and Items (with their count) fit a list", () => {
+  for (const id of RESPONDER_IDS) {
+    for (const move of COMBATANTS[id].moves) expect(move.name.length).toBeLessThanOrEqual(LIST_CHARS);
+    for (const item of Object.keys(BAGS[id])) {
+      expect(`${ITEMS[item as keyof typeof ITEMS].name} ×9`.length).toBeLessThanOrEqual(LIST_CHARS);
+    }
+  }
 });

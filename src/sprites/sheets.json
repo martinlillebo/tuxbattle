@@ -15,6 +15,20 @@
       60
     ]
   },
+  "sysadmin": {
+    "frames": [
+      "rest",
+      "sip",
+      "worried-rest",
+      "worried-sip"
+    ],
+    "width": 56,
+    "height": 57,
+    "anchor": [
+      32,
+      57
+    ]
+  },
   "bug": {
     "frames": [
       "rest",

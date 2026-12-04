@@ -18,7 +18,7 @@ function mapEntries<K extends string, A, B>(record: Record<K, A>, f: (id: K, val
 }
 
 type MoveData = Pick<Move, "name" | "effect" | "flavor" | "sound"> &
-  Partial<Pick<Move, "power" | "accuracy" | "critChance" | "amount">> & { pp?: number };
+  Partial<Pick<Move, "power" | "accuracy" | "critChance" | "amount" | "ignoresEvasion">> & { pp?: number };
 
 // biome-ignore format: one line per entry reads like a table
 const MOVE_DATA = {
@@ -27,6 +27,11 @@ const MOVE_DATA = {
   cis_hardening: { name: "CIS Hardening", effect: "defense_up", pp: 5, flavor: "applies the CIS Benchmark, Level 2", sound: "shield" },
   friday_hotfix: { name: "Friday hotfix", effect: "damage", power: 90, accuracy: 55, critChance: 0.25, flavor: "git push --force, Friday 16:55", sound: "explosion" },
   git_bisect: { name: "git bisect", effect: "damage", power: 50, flavor: "'fix thing', by you, 3 years ago", sound: "bisect" },
+  // the SysAdmin's Moves
+  kill_9: { name: "kill -9", effect: "damage", power: 55, ignoresEvasion: true, flavor: "SIGKILL cannot be caught or ignored", sound: "outage" },
+  systemctl_restart: { name: "systemctl restart", effect: "heal", amount: 0.3, pp: 3, flavor: "Root cause: unknown. Fixed: yes.", sound: "restore" },
+  adhoc_fix: { name: "Ad-hoc fix", effect: "damage", power: 85, accuracy: 60, critChance: 0.25, flavor: "vi on prod, no ticket. It's config drift, but yours.", sound: "glitch" },
+  automate: { name: "Automate", effect: "automate", amount: 0.06, flavor: "spent all week on it. Saves 2 min a day.", sound: "fork" },
   // the Bug's Moves
   zero_day: { name: "0-day exploit! (Critical)", effect: "damage", power: 60, accuracy: 90, critChance: 0.5, flavor: "nobody has patched this yet", sound: "glitch" },
   phishing: { name: "Phishing", effect: "damage", power: 45, accuracy: 95, flavor: "'URGENT: verify your sudo password'", sound: "phish" },
@@ -67,6 +72,7 @@ export const MOVES = mapEntries(
     critChance: data.critChance ?? 0.0625,
     maxPp: data.pp ?? null,
     amount: data.amount ?? 0,
+    ignoresEvasion: data.ignoresEvasion ?? false,
     flavor: data.flavor,
     sound: data.sound,
   }),
@@ -80,6 +86,7 @@ export type Bag = Partial<Record<ItemId, number>>;
 // biome-ignore format: one line per entry reads like a table
 const RESPONDER_DATA = {
   tux: { name: "Tux", level: "v6.12", blurb: "The Linux penguin. Patches, hardens, and pushes on Fridays.", hp: 120, attack: 55, defense: 50, speed: 60, moves: ["patch", "cis_hardening", "friday_hotfix", "git_bisect"], bag: { vm_snapshot: 1, playbook: 2, bug_tracker: 3 } },
+  sysadmin: { name: "SysAdmin", level: "root", blurb: "TODO: blurb", hp: 125, attack: 52, defense: 52, speed: 45, moves: ["kill_9", "systemctl_restart", "adhoc_fix", "automate"], bag: { coffee: 2, etckeeper: 2, bug_tracker: 3 } },
 } satisfies Record<string, CombatantData & { bag: Bag }>;
 
 // biome-ignore format: one line per entry reads like a table
@@ -134,6 +141,8 @@ const ITEM_DATA = {
   vm_snapshot: { name: "VM Snapshot", effect: "restore_hp", amount: 0.5, description: "Restores 50% HP", flavor: "rolls {responder} back to last night's snapshot", sound: "restore" },
   playbook: { name: "Playbook", effect: "reconverge", description: "Cures confusion and drift", flavor: "ansible-playbook site.yml: changed=3 failed=0", sound: "converge" },
   bug_tracker: { name: "Bug Tracker", effect: "catch", description: "Tries to file {opponent} as a ticket", flavor: "works best on a weakened {opponent}", sound: "throw" },
+  coffee: { name: "Coffee", effect: "restore_hp", amount: 0.3, description: "Restores 30% HP", flavor: "the third pot of the night", sound: "schwoom" },
+  etckeeper: { name: "etckeeper", effect: "reconverge", description: "Cures confusion and drift", flavor: "git checkout /etc. Drift undone.", sound: "converge" },
 } satisfies Record<string, ItemData>;
 
 export type ItemId = keyof typeof ITEM_DATA;

@@ -88,7 +88,7 @@ LOPS picks one in the Chooser. Each Responder has its own Moves and its own Bag 
 
 **SysAdmin** (sketched in session 11; Moves and Bag settled with the user in session 15). The one who actually runs prod: where Tux hardens himself, it sets up an Automation that wears the Opponent down; a small heal only; slower than Tux, a little sturdier.
 
-- Level `root`. Blurb: "Runs prod by hand. Automates the rest. Owns a lot of hoodies."
+- Level `root`. Blurb: a placeholder ("TODO: blurb") for now; the sketched "Runs prod by hand. Automates the rest. Owns a lot of hoodies." overflowed the Chooser's info box, and the user asked for a placeholder (session 15).
 - Starting stats, to tune with the balance tool: HP 125, Attack 52, Defense 52, Speed 45 (slower than every Opponent but the Expired Cert, so it usually takes the first hit).
 - Moves:
 
@@ -101,7 +101,7 @@ LOPS picks one in the Chooser. Each Responder has its own Moves and its own Bag 
 
 - Automation's text: "A cron job now runs against BUG!" when set up; "The automation runs! BUG lost 10 HP." each Turn after. A tick can end the Battle (Won).
 - Bag: **Coffee** ×2 (restores 30% HP; "the third pot of the night"), **etckeeper** ×2 (reconverges, as the Playbook: "git checkout /etc. Drift undone."), **Bug Tracker** ×3 (catch, shared with Tux, so it keeps its sprite and animation).
-- Look: drawn from behind, over the shoulder (the Gen 3 player-side convention, which Tux doesn't follow), so the back of the hoodie shows. A charcoal hoodie with the hood up, a red Debian swirl on the back (a few pixels in Debian red; the Debian Open Use Logo's licence allows that), white earbud cables, and a coffee mug in the near hand. Idle: shoulders bob; every few seconds it lifts the mug for a sip. Worried: hunched shoulders and a sweat drop at the hood (no face to show). No `gloat-` frames, as for every Responder. About Tux's size.
+- Look: drawn from behind, over the shoulder (the Gen 3 player-side convention, which Tux doesn't follow), so the back of the hoodie shows. A charcoal hoodie with the hood up, a red Debian swirl on the back (a few pixels in Debian red; the Debian Open Use Logo's licence allows that), white earbud cables, and a coffee mug in the near hand. Idle: shoulders bob; every few seconds it lifts the mug for a sip. Worried: hunched shoulders and a sweat drop at the hood (no face to show). No `gloat-` frames, as for every Responder. About Tux's size. Built in session 15 (`art/sysadmin.ts`, frames `rest`, `sip`, `worried-rest`, `worried-sip`): the sip comes every 5.3 s for 0.9 s; the swirl is a small open square spiral, which reads as a red mark at 1×.
 - Open, to settle while building it: sound names for its Moves and Items (reuse first); the Automation's Status mark on the Opponent and the tick's animation; Move animations (none at first); balance targets (start from Tux's table); whether the Title screen keeps showing only Tux.
 
 ### Content
@@ -147,7 +147,7 @@ The bottom panel (confirmed by the user in session 3):
 
 - **Battle text:** one full-width teal box, three lines of 36 characters. A Move's or Item's headline and flavour line type out together; longer text goes in pages of three lines, each waiting for LOPS.
 - **Actions:** "What will / TUX do?" in a white box on the left, the four pill buttons in a 2×2 grid on the right.
-- **Lists** (Moves, Bag, Party), as in the reference: the entries in a lavender box in the panel's right part, where the Action buttons were, one per row; the highlighted entry's info (yellow: "PP 5/5" over "Restores 35% HP", one part per line) in a teal box on the left. Lists show no flavour lines: the user dropped them in session 9, since the panel has no room for them (they still type out when the Move or Item is used).
+- **Lists** (Moves, Bag, Party), as in the reference: the entries in a lavender box in the panel's right part, where the Action buttons were, one per row, 17 characters wide (`systemctl restart`, a name the user kept in session 15; a test holds every Responder's Move and Item names to it); the highlighted entry's info (yellow: "PP 5/5" over "Restores 35% HP", one part per line) in a teal box on the left. Lists show no flavour lines: the user dropped them in session 9, since the panel has no room for them (they still type out when the Move or Item is used).
 - **Picking from a list on touch** works as in the Chooser: a tap highlights, a tap on the highlighted entry or on the list's pill button chooses. The button sits in the info box's bottom-right corner, clear of its text: USE for Moves and Items, SHIFT for the Party (Gen 3's label; it gives the "already in battle" line). The Action buttons and the Menu still act on one tap.
 
 ### Text
@@ -297,7 +297,7 @@ Updated with every change. Last updated 2026-12-04, at the end of session 14. Wh
 | Phone playtest and its fixes: two-tap picking on touch with NEXT/FIGHT!/USE/SHIFT buttons, the Menu, a RANDOM Arena by default, a Help line for phones | Done (session 12), accepted on the phone (Firefox on Android). Chrome and Safari stay untested: the user is fine with that |
 | Move animations for Patch (a diff hunk) and CIS Hardening (a checklist card); per-Responder Bags; audio resumes on `pointerup`/`touchend` | Done (session 13); the animations accepted by the user in session 15; the audio resume untested on Chrome for Android and Safari on iOS |
 | Refactor: Battle scene split, typed content ids, sprite-sync test, shared picking, palette, music loop in slices, `dist/` cleared before builds | Done (session 14), no behaviour or pixel change |
-| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | Planned (sketched in session 11, under *Responders*) |
+| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite in a hoodie with a Debian swirl | In progress (session 15): rules (kill -9 ignores Evasion, Automation), content, sprite and idle, in the Chooser. Not yet: balance strategies and targets, Automation Status mark, the user's look at it in the game |
 | Hosting | Next: likely GitHub Pages, where the user's blog is (session 13); needs a remote, which AGENTS.md forbids today |
 
 ### Next up

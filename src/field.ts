@@ -77,6 +77,8 @@ const IDLES: Record<CombatantId, Idle> = {
     const pose = [t % 4.3 < 0.15 && "blink", flap && "flap"].filter(Boolean).join("-") || "rest";
     return { pose, bob: t % 1.2 < 0.6 ? -1 : 0 };
   },
+  // seen from behind: no face to blink, so it sips its coffee now and then
+  sysadmin: (t) => ({ pose: t % 5.3 < 0.9 ? "sip" : "rest", bob: t % 1.4 < 0.7 ? -1 : 0 }),
   bug: (t) => ({
     pose: t % 3.1 < 0.2 ? "blink" : Math.floor(t / 0.3) % 2 ? "wiggle" : "rest",
     bob: (t + 0.4) % 0.9 < 0.45 ? -1 : 0,

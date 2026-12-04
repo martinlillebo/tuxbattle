@@ -54,6 +54,8 @@ const EVENT_COLORS: Partial<Record<BattleEvent["kind"], Color>> = {
   confused: hex("#ffe28a"),
   healed: hex("#b4ffbc"),
   reconverged: hex("#b4ffbc"),
+  automated: hex("#a8f0e0"),
+  automation_ran: hex("#ffb4a8"),
   stat_rose: hex("#b8dcff"),
   missed: hex("#c8d8e0"),
   catch_shake: hex("#e0e8f0"),
@@ -112,9 +114,10 @@ export function soundFor(event: BattleEvent): string | undefined {
 }
 
 function moveEntry(move: Move, pp: number | undefined): Entry {
-  let info = `Power ${move.power} · Accuracy ${move.accuracy}%`;
+  let info = `Power ${move.power} · ${move.ignoresEvasion ? "Ignores Evasion" : `Accuracy ${move.accuracy}%`}`;
   const stage = STAGE_EFFECTS[move.effect];
   if (move.effect === "heal") info = `PP ${pp}/${move.maxPp} · Restores ${Math.round(move.amount * 100)}% HP`;
+  else if (move.effect === "automate") info = `Every Turn · Opponent -${Math.round(move.amount * 100)}% HP`;
   else if (stage)
     info = `PP ${pp}/${move.maxPp} · ${STAT_LABEL[stage.stat]} ${stage.change > 0 ? "+" : ""}${stage.change}`;
   return { label: move.name, enabled: pp === undefined || pp > 0, info };
@@ -589,6 +592,13 @@ export class BattleScene implements Scene {
       case "reconverged":
         sparkle(ctx, side, TINTS.converge);
         yield* all(pulse(a, TINTS.converge), hop(a));
+        return;
+      case "automated":
+        sparkle(ctx, side, TINTS.automation);
+        yield* pulse(a, TINTS.automation);
+        return;
+      case "automation_ran":
+        yield* hit(ctx, side, event, "normal");
         return;
       case "item_used":
         if (event.item?.effect === "catch") yield* throwTracker(ctx);

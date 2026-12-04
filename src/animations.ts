@@ -41,6 +41,7 @@ export const TINTS = {
   weak: hex("#80808a"),
   converge: hex("#c8f0ff"),
   caught: hex("#fff4a0"),
+  automation: hex("#5ef0e0"),
 };
 
 const DUST = hex("#c8b89a");

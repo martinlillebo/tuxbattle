@@ -103,6 +103,7 @@ export class Battle {
 
   private worthIt(move: Move): boolean {
     if (move.effect === "confuse") return this.responder.confusedTurns === 0;
+    if (move.effect === "automate") return this.responder.automation === 0;
     const stage = STAGE_EFFECTS[move.effect];
     if (stage) {
       const who = stage.onTarget ? this.responder : this.opponent;
@@ -154,9 +155,11 @@ export class Battle {
   // ---- the Turn ----
 
   private turn(responderAction: () => BattleEvent[], responderFirst: boolean): BattleEvent[] {
+    const automated = [this.responder, this.opponent].filter((c) => c.automation > 0);
     const opponentMove = this.chooseOpponentMove();
     const actions = [responderAction, () => this.act(this.opponent, this.responder, opponentMove)];
     if (!responderFirst) actions.reverse();
+    actions.push(() => this.runAutomations(automated));
     const events: BattleEvent[] = [];
     for (const action of actions) {
       events.push(...action(), ...this.checkFainted());
@@ -193,7 +196,10 @@ export class Battle {
   /** The Responder uses an Item. Public so tests can apply one outside a Turn. */
   applyItem(item: Item): BattleEvent[] {
     const me = this.responder;
-    const events = [this.event(`LOPS used a ${item.name}!\n  » ${this.say(item.flavor)}`, "item_used", me, { item })];
+    const article = /^[aeiou]/i.test(item.name) ? "an" : "a";
+    const events = [
+      this.event(`LOPS used ${article} ${item.name}!\n  » ${this.say(item.flavor)}`, "item_used", me, { item }),
+    ];
     switch (item.effect) {
       case "restore_hp": {
         const healed = me.restore(Math.round(me.maxHp * item.amount));
@@ -251,7 +257,8 @@ export class Battle {
     const bang = move.name.endsWith("!") || move.name.endsWith(")") ? "" : "!";
     events.push(this.event(`${user.name} used ${move.name}${bang}\n  » ${move.flavor}`, "move_used", user, { move }));
 
-    if (isTargeted(move.effect) && this.rng.int(0, 99) >= move.accuracy * target.evasion) {
+    const evasion = move.ignoresEvasion ? 1 : target.evasion;
+    if (isTargeted(move.effect) && this.rng.int(0, 99) >= move.accuracy * evasion) {
       events.push(this.event(`It missed! ${target.name} was not in $PATH.`, "missed", target));
       return events;
     }
@@ -283,8 +290,23 @@ export class Battle {
         target.confusedTurns = this.rng.int(2, 4);
         events.push(this.event(`${target.name} became confused!`, "confused", target));
       }
+    } else if (move.effect === "automate") {
+      if (target.automation) {
+        events.push(this.event("It's already automated!"));
+      } else {
+        target.automation = move.amount;
+        events.push(this.event(`A cron job now runs against ${target.name}!`, "automated", target));
+      }
     }
     return events;
+  }
+
+  /** At the end of a Turn, each Automation set up before it costs its target a share of its max HP. */
+  private runAutomations(automated: Combatant[]): BattleEvent[] {
+    return automated.map((who) => {
+      const lost = who.take(Math.max(1, Math.round(who.maxHp * who.automation)));
+      return this.event(`The automation runs! ${who.name} lost ${lost} HP.`, "automation_ran", who);
+    });
   }
 
   damage(user: Combatant, target: Combatant, power: number, crit: boolean): number {

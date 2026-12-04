@@ -222,7 +222,7 @@ Synthesised in the browser and played through Web Audio; no audio files ([ADR 00
 - **Music:** one Track, Battle in Production (A minor, 152 BPM): a 6.3 s intro played once as the Battle opens, then a 1:54 loop of sections (A, the original 16-bar theme; B; A with an echoing second voice; an 8-bar breakdown; B again), each backed differently, with crashes and drum fills between sections. Off by default. The ♪ icon or `m` cycles off → quiet (25%) → medium (50%) → loud (100%) → off; changing level keeps the music's place.
 - **Effects:** one per Move and Item (named in the content; some Opponents' Moves share one), plus hit, critical and miss sounds, a fanfare on a catch, "doom, dooom, doooooom" when somebody faints or LOPS runs, and thunder with lightning. On by default; toggled with the speaker icon or `s`.
 - Most sounds start with their Event. A few are cued at the exact frame: hit and critical sounds on impact (the hit-stop), Friday hotfix's explosion when the push goes off (also on a miss), the miss sound after a git bisect commit or a push has flown past, and thunder when a bolt strikes.
-- Nothing plays before the Title screen is dismissed.
+- Nothing plays before the Title screen is dismissed. Leaving it creates the audio; a touch counts as a user gesture only when it ends, so audio a tap couldn't start resumes when the finger lifts (`pointerup`, `touchend`).
 
 ## Controls
 
@@ -316,7 +316,7 @@ Updated with every change. Last updated 2026-12-02, at the end of session 12.
 
 **TODO** (from session 10, ordered in session 12):
 
-- [x] **Playtest on phones** (session 12, Firefox on Android 16, the build served on the LAN): rotate hint, scaling, sound, taps and gestures all fine. The user's findings became session 12's changes: two-tap picking on touch, the Menu rename, a RANDOM Arena, a Help line for phones. Not yet tried: Chrome on Android and Safari on iOS (they may be stricter about starting audio: it unlocks on the first `pointerdown`, which the HTML standard doesn't count as a user gesture for touch; `pointerup` does). To repeat: `bun run build`, then serve `dist/` on `0.0.0.0` (the `dev` script has no `--host`).
+- [x] **Playtest on phones** (session 12, Firefox on Android 16, the build served on the LAN): rotate hint, scaling, sound, taps and gestures all fine. The user's findings became session 12's changes: two-tap picking on touch, the Menu rename, a RANDOM Arena, a Help line for phones. Not yet tried: Chrome on Android and Safari on iOS (they may be stricter about starting audio; since session 13 audio also resumes on `pointerup` and `touchend`, which count as user gestures for touch where `pointerdown` doesn't, but that is untested on those browsers). To repeat: `bun run build`, then serve `dist/` on `0.0.0.0` (the `dev` script has no `--host`).
 - [ ] **Hosting:** next (session 12's order). The build is static and works from any sub-path and in an iframe, so any static host will do; the user picks one.
 - [ ] **SysAdmin**, then the **Backlog** (below): the Move animations for Patch and CIS Hardening first, then more Opponents, a smarter AI, a Tux back sprite, the on-call campaign.
 

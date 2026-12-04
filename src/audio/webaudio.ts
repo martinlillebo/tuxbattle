@@ -27,6 +27,11 @@ export class WebAudio implements AudioOutput {
     void this.context.resume();
   }
 
+  /** Retry a resume the browser refused: an `unlock()` from a touch `pointerdown` doesn't count as a user gesture. */
+  resume(): void {
+    if (this.context?.state === "suspended") void this.context.resume();
+  }
+
   private buffer(samples: Float32Array): AudioBuffer {
     const context = this.context as AudioContext;
     const buffer = context.createBuffer(1, samples.length, SAMPLE_RATE);

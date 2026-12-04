@@ -44,9 +44,10 @@ async function main(): Promise<void> {
   const params = new URLSearchParams(location.search);
   const wanted = params.get("opponent") ?? "";
   const responder = params.get("responder") ?? "";
+  const audio = new WebAudio();
   const game = new Game({
     sheets,
-    audio: new WebAudio(),
+    audio,
     opponent: isOpponentId(wanted) ? wanted : undefined,
     responder: isResponderId(responder) ? responder : undefined,
     storage: storage(),
@@ -71,6 +72,9 @@ async function main(): Promise<void> {
       },
     });
   });
+  // Touch input counts as a user gesture only when it ends, so audio started by a tap resumes here.
+  canvas.addEventListener("pointerup", () => audio.resume());
+  canvas.addEventListener("touchend", () => audio.resume());
   canvas.addEventListener("pointermove", (event) => {
     if (event.pointerType === "mouse") game.input({ pointer: { kind: "hover", ...toScreen(event) } });
   });

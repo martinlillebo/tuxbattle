@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Tuxbattle: a Pokémon-style battle in the browser, Tux against trouble in production. A rebuild of a terminal game (the reference, `~/repos/pokemon`, frozen at `95582d5`). A local hobby project: no remote, no releases yet.
+Tuxbattle: a Pokémon-style battle in the browser, Tux against trouble in production. A rebuild of a terminal game (the reference, `~/repos/pokemon`, frozen at `95582d5`). A hobby project in a public GitHub repo (`martinlillebo/tuxbattle`, GPL-3.0-or-later), live at https://martinlillebo.github.io/tuxbattle/.
 
 ## Start of a session
 
@@ -14,7 +14,8 @@ Subagents: your brief replaces this section and **End of a session**; follow *Im
 
 - **Spec first.** When behaviour changes, update the relevant SPEC section and the Status table in the same commit. The SPEC must always describe the game as it is (or, for Planned rows, as it will be).
 - **Port the idea, not the code.** Look numbers, text and looks up in the reference; don't translate its Python line by line. Never change the reference.
-- **Version control is yours.** Commit each self-contained step yourself, with an imperative subject line. There is no remote; never push or rewrite history.
+- **Version control is yours.** Commit each self-contained step yourself, with an imperative subject line, and push `main` to `origin` after committing. Every push to `main` runs the check on GitHub Actions and redeploys the live site, so only push a green, playable state. Never force-push or rewrite history.
+- **The repo is public:** never commit secrets, credentials or anything personal beyond what's already there.
 - **One session at a time.** If `git status` shows changes you didn't make, or files keep changing, leave them alone and ask the user before committing.
 - **Single check:** `bun run check` (Biome, `tsc`, `bun test`, build). It also runs as a git hook, so a red check blocks the commit. Fix the cause; don't bypass it. `bun run fix` applies Biome's formatting.
 - **Content** (Combatants, Moves, Items, messages, sound names) lives in `src/content.ts`. After changing content or rules, run `bun tools/balance.ts` and keep the win rates inside the SPEC's balance targets.
@@ -29,7 +30,8 @@ Subagents: your brief replaces this section and **End of a session**; follow *Im
 - `tsc` is TypeScript 7. Typed arrays are generic: a buffer handed to `ImageData` must be `Uint32Array<ArrayBuffer>`, not plain `Uint32Array`.
 - Colours are packed as `0xAABBGGRR` (`rgb()` in `framebuffer.ts`), so a `Uint32Array` over the `ImageData` bytes reads them directly on little-endian machines.
 - The smoke test uses `/usr/bin/chromium-browser` (Fedora's Chromium); set `CHROMIUM` to use another. Any failed request fails it, which is why `index.html` declares an empty favicon.
-- The build must keep relative asset paths (`./index-….js`), so it works from any sub-path.
+- The build must keep relative asset paths (`./index-….js`), so it works from any sub-path (the live site is served under `/tuxbattle/`).
+- The deploy workflow (`.github/workflows/pages.yml`) pins Bun's version; bump it there when upgrading Bun locally.
 
 ## The user
 
@@ -39,4 +41,4 @@ Subagents: your brief replaces this section and **End of a session**; follow *Im
 
 ## End of a session
 
-Update the SPEC's Status table. Under **Next up**, record anything half-done in enough detail to resume cold: what is done, what remains, and which files are involved. Then commit.
+Update the SPEC's Status table. Under **Next up**, record anything half-done in enough detail to resume cold: what is done, what remains, and which files are involved. Then commit and push.

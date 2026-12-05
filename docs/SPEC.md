@@ -7,7 +7,7 @@ Tuxbattle is a rebuild of a terminal game, **the reference**: `~/repos/pokemon`,
 ## Scope
 
 - **In scope:** one Battle scene, from the Title screen through the Chooser and the intro to an Outcome and its Finale, then a new Battle or a goodbye. A Responder against an Opponent the player chooses (or a random one), turn-based. Pixel-art battlefield, Gen 3-style menus, chiptune music and sound effects. Keyboard, mouse and touch. Settings remembered between visits. A static web build.
-- **Out of scope for now:** overworld, several Battles or progression, switching Combatants (the Party holds only the chosen Responder), saving games, desktop builds, choosing a host.
+- **Out of scope for now:** overworld, several Battles or progression, switching Combatants (the Party holds only the chosen Responder), saving games, desktop builds.
 
 ## The rebuild and the reference
 
@@ -298,9 +298,16 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 - Audio sits behind a small output interface; tests and tools use a silent one.
 - Input maps keys, mouse and touch to game actions in 240×160 coordinates; `picking.ts` holds the list-picking rules both the Battle and the Chooser use.
 
+## Hosting
+
+- The repo is public on GitHub, `martinlillebo/tuxbattle`, under GPL-3.0-or-later (session 20, the user's pick). Third-party parts keep their own terms: monogram (CC0) and the Debian swirl (Debian Open Use Logo licence).
+- GitHub Pages serves the build at https://martinlillebo.github.io/tuxbattle/, a project site beside the user's blog (`martinlillebo/blogg`, at `/blogg/`). The blog links to the game or embeds it in an iframe; it never carries a copy of the build.
+- `.github/workflows/pages.yml` runs on every push to `main`: Bun (pinned to the local version), `bun install --frozen-lockfile`, `bun run check`, then deploys `dist/`. A red check deploys nothing, so the live site stays on the last green push.
+- The Pages source in the repo's settings is "GitHub Actions".
+
 ## Quality
 
-- `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build (into a cleared `dist/`). A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, standing in for CI because there's no remote.
+- `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build (into a cleared `dist/`). A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, and GitHub Actions runs it again on every push to `main` before deploying (see *Hosting*).
 - `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves screenshots of the Title screen and (as `OUT-battle.png`) of the screen after Enter. Run `bun run build` first.
 - `bun tools/balance.ts [battles] [responder-id or opponent-id …]`: win rates per Responder, Opponent and strategy, for the balance targets.
 - `bun tools/sprites.ts`: regenerates every sprite sheet in `src/sprites/` and `sheets.json` from the grids in `art/` (listed in `art/index.ts`). A test fails if they're out of date.
@@ -310,7 +317,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 
 ## Status
 
-Updated with every change. Last updated 2026-12-05, at the end of session 19. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
+Updated with every change. Last updated 2026-12-05, in session 20. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
 
 | Area | Status |
 |---|---|
@@ -325,13 +332,13 @@ Updated with every change. Last updated 2026-12-05, at the end of session 19. Wh
 | Refactor: Battle scene split, typed content ids, sprite-sync test, shared picking, palette, music loop in slices, `dist/` cleared before builds | Done (session 14), no behaviour or pixel change |
 | SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite seated at a laptop in a black sweater with a Debian swirl, Move animations | Done (sessions 15–19): rules (kill -9 ignores Evasion, Automation), content, in the Chooser, balanced with matchups; the four Move animations (session 16); the sprite seated at a laptop with a steaming mug, a padded chair back and typing bursts, and attacks that leap forward with a tilt (session 18); the blurb, the Automation tick's own animation, legs, and a Coffee he drinks (session 19). Accepted by the user after a playtest in session 19 |
 | Play-again question (YES/NO after the Outcome) and the goodbye card; "LOPS" dropped from text and docs | Done (session 17): `src/scenes/goodbye.ts`, `drawYesNo` in `src/menu.ts` |
-| Hosting | Next: likely GitHub Pages, where the user's blog is (session 13); needs a remote, which AGENTS.md forbids today |
+| Hosting | In progress (session 20): LICENSE (GPL-3.0-or-later), the Pages workflow and the docs are committed; see *Next up* |
 
 ### Next up
 
 Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`. Nothing is half-done in code.
 
-1. **Hosting:** the build is static and works from any sub-path and in an iframe, so any static host will do; the user's blog is on GitHub Pages, so that's the likely pick. It takes a GitHub remote and pushing (or a Pages deploy from a workflow), so first agree with the user how AGENTS.md's "no remote, never push" rule changes.
+1. **Hosting** (see *Hosting*): the user creates an empty public repo `martinlillebo/tuxbattle` on GitHub (no README or licence, so the first push needs no merge); then `git remote add origin git@github.com:martinlillebo/tuxbattle.git` and `git push -u origin main`; the user sets Settings → Pages → Source to "GitHub Actions" and re-runs the workflow if the first run failed before that. Then check that the Actions run is green, open the live URL, and play a Battle there. Linking or embedding it from the blog is a change in the blog's repo, which its owner commits himself.
 2. The **Backlog** (below).
 
 Accepted as they are (the user's call, session 19; don't raise them again): the SysAdmin's faint steam on light skies, his palette of about 21 colours (over the art direction's 16), Confused marks over him unchecked in a render, and a Coffee's espresso sparkles that barely show on dark Arenas.

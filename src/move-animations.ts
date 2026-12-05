@@ -1,6 +1,6 @@
 /** Move animations: a table from Move id to the script that plays when the Move is used. */
 
-import { type AnimationContext, hop, lunge } from "./animations";
+import { type AnimationContext, hop, leap, lunge } from "./animations";
 import type { MoveId } from "./content";
 import { gear } from "./marks";
 import { isTargeted, type Move, type Side } from "./model";
@@ -241,10 +241,9 @@ function termSpot(ctx: AnimationContext, user: Side, width: number, top = 44): {
   return { left: Math.round(user === "RESPONDER" ? me.x + me.w + 2 : me.x - width - 2), top };
 }
 
-/** kill -9: `kill -9 42` is typed on a terminal strip while the user hops, a red crosshair locks onto the target, and on the strike the signal flies in. */
+/** kill -9: `kill -9 42` is typed on a terminal strip while the user leaps forward, a red crosshair locks onto the target, and on the strike the signal flies in. */
 function* kill9(ctx: AnimationContext, user: Side): Script {
   const f = ctx.field;
-  const a = f.actors[user];
   const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
   const { left, top } = termSpot(ctx, user, KILL_SIZE.width);
   let typed = 0;
@@ -258,12 +257,11 @@ function* kill9(ctx: AnimationContext, user: Side): Script {
     },
   ];
   yield* all(
-    hop(a, 0.4),
+    leap(ctx, user),
     tween(0.4, (p) => {
       typed = Math.ceil(p * KILL_CHARS);
     }),
   );
-  a.dy = 0;
   yield* tween(0.25, (p) => {
     lock = Math.max(p, 0.001);
   });
@@ -328,10 +326,9 @@ function* restart(ctx: AnimationContext, user: Side): Script {
   f.props = [];
 }
 
-/** Ad-hoc fix: a vi pane fills with `~` rows and `:wq!` is typed; it glitches away, then the user lunges. */
+/** Ad-hoc fix: a vi pane fills with `~` rows and `:wq!` is typed while the user leaps forward; it glitches away, then the user lunges. */
 function* adhocFix(ctx: AnimationContext, user: Side, move: Move): Script {
   const f = ctx.field;
-  const a = f.actors[user];
   const { left, top } = termSpot(ctx, user, VI_SIZE.width, 42);
   let rows = 0;
   let typed = 0;
@@ -346,8 +343,7 @@ function* adhocFix(ctx: AnimationContext, user: Side, move: Move): Script {
       typed = Math.ceil(p * VI_COMMAND.length);
     });
   };
-  yield* all(hop(a, 0.4), fill());
-  a.dy = 0;
+  yield* all(leap(ctx, user), fill());
   f.effects.glitch({ x: left, y: top, w: VI_SIZE.width, h: VI_HEIGHT }, 0.25);
   yield* tween(0.25, (p) => {
     jitter = Math.floor(p * 10) % 2 === 0 ? 1 : -1;

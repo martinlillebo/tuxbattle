@@ -123,6 +123,21 @@ export function* hop(a: ActorView, seconds = 0.25): Script {
   });
 }
 
+/** A hop at 45° towards the other side, leaning into it: an attacker winding up. */
+export function* leap(ctx: AnimationContext, side: Side, seconds = 0.4): Script {
+  const a = ctx.field.actors[side];
+  const toward = side === "RESPONDER" ? 1 : -1;
+  yield* tween(seconds, (p) => {
+    const arc = Math.sin(p * Math.PI);
+    a.dx = toward * 6 * arc;
+    a.dy = -6 * arc;
+    a.tilt = toward * 0.2 * arc;
+  });
+  a.dx = 0;
+  a.dy = 0;
+  a.tilt = 0;
+}
+
 export function* dodge(ctx: AnimationContext, side: Side): Script {
   const a = ctx.field.actors[side];
   const away = side === "RESPONDER" ? -1 : 1;

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { blit, CHAR_WIDTH, drawText, drawTiny, fillRect, mix, textWidth, wrap } from "../src/draw";
+import { blit, CHAR_WIDTH, drawText, drawTiny, fillRect, mix, rotated, textWidth, wrap } from "../src/draw";
 import { Framebuffer, rgb } from "../src/framebuffer";
 import { decodePng } from "../src/png";
 import { encodeIndexedPng, encodePng } from "../tools/png";
@@ -65,6 +65,18 @@ test("blitting skips transparent pixels and can flip and flash", () => {
   const fb = new Framebuffer(2, 1);
   blit(fb, pic, 0, 0, { flip: true, solid: WHITE });
   expect([...fb.pixels]).toEqual([0, WHITE]);
+});
+
+test("rotating turns a picture clockwise about its pivot, on a canvas grown by the margin", () => {
+  // a 1-wide, 3-tall pole standing on the pivot at its foot (0.5, 3)
+  const pole = { width: 1, height: 3, pixels: new Uint32Array([RED, GREY, WHITE]) };
+  const still = rotated(pole, 0, 0.5, 3, 2);
+  expect([still.width, still.height]).toEqual([5, 7]);
+  expect(still.pixels[2 * 5 + 2]).toBe(RED);
+  // a quarter turn clockwise about the middle of its bottom pixel lays it down to the right, its top furthest out
+  const laid = rotated(pole, Math.PI / 2, 0.5, 2.5, 3);
+  const row = 2 + 3;
+  expect([...laid.pixels.slice(row * 7 + 3, row * 7 + 7)]).toEqual([WHITE, GREY, RED, 0]);
 });
 
 test("PNGs survive a round trip, indexed or not", async () => {

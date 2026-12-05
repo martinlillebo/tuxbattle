@@ -108,6 +108,29 @@ export function blit(fb: Framebuffer, pic: Picture, x: number, y: number, option
   }
 }
 
+/**
+ * `pic` turned by `angle` radians (clockwise on screen) about the pivot (px, py), sampled nearest-neighbour like the
+ * GBA's affine sprites, on a canvas `margin` pixels larger on every side: blit it `margin` up and left of `pic`.
+ */
+export function rotated(pic: Picture, angle: number, px: number, py: number, margin: number): Picture {
+  const width = pic.width + 2 * margin;
+  const height = pic.height + 2 * margin;
+  const pixels = new Uint32Array(width * height);
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const rx = x - margin + 0.5 - px;
+      const ry = y - margin + 0.5 - py;
+      const sx = Math.floor(px + rx * cos + ry * sin);
+      const sy = Math.floor(py - rx * sin + ry * cos);
+      if (sx < 0 || sy < 0 || sx >= pic.width || sy >= pic.height) continue;
+      pixels[y * width + x] = pic.pixels[sy * pic.width + sx] ?? TRANSPARENT;
+    }
+  }
+  return { width, height, pixels };
+}
+
 // ---- monogram ----
 
 const GLYPHS = monogram as Record<string, number[]>;

@@ -15,7 +15,7 @@ import {
   TAIL,
 } from "./chrome";
 import type { CombatantId } from "./content";
-import { blit, drawText, drawTiny, fillRect, hex, textWidth, tintRect, tinyWidth } from "./draw";
+import { blit, drawText, drawTiny, fillRect, hex, rotated, textWidth, tintRect, tinyWidth } from "./draw";
 import { Effects } from "./effects";
 import type { Finale } from "./finales";
 import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
@@ -42,6 +42,8 @@ export interface ActorView {
   tintAmount: number;
   /** Pixels sunk into the ground (fainting). */
   sink: number;
+  /** Turned this many radians about its anchor, clockwise on screen (a leap). */
+  tilt?: number;
 }
 
 export interface BoxView {
@@ -125,6 +127,8 @@ export function idlePose(id: CombatantId, t: number, mood: Mood = ""): { name: s
 }
 
 const ICONS_BOTTOM = 2 + ICON_SIZE.h;
+/** Room a tilted sprite gets around its sheet: a 64-pixel sheet turned 0.2 radians swings about 13 pixels. */
+const TILT_MARGIN = 14;
 const BOX_WIDTH = 112;
 /** The space between words of a name in a status box, narrower than monogram's so EXPIRED CERT clears its Level. */
 const NAME_SPACE = 4;
@@ -295,14 +299,16 @@ export class Field {
     };
     if (marked) dots(sag(pic, x, y, c.stages.defense));
     drawOrbit(false);
-    blit(fb, pic, x, y, {
+    const tilted = a.tilt ? rotated(pic, a.tilt, a.sheet.anchor[0], a.sheet.anchor[1], TILT_MARGIN) : pic;
+    const margin = a.tilt ? TILT_MARGIN : 0;
+    blit(fb, tilted, x - margin, y - margin, {
       solid: a.solid,
       tint: a.tint,
       tintAmount: a.tintAmount,
       fade: DULL,
       fadeAmount: dullAmount(c.stages.attack),
       checker: overlay && c.stages.evasion > 0 && shimmering(t),
-      clipBottom: a.sheet.height - a.sink,
+      clipBottom: a.sheet.height - a.sink + margin,
     });
     drawOrbit(true);
     if (!overlay) return;

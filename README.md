@@ -1,5 +1,11 @@
 # Tuxbattle
 
+## Dette er et vibbekoda hobbyprosjekt
+
+Tanken her er å leke med å se hva man kan lage gjennom å gå ganske uansvarlig fram og ikke kaste et eneste blikk på koden. Så her har jeg kun jobba ut fra et par skills for å sette opp en semi-ryddig `/docs`-mappe som inneholder status, spec, og annet viktig som kan tas vare på mellom agentsesjoner. Også går alt arbeid gjennom sesjoner med KI-agenter, ofte mens jeg egentlig driver med andre ting, som husarbeid eller matlaging. 
+
+## Intro
+
 A retro handheld-style battle in the browser. The player sends out Tux to deal with trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert, or DNS (it's always DNS).
 
 **Play it:** https://martinlillebo.github.io/tuxbattle/

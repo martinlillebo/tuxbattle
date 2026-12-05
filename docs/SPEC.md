@@ -332,8 +332,9 @@ Updated with every change. Last updated 2026-12-05, at the end of session 19. Wh
 Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`. Nothing is half-done in code.
 
 1. **Hosting:** the build is static and works from any sub-path and in an iframe, so any static host will do; the user's blog is on GitHub Pages, so that's the likely pick. It takes a GitHub remote and pushing (or a Pages deploy from a workflow), so first agree with the user how AGENTS.md's "no remote, never push" rule changes.
-2. **SysAdmin, small open points** (none blocking, the user accepted him in session 19): the steam is two faint wisps, possibly too faint on light skies; the palette has about 21 colours, over the art direction's 16; Confused marks over him are untested in a render; a Coffee's espresso sparkles barely show on dark Arenas (the brown half does).
-3. The **Backlog** (below).
+2. The **Backlog** (below).
+
+Accepted as they are (the user's call, session 19; don't raise them again): the SysAdmin's faint steam on light skies, his palette of about 21 colours (over the art direction's 16), Confused marks over him unchecked in a render, and a Coffee's espresso sparkles that barely show on dark Arenas.
 
 **Known rough edges:** the terminal props' `$`, `*` (a raised x: a plus read as `+`) and `~` are a small glyph table in `src/props.ts`, not part of the tiny font. Move animations assume the Responder uses them: on the Opponent side, a missed bolt (kill -9, git bisect) would stop short instead of flying past, and the terminal props' fixed tops aren't checked against the boxes. Balance was tuned by changing `COMBATANTS.sysadmin`, `MOVES` and `BAGS` in memory from a scratch script around `simulate()` in `tools/balance.ts` (not kept); re-tune the same way. Not done in session 14, on purpose: inlining the sprites into the bundle (Bun 1.4.5's `dataurl` and `base64` loaders emit empty strings, and it would save only one parallel round trip) and packing monogram (it saves under 0.5 KB after compression).
 

@@ -86,7 +86,7 @@ export type Bag = Partial<Record<ItemId, number>>;
 // biome-ignore format: one line per entry reads like a table
 const RESPONDER_DATA = {
   tux: { name: "Tux", level: "v6.12", blurb: "The Linux penguin. Patches, hardens, and pushes on Fridays.", hp: 120, attack: 55, defense: 50, speed: 60, moves: ["patch", "cis_hardening", "friday_hotfix", "git_bisect"], bag: { vm_snapshot: 1, playbook: 2, bug_tracker: 3 } },
-  sysadmin: { name: "SysAdmin", level: "root", blurb: "TODO: blurb", hp: 120, attack: 45, defense: 75, speed: 45, moves: ["kill_9", "systemctl_restart", "adhoc_fix", "automate"], bag: { coffee: 2, etckeeper: 2, bug_tracker: 3 } },
+  sysadmin: { name: "SysAdmin", level: "root", blurb: "Has root. Kills what hangs, and automates the rest.", hp: 120, attack: 45, defense: 75, speed: 45, moves: ["kill_9", "systemctl_restart", "adhoc_fix", "automate"], bag: { coffee: 2, etckeeper: 2, bug_tracker: 3 } },
 } satisfies Record<string, CombatantData & { bag: Bag }>;
 
 // biome-ignore format: one line per entry reads like a table

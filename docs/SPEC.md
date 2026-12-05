@@ -332,13 +332,17 @@ Updated with every change. Last updated 2026-12-05, in session 20. What earlier 
 | Refactor: Battle scene split, typed content ids, sprite-sync test, shared picking, palette, music loop in slices, `dist/` cleared before builds | Done (session 14), no behaviour or pixel change |
 | SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite seated at a laptop in a black sweater with a Debian swirl, Move animations | Done (sessions 15–19): rules (kill -9 ignores Evasion, Automation), content, in the Chooser, balanced with matchups; the four Move animations (session 16); the sprite seated at a laptop with a steaming mug, a padded chair back and typing bursts, and attacks that leap forward with a tilt (session 18); the blurb, the Automation tick's own animation, legs, and a Coffee he drinks (session 19). Accepted by the user after a playtest in session 19 |
 | Play-again question (YES/NO after the Outcome) and the goodbye card; "LOPS" dropped from text and docs | Done (session 17): `src/scenes/goodbye.ts`, `drawYesNo` in `src/menu.ts` |
-| Hosting | In progress (session 20): LICENSE (GPL-3.0-or-later), the Pages workflow and the docs are committed; see *Next up* |
+| Hosting | Done (session 20): public repo `martinlillebo/tuxbattle` (GPL-3.0-or-later), deployed by `.github/workflows/pages.yml` to https://martinlillebo.github.io/tuxbattle/, checked live in Chromium. Not yet linked from the blog |
 
 ### Next up
 
 Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`. Nothing is half-done in code.
 
-1. **Hosting** (see *Hosting*): the user creates an empty public repo `martinlillebo/tuxbattle` on GitHub (no README or licence, so the first push needs no merge); then `git remote add origin git@github.com:martinlillebo/tuxbattle.git` and `git push -u origin main`; the user sets Settings → Pages → Source to "GitHub Actions" and re-runs the workflow if the first run failed before that. Then check that the Actions run is green, open the live URL, and play a Battle there. Linking or embedding it from the blog is a change in the blog's repo, which its owner commits himself.
+1. **After Hosting** (see *Hosting*):
+   - Link the game from the blog: a Play button (a Hugo shortcode, since Markdown blocks raw HTML) and maybe an iframe, sized in multiples of 240×160. That work belongs in a session in `~/repos/blogg`, whose owner commits himself. A root-relative `/tuxbattle/` link works there today, since both sites share `martinlillebo.github.io`.
+   - The planned domain `martinlillebo.no`: if it goes on a user site (`blogg` renamed to `martinlillebo.github.io`), this game appears at `martinlillebo.no/tuxbattle/` with no change here. A subdomain would need a `CNAME` in `dist/` instead.
+   - Polish, offered in session 20 but not built: link-preview tags (description, Open Graph with a rendered screenshot as an absolute URL) and a favicon (today `data:,`, which the smoke test relies on).
+   - Playtest the live site on iOS Safari and Chrome for Android (audio resume is untested there).
 2. The **Backlog** (below).
 
 Accepted as they are (the user's call, session 19; don't raise them again): the SysAdmin's faint steam on light skies, his palette of about 21 colours (over the art direction's 16), Confused marks over him unchecked in a render, and a Coffee's espresso sparkles that barely show on dark Arenas.

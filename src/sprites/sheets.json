@@ -34,7 +34,11 @@
       "type2-steam1",
       "worried-type2-steam1",
       "type2-steam2",
-      "worried-type2-steam2"
+      "worried-type2-steam2",
+      "sip1",
+      "worried-sip1",
+      "sip2",
+      "worried-sip2"
     ],
     "width": 60,
     "height": 54,

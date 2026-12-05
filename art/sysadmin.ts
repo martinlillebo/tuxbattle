@@ -23,9 +23,23 @@ const PALETTE: Record<string, string> = {
   s: "#c08860",
   b: "#90d8ff",
   B: "#3878c8",
+  N: "#4a6090",
+  n: "#2c3858",
 };
 
-const BASE = [
+const frameRows = (rows: string[], ...patches: Patch[]): string[] => {
+  const out = rows.map((row) => [...row]);
+  for (const [x, y, lines] of patches) {
+    lines.forEach((line, dy) => {
+      [...line].forEach((ch, dx) => {
+        if (ch !== " " && ch !== ".") (out[y + dy] as string[])[x + dx] = ch === "_" ? "." : ch;
+      });
+    });
+  }
+  return out.map((row) => row.join(""));
+};
+
+const BASE_BODY = [
   "................................................................",
   "................................................................",
   "................................................................",
@@ -91,6 +105,23 @@ const BASE = [
   "................................................................",
   "................................................................",
 ];
+
+const LEGS: Patch = [
+  24,
+  53,
+  [
+    "ONNNNNNNNnnnnO.",
+    "ONNNNrO_OnnnnO_",
+    "ONNNNrO_OnnnnO_",
+    "ONNNNrO_ORRRRRO",
+    ".ONNNNrOOHHHHHO",
+    "..ORRRRRRROOOOO",
+    "..ORRRRRRRO....",
+    "..OHHHHHHHO....",
+    "..OOOOOOOOO....",
+  ],
+];
+const BASE = frameRows(BASE_BODY, LEGS);
 
 const STEAM1: Patch = [
   56,
@@ -189,6 +220,83 @@ const WORRIED_TYPE2: Patch = [
   ],
 ];
 
+/** A limb as a patch: a thick segment of sleeve (lit on top, shaded below) with a 1 px outline. */
+const limb = (x0: number, y0: number, x1: number, y1: number, half: number): Patch => {
+  const fill = new Set<string>();
+  const minX = Math.floor(Math.min(x0, x1) - half - 1);
+  const minY = Math.floor(Math.min(y0, y1) - half - 1);
+  const maxX = Math.ceil(Math.max(x0, x1) + half + 1);
+  const maxY = Math.ceil(Math.max(y0, y1) + half + 1);
+  const len2 = (x1 - x0) ** 2 + (y1 - y0) ** 2;
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / len2));
+      if (Math.hypot(x - (x0 + t * (x1 - x0)), y - (y0 + t * (y1 - y0))) <= half) fill.add(`${x},${y}`);
+    }
+  }
+  const has = (x: number, y: number) => fill.has(`${x},${y}`);
+  const rows: string[] = [];
+  for (let y = minY; y <= maxY; y++) {
+    let row = "";
+    for (let x = minX; x <= maxX; x++) {
+      if (has(x, y)) row += !has(x, y - 1) ? "R" : !has(x, y + 1) ? "k" : "K";
+      else if (has(x - 1, y) || has(x + 1, y) || has(x, y - 1) || has(x, y + 1)) row += "O";
+      else row += " ";
+    }
+    rows.push(row);
+  }
+  return [minX, minY, rows];
+};
+
+/** Only the pixels of `patch` that fall on transparent base pixels: the patch is drawn behind the figure. */
+const behind = ([x, y, rows]: Patch): Patch => [
+  x,
+  y,
+  rows.map((line, dy) => [...line].map((ch, dx) => (BASE[y + dy]?.[x + dx] === "." ? ch : " ")).join("")),
+];
+
+const MUG = ["OOOOOO...", "OmgggvO..", "OWWWmmOO.", "OWWWmmvvO", "OWWWmmOvO", "OWWWmmvvO", "OWWWmmOO.", "OOOOOO..."];
+
+// the desk spot where the mug stood, and the hand that rested on the keyboard
+const NO_MUG: Patch = [
+  56,
+  26,
+  [
+    ...Array(10).fill("........"),
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "........",
+    "HHHHHHHO",
+    "kkkkkkkO",
+  ],
+];
+const NO_HAND: Patch = [43, 40, ["kkkkk", "kkkkk", "HHHHH", "kkkkk"]];
+
+const NO_ARM: Patch = [28, 34, Array.from({ length: 8 }, () => `O${".".repeat(11)}`)];
+const SIP1: Patch[] = [
+  NO_MUG,
+  NO_HAND,
+  limb(40, 40, 49, 37, 1.8),
+  [54, 29, MUG],
+  [50, 33, [" OOOOO", "OSSSSSO", "OSSSSsO", " OSSSO"]],
+];
+const SIP2: Patch[] = [
+  NO_MUG,
+  NO_HAND,
+  NO_ARM,
+  limb(31, 35, 44, 32, 2.2),
+  limb(44, 32, 43, 27, 2),
+  behind([
+    36,
+    16,
+    ["OOOOOO...", "OmgggvO..", " OWWWmmOO.", " OWWWmmvvO", "  OWWWmmOvO", "  OWWWmmvvO", "   OWWWmmOO", "   OOOOOO.."],
+  ]),
+  [39, 24, [" OOOOO", "OSSSSSO", "OSSSSsO", " OSSSO"]],
+];
+
 const sysadminFrame = (...patches: Patch[]) => frame(BASE, PALETTE, ...patches);
 
 const frames: Record<string, Grid> = {};
@@ -208,6 +316,14 @@ for (const [pose, calm, worried] of POSES) {
     frames[name] = sysadminFrame(...calm, ...steamPatches);
     frames[`worried-${name}`] = sysadminFrame(WORRIED, ...worried, ...steamPatches);
   }
+}
+
+for (const [name, sip] of [
+  ["sip1", SIP1],
+  ["sip2", SIP2],
+] as const) {
+  frames[name] = sysadminFrame(...sip);
+  frames[`worried-${name}`] = sysadminFrame(WORRIED, ...sip);
 }
 
 export const sysadmin: Art = { frames, anchor: [21, 60] };

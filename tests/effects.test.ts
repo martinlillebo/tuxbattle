@@ -143,6 +143,22 @@ test("an Automation's tick spins its gear up and zaps, with its own sound and no
   expect(gear()).toBeUndefined();
 });
 
+test("the SysAdmin sips a Coffee: the mug comes up, then the idle comes back", async () => {
+  const game = await headlessGame({ rng: new SeededRandom(1), opponent: "bug", responder: "sysadmin" });
+  settle(game);
+  choose(game, "pick1", "pick1");
+  settle(game);
+  choose(game, "pick2", "pick1");
+  const me = scene(game).field.actors.RESPONDER;
+  const poses = new Set<string>();
+  for (let i = 0; i < 3000 && !scene(game).choosing; i++) {
+    step(game);
+    if (me.pose) poses.add(me.pose);
+  }
+  expect([...poses]).toEqual(["sip1", "sip2"]);
+  expect(me.pose).toBeUndefined();
+});
+
 test("CIS Hardening leaves a ring and sparkles", async () => {
   const game = await battle();
   const fx = scene(game).field.effects;

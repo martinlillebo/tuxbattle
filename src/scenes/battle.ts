@@ -19,6 +19,7 @@ import {
   pulse,
   rockTracker,
   type Strike,
+  sip,
   slideBox,
   sparkle,
   statDown,
@@ -664,6 +665,7 @@ export class BattleScene implements Scene {
         return;
       case "item_used":
         if (event.item?.effect === "catch") yield* throwTracker(ctx);
+        else if (event.item?.id === "coffee") yield* sip(ctx, side);
         else yield* hop(a);
         return;
       case "catch_shake":

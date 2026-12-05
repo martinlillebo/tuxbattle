@@ -46,6 +46,8 @@ export interface ActorView {
   tilt?: number;
   /** The Automation's gear beside it, swollen and spun on while its tick plays; otherwise it ticks with the idle clock. */
   gear?: { scale: number; t: number };
+  /** A frame an animation holds instead of the idle one (its Mood's variant where the sheet has one), such as the SysAdmin's `sip1`. */
+  pose?: string;
 }
 
 export interface BoxView {
@@ -235,6 +237,8 @@ export class Field {
   private pose(side: Side, t: number): { name: string; bob: number } {
     const low = (s: Side) => hpLevel(this.boxes[s].hp / this.shown[s].maxHp) === "low";
     const mood = low(side) ? "worried" : side === "OPPONENT" && low("RESPONDER") ? "gloat" : "";
+    const held = this.actors[side].pose;
+    if (held) return { name: mood ? `${mood}-${held}` : held, bob: 0 };
     return idlePose(this.shown[side].id, t, mood);
   }
 

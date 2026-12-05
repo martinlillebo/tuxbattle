@@ -169,6 +169,24 @@ export function* pulse(a: ActorView, color: Color): Script {
   a.tintAmount = 0;
 }
 
+/** Drinking a Coffee: the mug comes up, he sips, and it goes back down. Combatants without sip frames hop instead. */
+export function* sip(ctx: AnimationContext, side: Side): Script {
+  const a = ctx.field.actors[side];
+  if (!a.sheet.frames.has("sip1") || !a.sheet.frames.has("sip2")) {
+    yield* hop(a);
+    return;
+  }
+  for (const [pose, seconds] of [
+    ["sip1", 0.2],
+    ["sip2", 0.7],
+    ["sip1", 0.2],
+  ] as const) {
+    a.pose = pose;
+    yield* sleep(seconds);
+  }
+  a.pose = undefined;
+}
+
 export function* slideBox(ctx: AnimationContext, side: Side): Script {
   const box = ctx.field.boxes[side];
   box.visible = true;

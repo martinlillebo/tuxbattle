@@ -1,6 +1,6 @@
 # Tuxbattle: spec and status
 
-A Pokémon-style battle in the browser. The player sends out a Responder (for now Tux, the Linux penguin) against trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert or DNS. A hobby project, shared with friends as a link (later on a homepage).
+A retro handheld-style battle in the browser. The player sends out a Responder (for now Tux, the Linux penguin) against trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert or DNS. A hobby project, shared with friends as a link (later on a homepage).
 
 Tuxbattle is a rebuild of a terminal game, **the reference**: `~/repos/pokemon`, frozen at commit `95582d5`. The rebuild carries over the *idea* of the game, not its code. Domain terms are defined in [`GLOSSARY.md`](../GLOSSARY.md); decisions that would surprise a newcomer are in [`docs/adr/`](adr/).
 
@@ -365,7 +365,7 @@ Settled with the user in session 1, so don't ask again:
 - **Content:** a typed `content.ts`, carried over unchanged, including the session 4–5 calls the user never explicitly signed off (Move names, Levels, per-Opponent targets, short status tags).
 - **Title screen** (it also unlocks audio). Effects on and music off by default.
 - **Phones:** playable by touch, landscape, with a rotate hint in portrait. No other phone-specific layout.
-- **Branding:** the game is Tuxbattle; the menu label is PARTY, never POKéMON; "Pokémon-style" only as a description.
+- **Branding:** the game is Tuxbattle; the menu label is PARTY, and neither the game, its code nor its docs name the franchise it's styled after (session 20); "retro handheld-style" or "Gen 3-style" describe it.
 - **Terminal features:** `--low-res` dropped; `?opponent=ID` replaces `--opponent`; the footer becomes Help; `q` dropped; right-click goes back; toasts and the kernel panic stay; Settings are saved.
 - **START menu** for Arena, Weather, Music, Sound, New Battle and Help; the ♪ and speaker icons stay; the keys stay as shortcuts.
 - **Balance:** seeded random numbers, the target ranges as the acceptance test, tuning if needed, `tools/balance.ts`.

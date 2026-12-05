@@ -1,6 +1,6 @@
 # Tuxbattle
 
-A Pokémon-style battle in the browser. The player sends out Tux to deal with trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert, or DNS (it's always DNS).
+A retro handheld-style battle in the browser. The player sends out Tux to deal with trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert, or DNS (it's always DNS).
 
 **Play it:** https://martinlillebo.github.io/tuxbattle/
 

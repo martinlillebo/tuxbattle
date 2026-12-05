@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Tuxbattle: a Pokémon-style battle in the browser, Tux against trouble in production. A rebuild of a terminal game (the reference, `~/repos/pokemon`, frozen at `95582d5`). A hobby project in a public GitHub repo (`martinlillebo/tuxbattle`, GPL-3.0-or-later), live at https://martinlillebo.github.io/tuxbattle/.
+Tuxbattle: a retro handheld-style battle in the browser, Tux against trouble in production. A rebuild of a terminal game (the reference, `~/repos/pokemon`, frozen at `95582d5`). A hobby project in a public GitHub repo (`martinlillebo/tuxbattle`, GPL-3.0-or-later), live at https://martinlillebo.github.io/tuxbattle/.
 
 ## Start of a session
 
@@ -36,7 +36,7 @@ Subagents: your brief replaces this section and **End of a session**; follow *Im
 ## The user
 
 - Runs Fedora with a VTE terminal inside the `herdr` multiplexer; Chromium and Firefox are installed.
-- Likes Linux-infrastructure and security humour that is technically correct, and Pokémon Gen 3 / handheld-style UI.
+- Likes Linux-infrastructure and security humour that is technically correct, and Gen 3 handheld-style UI (GBA era).
 - Wants short, plain answers.
 
 ## End of a session

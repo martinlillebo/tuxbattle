@@ -1,6 +1,6 @@
 # Glossary
 
-Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in production.
+Tuxbattle: a retro handheld-style battle played in the browser, Tux against trouble in production.
 
 **Player**: The human at the keyboard or screen. Commands the Responder during a Battle. In-game text addresses the player as "you" ("You used a Coffee!").
 
@@ -80,4 +80,4 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **UPTIME bar**: The thin bar in the Responder's status box where Gen 3 shows EXP. Purely decorative: it never moves.
 
-_Avoid_: "stage" for backdrops (use Arena; a stage modifies a stat), "Pokémon" (use Combatant; the menu label is PARTY), "player" or "hero" for the Combatant the player sends out (use Responder; the player is the human), "attack" for non-damaging actions (use Move), "Ability" (no passive traits exist), "Potion" and other game item names (use the Item's own name), "Expired Certificate" (the Opponent is the Expired Cert; the full name doesn't fit a status box), "tuxbattle" in lower case (the game is Tuxbattle), "START menu" (the Menu's old name; PRESS START on the Title screen stays), "LOPS" (the player's old name, dropped in session 17).
+_Avoid_: "stage" for backdrops (use Arena; a stage modifies a stat), the franchise's word for its creatures (use Combatant; the menu label is PARTY), "player" or "hero" for the Combatant the player sends out (use Responder; the player is the human), "attack" for non-damaging actions (use Move), "Ability" (no passive traits exist), "Potion" and other game item names (use the Item's own name), "Expired Certificate" (the Opponent is the Expired Cert; the full name doesn't fit a status box), "tuxbattle" in lower case (the game is Tuxbattle), "START menu" (the Menu's old name; PRESS START on the Title screen stays), "LOPS" (the player's old name, dropped in session 17).

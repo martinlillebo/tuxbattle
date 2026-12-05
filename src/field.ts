@@ -70,6 +70,19 @@ export interface Banner {
 /** Each Combatant's idle animation: the pose (frame name without the Mood) and the bob at idle time `t`. */
 type Idle = (t: number, worried: boolean) => { pose: string; bob: number };
 const withBlink = (pose: string, blink: boolean) => [pose, blink && "blink"].filter(Boolean).join("-") || "rest";
+/** Seconds between the SysAdmin's typing bursts, repeating: irregular, 4–7 s apart. */
+const TYPING_GAPS = [4.6, 6.3, 4.1, 5.5, 6.9, 4.8];
+const TYPING_CYCLE = TYPING_GAPS.reduce((a, b) => a + b, 0);
+const TYPING_SECONDS = 1;
+/** The typing pose (1 or 2, alternating) at idle time `t`, or 0 between bursts. */
+function typingAt(t: number): number {
+  let since = t % TYPING_CYCLE;
+  for (const gap of TYPING_GAPS) {
+    if (since < gap) return since < TYPING_SECONDS ? (Math.floor(since / 0.12) % 2) + 1 : 0;
+    since -= gap;
+  }
+  return 0;
+}
 /** Every Combatant has one: a new Combatant without an idle fails to compile. */
 const IDLES: Record<CombatantId, Idle> = {
   tux: (t, worried) => {
@@ -77,8 +90,13 @@ const IDLES: Record<CombatantId, Idle> = {
     const pose = [t % 4.3 < 0.15 && "blink", flap && "flap"].filter(Boolean).join("-") || "rest";
     return { pose, bob: t % 1.2 < 0.6 ? -1 : 0 };
   },
-  // seen from behind: no face to blink, so it sips its coffee now and then
-  sysadmin: (t) => ({ pose: t % 5.3 < 0.9 ? "sip" : "rest", bob: t % 1.4 < 0.7 ? -1 : 0 }),
+  // seated at a desk, so no bob: the mug steams all the time, and he types in bursts at irregular times
+  sysadmin: (t) => {
+    const steam = Math.floor(t / 0.4) % 3;
+    const typing = typingAt(t);
+    const pose = [typing && `type${typing}`, steam && `steam${steam}`].filter(Boolean).join("-") || "rest";
+    return { pose, bob: 0 };
+  },
   bug: (t) => ({
     pose: t % 3.1 < 0.2 ? "blink" : Math.floor(t / 0.3) % 2 ? "wiggle" : "rest",
     bob: (t + 0.4) % 0.9 < 0.45 ? -1 : 0,

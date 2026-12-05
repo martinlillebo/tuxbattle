@@ -1,7 +1,7 @@
 /**
  * Render the game to a PNG without a browser.
  *
- * Usage: bun tools/preview.ts OUT.png [--keys "1 4 wait"] [--opponent ID] [--seed N] [--zoom N] [--title] [--chooser]
+ * Usage: bun tools/preview.ts OUT.png [--keys "1 4 wait"] [--opponent ID] [--responder ID] [--seed N] [--zoom N] [--title] [--chooser]
  *        [--sheet NAME=PATH …]
  *
  * `--sheet tux=art/tux-hand` swaps in a candidate sheet: PATH.png laid out as described by PATH.json (the
@@ -10,7 +10,7 @@
  * the player has to choose, letting each message go once typed; "@0.5" plays on for 0.5 s.
  */
 import { parseArgs } from "node:util";
-import { isOpponentId } from "../src/content";
+import { isOpponentId, isResponderId } from "../src/content";
 import { commandForKey } from "../src/input";
 import { SeededRandom } from "../src/rng";
 import { BattleScene } from "../src/scenes/battle";
@@ -34,6 +34,7 @@ const { values, positionals } = parseArgs({
   options: {
     keys: { type: "string", default: "" },
     opponent: { type: "string", default: "bug" },
+    responder: { type: "string", default: "tux" },
     seed: { type: "string", default: "1" },
     zoom: { type: "string", default: "3" },
     title: { type: "boolean", default: false },
@@ -42,9 +43,9 @@ const { values, positionals } = parseArgs({
   },
 });
 const out = positionals[0];
-if (!out || !values.opponent || !isOpponentId(values.opponent)) {
+if (!out || !values.opponent || !isOpponentId(values.opponent) || !isResponderId(values.responder)) {
   console.error(
-    "usage: bun tools/preview.ts OUT.png [--keys …] [--opponent ID] [--seed N] [--zoom N] [--title] [--sheet NAME=PATH]",
+    "usage: bun tools/preview.ts OUT.png [--keys …] [--opponent ID] [--responder ID] [--seed N] [--zoom N] [--title] [--sheet NAME=PATH]",
   );
   process.exit(2);
 }
@@ -60,7 +61,7 @@ for (const option of values.sheet) {
 
 const game = await headlessGame({
   sheets,
-  ...(values.chooser ? { responder: undefined } : { opponent: values.opponent }),
+  ...(values.chooser ? { responder: undefined } : { opponent: values.opponent, responder: values.responder }),
   rng: new SeededRandom(Number(values.seed)),
   title: values.title,
 });

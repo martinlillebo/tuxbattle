@@ -18,15 +18,29 @@
   "sysadmin": {
     "frames": [
       "rest",
-      "sip",
       "worried-rest",
-      "worried-sip"
+      "steam1",
+      "worried-steam1",
+      "steam2",
+      "worried-steam2",
+      "type1",
+      "worried-type1",
+      "type1-steam1",
+      "worried-type1-steam1",
+      "type1-steam2",
+      "worried-type1-steam2",
+      "type2",
+      "worried-type2",
+      "type2-steam1",
+      "worried-type2-steam1",
+      "type2-steam2",
+      "worried-type2-steam2"
     ],
-    "width": 50,
-    "height": 60,
+    "width": 62,
+    "height": 54,
     "anchor": [
-      23,
-      59
+      19,
+      52
     ]
   },
   "bug": {

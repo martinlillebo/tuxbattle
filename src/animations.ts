@@ -44,7 +44,10 @@ export const TINTS = {
   converge: hex("#c8f0ff"),
   caught: hex("#fff4a0"),
   automation: hex("#5ef0e0"),
+  coffee: hex("#c0804a"),
 };
+/** The dark half of a Coffee's sparkle. */
+export const ESPRESSO = hex("#2e1a10");
 
 const DUST = hex("#c8b89a");
 const SPARK = hex("#ffd860");

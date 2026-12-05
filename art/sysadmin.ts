@@ -66,24 +66,24 @@ const BASE_BODY = [
   "..............OOhhhhhhhhhhSSSSSSSSOO............................",
   "..............OOggggghhhhhhSSsSSSOO.............................",
   "...............OOgggghhhhhhhhhSSOO..............................",
-  "................OOggghhhhhhhhhSOO........OOOOOOOOOOOOOO......m..",
-  ".................OOOghhhhhhhhhOO........OKRRRRRRRRRRRRrO.m..m...",
-  "..................OOOOOOOOOOOOOO........OKkkkkkkkkkkkkrOm...m...",
-  "....................OOOOsSSSSSOO........OKkkkkkkkkkkkkrOm.......",
-  "......................OOsSSSSSOO........OKkGGGGGkkkkkkrO.m..m...",
-  "..............OOOOOOOOOOsSSSSSOO........OKkkkkkkkkkkkkrO...v....",
-  "...........OOORRRRRRRRRRRRRRRRROO.......OKkGGGGGGGGkkkrO..vv....",
-  ".........OOkkRRRRKKKKKKKKKKKKKKKrO......OKkkkkkkkkkkkkrO..v.v...",
-  "........OkkRRRRKKKKKKKKKKKKKkRRRRRO.....OKkGGGGkkkkkkkrO.v......",
-  ".......OkkKKKKKKDDDDDKKKKKKKkKKKKKRO....OKkkkkkkkkkkkkrO.v...v..",
-  ".......OkkKKKKKDDdddDDKKKKKKkKKKKKKRO...OKkGGGGGGGkkkkrOOOOOO...",
-  ".......OkkKKKKDDdKKKdDDKKKKKkKKKKKKKRO..OKkkkkkkkkkkkkrOmgggvO..",
-  ".......OkkKKKKDdKDDDKDdKKKKKkkKKKKKKrO..OKkGGGGGGkkkkkrOWWWmmOO.",
-  ".......OkkKKKKDdKDKDKDdKKKKKKkkKKKKKKRO.OKkGGkkkkkkkkkrOWWWmmvvO",
-  ".......OkkKKKKDdKDKdDDKKKKKKKKkkKKKKKKROOKkOOOOOkkkkkkrOWWWmmOvO",
-  ".......OkkKKKKDDdKDDKKKKKKKKKKKkKKKKKKKROkksSSSOkkkkkkkOWWWmmOvO",
-  ".......OOOOOOOOOOOOOOOOOOOOOOOOOOKKKKKKHHHHSSSSOHHHHHHHHWWWmmvvO",
-  ".....OOHHHHHHHHHHHHHHHHHHHHHHHHHHHKKKKKkkkkssssOkkkkkkkkWWWmmOO.",
+  "................OOggghhhhhhhhhSOO........OOOOOOOOOOOOOO.......m.",
+  ".................OOOghhhhhhhhhOO........OKRRRRRRRRRRRRrO..m..m..",
+  "..................OOOOOOOOOOOOOO........OKkkkkkkkkkkkkrO.m...m..",
+  "....................OOOOsSSSSSOO........OKkkkkkkkkkkkkrO.m......",
+  "......................OOsSSSSSOO........OKkGGGGGkkkkkkrO..m..m..",
+  "..............OOOOOOOOOOsSSSSSOO........OKkkkkkkkkkkkkrO....v...",
+  "...........OOORRRRRRRRRRRRRRRRROO.......OKkGGGGGGGGkkkrO...vv...",
+  ".........OOkkRRRRKKKKKKKKKKKKKKKrO......OKkkkkkkkkkkkkrO...v.v..",
+  "........OkkRRRRKKKKKKKKKKKKKkRRRRRO.....OKkGGGGkkkkkkkrO..v.....",
+  ".......OkkKKKKKKDDDDDKKKKKKKkKKKKKRO....OKkkkkkkkkkkkkrO..v...v.",
+  ".......OkkKKKKKDDdddDDKKKKKKkKKKKKKRO...OKkGGGGGGGkkkkrO..OOOOOO",
+  ".......OkkKKKKDDdKKKdDDKKKKKkKKKKKKKRO..OKkkkkkkkkkkkkrO.OmgggvO",
+  ".......OkkKKKKDdKDDDKDdKKKKKkkKKKKKKrO..OKkGGGGGGkkkkkrOOOWWWmmO",
+  ".......OkkKKKKDdKDKDKDdKKKKKKkkKKKKKKRO.OKkGGkkkkkkkkkrOvvWWWmmO",
+  ".......OkkKKKKDdKDKdDDKKKKKKKKkkKKKKKKROOKkOOOOOkkkkkkrOvOWWWmmO",
+  ".......OkkKKKKDDdKDDKKKKKKKKKKKkKKKKKKKROkksSSSOkkkkkkkOvOWWWmmO",
+  ".......OOOOOOOOOOOOOOOOOOOOOOOOOOKKKKKKKKKKSSSSOHHHHHHHHvvWWWmmO",
+  ".....OOHHHHHHHHHHHHHHHHHHHHHHHHHHHKKKKKkkkkssssOkkkkkkkkOOWWWmmO",
   "....OHHHHHHHHHHHHHHHHHHHHHHHHHHHHHrkkKKKKKKrRRRRRRRRRRRRRRRRRrO.",
   "....OHHRRRRRRRkRRRRRRRRRRkRRRRRRRRrOOkkKKKKrKKKKKKKKKKKKKKKKKrO.",
   "....OHHRRRRRRRkRRRRRRRRRRkRRRRRRRkrO.OkkkkkrkkkkkkkkkkkkkkkkkrO.",
@@ -110,26 +110,26 @@ const LEGS: Patch = [
   24,
   53,
   [
-    "ONNNNNNNNnnnnO.",
-    "ONNNNrO_OnnnnO_",
-    "ONNNNrO_OnnnnO_",
-    "ONNNNrO_ORRRRRO",
-    ".ONNNNrOOHHHHHO",
-    "..ORRRRRRROOOOO",
-    "..ORRRRRRRO....",
-    "..OHHHHHHHO....",
-    "..OOOOOOOOO....",
+    "ONNNNNNNNNnnnnO",
+    "ONNNNrO__OnnnO.",
+    "ONNNNrO__OnnnO.",
+    "ONNNNrO__OnnnO.",
+    "ONNNNrO__OnnnO.",
+    "ORRRRRRROORRRRO",
+    "ORRRRRRROORRRRO",
+    "OHHHHHHHOOHHHHO",
+    "OOOOOOOOOOOOOOO",
   ],
 ];
 const BASE = frameRows(BASE_BODY, LEGS);
 
 const STEAM1: Patch = [
-  56,
+  57,
   26,
   ["m   m.", "m.  .", ".m", ".  m", " .mm.", "  v.v", " v..", " v. .v", " .   v", "    v."],
 ];
 const STEAM2: Patch = [
-  56,
+  57,
   26,
   [" m  m.", " . m.", ". mm.", ". m m", "    .", " v . v", "  .. v", " v.", "v.  v", "v.   ."],
 ];
@@ -148,7 +148,7 @@ const TYPE2: Patch = [
     " K k     KKR    OOOOOG",
     "  K k     KKR  ksSSSO",
     "   Kkk     KK  k   SO",
-    "     kk        HssssO",
+    "     kk        KssssO",
     "      rkkk     kkkkk",
     "       OOOkk   Kr",
     "        .OKkkkkkr",
@@ -212,7 +212,7 @@ const WORRIED_TYPE2: Patch = [
     "  K k    KKR    OOOOOD",
     "   Kkk    KKR  dsSSSO",
     "   KKk     KK  k   SO",
-    "     kk        HssssO",
+    "     kk        KssssO",
     "      rkkk     kkkkk",
     "       OOOkk   Kr",
     "        .OKkkkkkr",
@@ -248,14 +248,7 @@ const limb = (x0: number, y0: number, x1: number, y1: number, half: number): Pat
   return [minX, minY, rows];
 };
 
-/** Only the pixels of `patch` that fall on transparent base pixels: the patch is drawn behind the figure. */
-const behind = ([x, y, rows]: Patch): Patch => [
-  x,
-  y,
-  rows.map((line, dy) => [...line].map((ch, dx) => (BASE[y + dy]?.[x + dx] === "." ? ch : " ")).join("")),
-];
-
-const MUG = ["OOOOOO...", "OmgggvO..", "OWWWmmOO.", "OWWWmmvvO", "OWWWmmOvO", "OWWWmmvvO", "OWWWmmOO.", "OOOOOO..."];
+const MUG = ["...OOOOOO", "..OmgggvO", "OOOWWWmmO", "OvvWWWmmO", "OvOWWWmmO", "OvOWWWmmO", "OvvWWWmmO", "OOOOOOOOO"];
 
 // the desk spot where the mug stood, and the hand that rested on the keyboard
 const NO_MUG: Patch = [
@@ -273,7 +266,7 @@ const NO_MUG: Patch = [
     "kkkkkkkO",
   ],
 ];
-const NO_HAND: Patch = [43, 40, ["kkkkk", "kkkkk", "HHHHH", "kkkkk"]];
+const NO_HAND: Patch = [39, 40, ["    kkkkk", "    kkkkk", "HHHHHHHHH", "    kkkkk"]];
 
 const NO_ARM: Patch = [28, 34, Array.from({ length: 8 }, () => `O${".".repeat(11)}`)];
 const SIP1: Patch[] = [
@@ -281,20 +274,16 @@ const SIP1: Patch[] = [
   NO_HAND,
   limb(40, 40, 49, 37, 1.8),
   [54, 29, MUG],
-  [50, 33, [" OOOOO", "OSSSSSO", "OSSSSsO", " OSSSO"]],
+  [50, 33, [" OOOO", "OSSSSO", "OSSSsO", " OSSO"]],
 ];
 const SIP2: Patch[] = [
   NO_MUG,
   NO_HAND,
   NO_ARM,
-  limb(31, 35, 44, 32, 2.2),
-  limb(44, 32, 43, 27, 2),
-  behind([
-    36,
-    16,
-    ["OOOOOO...", "OmgggvO..", " OWWWmmOO.", " OWWWmmvvO", "  OWWWmmOvO", "  OWWWmmvvO", "   OWWWmmOO", "   OOOOOO.."],
-  ]),
-  [39, 24, [" OOOOO", "OSSSSSO", "OSSSSsO", " OSSSO"]],
+  limb(31, 35, 40, 33, 2.2),
+  limb(40, 33, 37, 27, 2),
+  [36, 19, ["....OOOOO", "..OmgggvO", "OOOWWWmmO", "OvvWWWmmO", "OvOWWWmmO", "OvOWWWmmO", "OvvWWWmmO", "OOOOOOOOO"]],
+  [35, 22, [" OOO", "SSSS", "SSsS", " SSS", " OOO"]],
 ];
 
 const sysadminFrame = (...patches: Patch[]) => frame(BASE, PALETTE, ...patches);

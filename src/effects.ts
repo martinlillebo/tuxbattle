@@ -126,15 +126,15 @@ export class Effects {
     }
   }
 
-  /** Twinkles over an area, drifting up just above it. */
-  sparkle(area: Area, color: Color, n = 16, speed = 22): void {
+  /** Twinkles over an area, drifting up just above it: every other one in `alt` (white unless given). */
+  sparkle(area: Area, color: Color, n = 16, speed = 22, alt: Color = WHITE): void {
     for (let i = 0; i < n; i++) {
       this.add({
         x: this.between(area.x + 2, area.x + area.w - 2),
         y: this.between(area.y + area.h * 0.1, area.y + area.h),
         vy: -this.between(speed * 0.5, speed),
         life: this.between(0.6, 1.0),
-        color: i % 2 === 0 ? WHITE : color,
+        color: i % 2 === 0 ? alt : color,
         shape: "twinkle",
       });
     }

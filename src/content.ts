@@ -141,7 +141,7 @@ const ITEM_DATA = {
   vm_snapshot: { name: "VM Snapshot", effect: "restore_hp", amount: 0.5, description: "Restores 50% HP", flavor: "rolls {responder} back to last night's snapshot", sound: "restore" },
   playbook: { name: "Playbook", effect: "reconverge", description: "Cures confusion and drift", flavor: "ansible-playbook site.yml: changed=3 failed=0", sound: "converge" },
   bug_tracker: { name: "Bug Tracker", effect: "catch", description: "Tries to file {opponent} as a ticket", flavor: "works best on a weakened {opponent}", sound: "throw" },
-  coffee: { name: "Coffee", effect: "restore_hp", amount: 0.3, description: "Restores 30% HP", flavor: "the third pot of the night", sound: "schwoom" },
+  coffee: { name: "Coffee", effect: "restore_hp", amount: 0.3, description: "Restores 30% HP", flavor: "Coffee goes in, productivity comes out", sound: "schwoom" },
   etckeeper: { name: "etckeeper", effect: "reconverge", description: "Cures confusion and drift", flavor: "git checkout /etc. Drift undone.", sound: "converge" },
 } satisfies Record<string, ItemData>;
 

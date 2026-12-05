@@ -8,6 +8,7 @@ import {
   caught,
   dodge,
   drain,
+  ESPRESSO,
   fainted,
   fled,
   floatChange,
@@ -40,7 +41,7 @@ import type { Game, Scene } from "../game";
 import { GameMenu } from "../game-menu";
 import type { Command, Input, Pointer } from "../input";
 import { drawYesNo, type Entry, FLAVOR, type Line, Menu, NUDGE_AT, NUDGE_PERIOD, yesNoHit } from "../menu";
-import { type BattleEvent, type Move, type Outcome, STAGE_EFFECTS, STAT_LABEL } from "../model";
+import { type BattleEvent, type Item, type Move, type Outcome, STAGE_EFFECTS, STAT_LABEL } from "../model";
 import { moveAnimation, playMove } from "../move-animations";
 import { GOLD, SILHOUETTE, WHITE } from "../palette";
 import { pickIndex, pickRow, tapIcon } from "../picking";
@@ -140,6 +141,8 @@ export class BattleScene implements Scene {
   private againAt = 0;
   private acked = false;
   private lastMove: Move | undefined;
+  /** The Item just used, so its heal can look like it (a Coffee's is coffee-coloured). */
+  private lastItem: Item | undefined;
   /** Fled: the alarm stays on after the banner. */
   private alarmHeld = false;
   /** A Move's projectile, waiting for the next Event to say whether it hits. */
@@ -618,6 +621,7 @@ export class BattleScene implements Scene {
     switch (event.kind) {
       case "move_used":
         this.lastMove = event.move;
+        this.lastItem = undefined;
         yield* playMove(ctx, side, event.move);
         return;
       case "damaged": {
@@ -638,11 +642,14 @@ export class BattleScene implements Scene {
         this.field.float(side, "MISS", MISS_TEXT);
         yield* dodge(ctx, side);
         return;
-      case "healed":
+      case "healed": {
+        const coffee = this.lastItem?.id === "coffee";
         floatChange(ctx, side, event);
-        sparkle(ctx, side, TINTS.heal);
-        yield* all(pulse(a, TINTS.heal), drain(ctx, side, event));
+        if (coffee) ctx.field.effects.sparkle(ctx.field.bounds(side), TINTS.coffee, 16, 22, ESPRESSO);
+        else sparkle(ctx, side, TINTS.heal);
+        yield* all(pulse(a, coffee ? TINTS.coffee : TINTS.heal), drain(ctx, side, event));
         return;
+      }
       case "stat_rose":
         yield* statUp(ctx, side, event.stat ?? "defense");
         return;
@@ -664,6 +671,7 @@ export class BattleScene implements Scene {
         yield* automationTick(ctx, side, event);
         return;
       case "item_used":
+        this.lastItem = event.item;
         if (event.item?.effect === "catch") yield* throwTracker(ctx);
         else if (event.item?.id === "coffee") yield* sip(ctx, side);
         else yield* hop(a);

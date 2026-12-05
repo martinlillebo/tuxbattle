@@ -4,8 +4,10 @@ import type { AudioOutput } from "./audio/output";
 import { hex } from "./draw";
 import type { ActorView, Field } from "./field";
 import type { Color } from "./framebuffer";
+import { GEAR_TICK } from "./marks";
 import type { BattleEvent, Combatant, Side } from "./model";
 import { PURE_WHITE, TEXT } from "./palette";
+import { drawZap } from "./props";
 import { all, easeIn, easeOut, type Script, sleep, tween } from "./script";
 
 /** A Move's projectile, waiting for the next Event to say whether it hits. */
@@ -224,6 +226,45 @@ export function* hit(ctx: AnimationContext, side: Side, event: BattleEvent, weig
   yield* all(blink, drain(ctx, side, event), ...(shake ? [shake] : []));
   a.visible = true;
   a.dx = 0;
+}
+
+/** How long an Automation's gear spins up before it zaps, and how many half-tooth ticks it turns meanwhile. */
+const SPIN_UP = 0.3;
+const SPIN_TICKS = 8;
+const ZAP_SECONDS = 0.12;
+
+/** An Automation runs: its gear swells and spins up, then zaps the Combatant it runs against, which flashes cyan as its HP drains. No hit-stop: nobody attacked. */
+export function* automationTick(ctx: AnimationContext, side: Side, event: BattleEvent): Script {
+  const { field } = ctx;
+  const a = field.actors[side];
+  const start = ctx.clock;
+  yield* tween(SPIN_UP, (p) => {
+    a.gear = { scale: 2, t: start + GEAR_TICK * SPIN_TICKS * p * p };
+  });
+  const spun = start + GEAR_TICK * SPIN_TICKS;
+  const from = field.gearSpot(side);
+  const r = field.bounds(side);
+  const to = { x: r.x + r.w / 2, y: r.y + r.h * 0.55 };
+  const props = field.props;
+  yield* tween(ZAP_SECONDS, (p) => {
+    const phase = Math.floor(p * 4) % 2;
+    field.props = [...props, (fb) => drawZap(fb, from.x, from.y, to.x, to.y, phase)];
+  });
+  field.props = props;
+  a.gear = { scale: 1, t: spun };
+  const toward = side === "RESPONDER" ? 1 : -1;
+  field.effects.sparks(to.x, to.y, TINTS.automation, 12, 100, toward);
+  floatChange(ctx, side, event);
+  a.tint = TINTS.automation;
+  const jolt = tween(0.35, (p) => {
+    a.tintAmount = 0.7 * Math.sin(p * Math.PI);
+    a.dx = toward * Math.round(Math.sin(p * Math.PI * 4) * (1 - p));
+  });
+  yield* all(jolt, drain(ctx, side, event));
+  a.tint = undefined;
+  a.tintAmount = 0;
+  a.dx = 0;
+  a.gear = undefined;
 }
 
 export function* shakeScreen(ctx: AnimationContext): Script {

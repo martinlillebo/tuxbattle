@@ -324,3 +324,36 @@ export function drawCronStrip(fb: Framebuffer, left: number, top: number, typed:
   termPane(fb, left, top, CRON_SIZE.width, CRON_SIZE.height);
   termText(fb, CRON_LINE.slice(0, Math.max(0, Math.floor(typed))), left + 3, top + 3, TERM_GREEN);
 }
+
+const ZAP_CORE = hex("#e8fffc");
+const ZAP_GLOW = hex("#5ef0e0");
+/** How far each kink of a zap strays from the straight line, in two shapes it flickers between. */
+const ZAP_KINKS = [
+  [0, -2, 1, -1, 2, -1, 0],
+  [0, 1, -2, 2, -1, 1, 0],
+];
+
+/** An Automation's zap: a jagged cyan arc from (x0, y0) to (x1, y1), its kinks in shape `phase` (0 or 1). */
+export function drawZap(fb: Framebuffer, x0: number, y0: number, x1: number, y1: number, phase: number): void {
+  const kinks = ZAP_KINKS[phase % 2] ?? [];
+  const [dx, dy] = [x1 - x0, y1 - y0];
+  const length = Math.hypot(dx, dy) || 1;
+  const [nx, ny] = [-dy / length, dx / length];
+  const points = kinks.map((k, i) => {
+    const f = i / (kinks.length - 1);
+    return [x0 + dx * f + nx * k, y0 + dy * f + ny * k] as const;
+  });
+  const core: [number, number][] = [];
+  for (let i = 1; i < points.length; i++) {
+    const [ax, ay] = points[i - 1] ?? [x0, y0];
+    const [bx, by] = points[i] ?? [x1, y1];
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(bx - ax), Math.abs(by - ay))));
+    for (let s = 0; s <= steps; s++)
+      core.push([Math.round(ax + ((bx - ax) * s) / steps), Math.round(ay + ((by - ay) * s) / steps)]);
+  }
+  for (const [x, y] of core) {
+    fb.set(x, y - 1, ZAP_GLOW);
+    fb.set(x, y + 1, ZAP_GLOW);
+  }
+  for (const [x, y] of core) fb.set(x, y, ZAP_CORE);
+}

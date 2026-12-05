@@ -322,6 +322,17 @@ const outage: Recipe = () => {
   return mixdown([whine, 0.25], [thud, 0.4], [hiss, 0.2]);
 };
 
+/** An Automation runs: a gear ratchets round faster and faster, then an electric zap. */
+const cron: Recipe = () => {
+  const [ratchet, zap, crackle] = [silence(0.5), silence(0.5), silence(0.5)];
+  [0, 0.1, 0.17, 0.22, 0.26, 0.29].forEach((at, i) => {
+    noise(ratchet, at, 0.02, 14000, decay(0.6 + i * 0.08, 60), true);
+  });
+  tone(zap, 0.3, 0.15, sweep(2400, 500, 0.14), { volume: decay(1, 12), duty: 0.125 });
+  noise(crackle, 0.3, 0.12, sweep(12000, 3000, 0.12), decay(0.8, 18), true);
+  return mixdown([ratchet, 0.35], [zap, 0.2], [crackle, 0.15]);
+};
+
 export const EFFECTS: Readonly<Record<string, Recipe>> = {
   schwoom,
   shield,
@@ -353,4 +364,5 @@ export const EFFECTS: Readonly<Record<string, Recipe>> = {
   chime,
   ping,
   outage,
+  cron,
 };

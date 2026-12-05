@@ -368,10 +368,8 @@ function* automate(ctx: AnimationContext, user: Side): Script {
     }),
   );
   a.dy = 0;
-  const r = f.bounds(foe);
-  const facing = foe === "RESPONDER" ? 1 : -1;
   const [sx, sy] = [left + CRON_SIZE.width / 2, top + CRON_SIZE.height / 2];
-  const [tx, ty] = [r.x + r.w / 2 + facing * (r.w / 2 + 5), r.y + r.h * 0.8];
+  const { x: tx, y: ty } = f.gearSpot(foe);
   yield* tween(0.4, (p) => {
     const t = easeOut(p);
     drop = Math.round(6 * easeIn(Math.min(1, p * 2)));

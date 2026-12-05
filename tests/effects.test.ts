@@ -113,6 +113,36 @@ test("a hit throws sparks after the hit-stop, not during it", async () => {
   expect((sparksAt - hitAt) * FRAME).toBeGreaterThanOrEqual(0.099);
 });
 
+test("an Automation's tick spins its gear up and zaps, with its own sound and no hit", async () => {
+  const game = await headlessGame({ rng: new SeededRandom(1), opponent: "bug", responder: "sysadmin" });
+  settle(game);
+  choose(game, "pick1", "pick4");
+  settle(game);
+  choose(game, "pick1", "pick2");
+  const field = scene(game).field;
+  const gear = () => field.actors.OPPONENT.gear;
+  let from = -1;
+  let swelled = false;
+  let flashed = false;
+  let zapped = false;
+  for (let i = 0; i < 3000 && !scene(game).choosing; i++) {
+    const before = game.audio.played.length;
+    step(game);
+    if (from < 0 && gear()) from = before;
+    if (gear()?.scale === 2) swelled = true;
+    if (from >= 0 && field.actors.OPPONENT.solid !== undefined) flashed = true;
+    if (from >= 0 && field.props.length > 0) zapped = true;
+  }
+  expect(from).toBeGreaterThanOrEqual(0);
+  expect(game.audio.played[from]).toBe("cron");
+  expect(swelled).toBe(true);
+  expect(zapped).toBe(true);
+  expect(flashed).toBe(false);
+  expect(game.audio.played.slice(from)).not.toContain("hit");
+  expect(field.props).toEqual([]);
+  expect(gear()).toBeUndefined();
+});
+
 test("CIS Hardening leaves a ring and sparkles", async () => {
   const game = await battle();
   const fx = scene(game).field.effects;

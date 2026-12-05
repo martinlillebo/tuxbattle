@@ -145,11 +145,11 @@ const GEAR_FRAMES = [
   ["#.....#", ".#####.", ".#...#.", ".#...#.", ".#...#.", ".#####.", "#.....#"],
 ];
 
-/** The Automation's mark: a gear centred on (x, y) that ticks round, with a dark outline. */
-export function gear(x: number, y: number, t: number): Dot[] {
+/** The Automation's mark: a gear centred on (x, y) that ticks round, with a dark outline, each pixel `scale` pixels across. */
+export function gear(x: number, y: number, t: number, scale = 1): Dot[] {
   const rows = GEAR_FRAMES[Math.floor(t / GEAR_TICK) % 2] ?? [];
-  const left = Math.round(x) - 3;
-  const top = Math.round(y) - 3;
+  const left = Math.round(x) - Math.floor((7 * scale) / 2);
+  const top = Math.round(y) - Math.floor((7 * scale) / 2);
   const body = new Set<string>();
   rows.forEach((row, r) => {
     for (let c = 0; c < row.length; c++) if (row[c] === "#") body.add(`${c},${r}`);
@@ -168,11 +168,15 @@ export function gear(x: number, y: number, t: number): Dot[] {
       if (!body.has(k) && !inHole) edge.add(k);
     }
   }
-  const at = (key: string, color: Color): Dot => {
+  const at = (key: string, color: Color): Dot[] => {
     const [c = 0, r = 0] = key.split(",").map(Number);
-    return { x: left + c, y: top + r, color };
+    const block: Dot[] = [];
+    for (let j = 0; j < scale; j++) {
+      for (let i = 0; i < scale; i++) block.push({ x: left + c * scale + i, y: top + r * scale + j, color });
+    }
+    return block;
   };
-  return [...[...edge].map((k) => at(k, OUTLINE)), ...[...body].map((k) => at(k, GEAR))];
+  return [...[...edge].flatMap((k) => at(k, OUTLINE)), ...[...body].flatMap((k) => at(k, GEAR))];
 }
 
 const QUESTION = ["##.", "..#", ".#.", "...", ".#."];

@@ -44,6 +44,8 @@ export interface ActorView {
   sink: number;
   /** Turned this many radians about its anchor, clockwise on screen (a leap). */
   tilt?: number;
+  /** The Automation's gear beside it, swollen and spun on while its tick plays; otherwise it ticks with the idle clock. */
+  gear?: { scale: number; t: number };
 }
 
 export interface BoxView {
@@ -222,6 +224,13 @@ export class Field {
     };
   }
 
+  /** The middle of the Automation's gear: low beside the sprite whose top left is (x, y), on the side facing the other Combatant. */
+  gearSpot(side: Side, x = this.bounds(side).x, y = this.bounds(side).y): { x: number; y: number } {
+    const r = this.bounds(side);
+    const facing = side === "RESPONDER" ? 1 : -1;
+    return { x: x + r.w / 2 + facing * (r.w / 2 + 5), y: y + r.h * 0.8 };
+  }
+
   /** The frame for an idle time `t`, in the side's Mood: the Opponent gloats while the Responder's bar is red. */
   private pose(side: Side, t: number): { name: string; bob: number } {
     const low = (s: Side) => hpLevel(this.boxes[s].hp / this.shown[s].maxHp) === "low";
@@ -315,7 +324,10 @@ export class Field {
     const facing = side === "RESPONDER" ? 1 : -1;
     if (c.stages.attack > 0) dots(chevrons(x + r.w / 2 - facing * (r.w / 2 + 5), y + r.h * 0.6, r.h * 0.4, t));
     if (c.stages.defense > 0) dots(glint(x + r.w / 2 + facing * r.w * 0.22, y + r.h * 0.3, t));
-    if (c.automation > 0) dots(gear(x + r.w / 2 + facing * (r.w / 2 + 5), y + r.h * 0.8, t));
+    if (c.automation > 0) {
+      const g = this.gearSpot(side, x, y);
+      dots(gear(g.x, g.y, a.gear?.t ?? t, a.gear?.scale ?? 1));
+    }
   }
 
   private drawStatus(fb: Framebuffer, side: Side): void {

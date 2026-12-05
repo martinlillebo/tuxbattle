@@ -2,6 +2,7 @@
 
 import {
   type AnimationContext,
+  automationTick,
   BIG_HIT_POWER,
   brokeFree,
   caught,
@@ -70,6 +71,7 @@ const EVENT_SOUNDS: Partial<Record<BattleEvent["kind"], string>> = {
   broke_free: "pop",
   fainted: "doom",
   fled: "fled",
+  automation_ran: "cron",
 };
 
 const BANNERS: Record<Outcome, Omit<Banner, "subtitle"> & { subtitle: string }> = {
@@ -658,7 +660,7 @@ export class BattleScene implements Scene {
         yield* pulse(a, TINTS.automation);
         return;
       case "automation_ran":
-        yield* hit(ctx, side, event, "normal");
+        yield* automationTick(ctx, side, event);
         return;
       case "item_used":
         if (event.item?.effect === "catch") yield* throwTracker(ctx);

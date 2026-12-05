@@ -39,7 +39,7 @@ To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it
 
 1. **Title screen**, at the start of a visit and after the goodbye card: Tux, the TUXBATTLE logo and a blinking PRESS START. Any key, click or tap starts audio (browsers allow sound only after one) and opens the Chooser.
 2. **Chooser**, before every Battle, in two steps over the current Arena:
-   - "WHO'S ON CALL?": the Responder. Only TUX for now, but the step shows anyway (the user's call): roles such as SysAdmin and Tech Lead will join the list.
+   - "WHO'S ON CALL?": the Responder: TUX or SYSADMIN; more roles, such as a Tech Lead, will join the list.
    - "WHAT BROKE?": the Opponent: RANDOM, then the five Opponents, the boss last. The chosen Responder stands on its platform; the highlighted Opponent idles on its own (RANDOM: a black silhouette cycling through them).
    - A lavender list box on the right; the teal info box shows the highlighted entry's Level and HP, and its blurb. Back from the second step returns to the first. The picks are remembered for the visit (first time, the cursor rests on RANDOM).
    - A pill button right of the step's header confirms the highlighted entry: NEXT on the first step, FIGHT! on the second. It works for every pointer.
@@ -110,7 +110,7 @@ The player picks one in the Chooser. Each Responder has its own Moves and its ow
 
 ### Content
 
-All Combatants, Moves, Items and battle messages live in `src/content.ts`, a typed module the compiler checks, carried over from the reference's `content.toml`. Every Combatant is either a **Responder** (one the player can send out; for now only Tux) or an Opponent, each with a one-line blurb for the Chooser. Text names the Opponent as `{opponent}` and the Responder as `{responder}`; hard-coded battle text uses the Responder's name, never "Tux". The UI shows Combatant names in capitals. Rules live in code; each Combatant's looks live in its sprite sheet.
+All Combatants, Moves, Items and battle messages live in `src/content.ts`, a typed module the compiler checks, carried over from the reference's `content.toml`. Every Combatant is either a **Responder** (one the player can send out: Tux or the SysAdmin) or an Opponent, each with a one-line blurb for the Chooser. Text names the Opponent as `{opponent}` and the Responder as `{responder}`; hard-coded battle text uses the Responder's name, never "Tux". The UI shows Combatant names in capitals. Rules live in code; each Combatant's looks live in its sprite sheet.
 
 ### Balance targets
 
@@ -310,7 +310,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 
 ## Status
 
-Updated with every change. Last updated 2026-12-05, at the end of session 18. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
+Updated with every change. Last updated 2026-12-05, at the end of session 19. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
 
 | Area | Status |
 |---|---|
@@ -323,7 +323,7 @@ Updated with every change. Last updated 2026-12-05, at the end of session 18. Wh
 | Phone playtest and its fixes: two-tap picking on touch with NEXT/FIGHT!/USE/SHIFT buttons, the Menu, a RANDOM Arena by default, a Help line for phones | Done (session 12), accepted on the phone (Firefox on Android). Chrome and Safari stay untested: the user is fine with that |
 | Move animations for Patch (a diff hunk) and CIS Hardening (a checklist card); per-Responder Bags; audio resumes on `pointerup`/`touchend` | Done (session 13); the animations accepted by the user in session 15; the audio resume untested on Chrome for Android and Safari on iOS |
 | Refactor: Battle scene split, typed content ids, sprite-sync test, shared picking, palette, music loop in slices, `dist/` cleared before builds | Done (session 14), no behaviour or pixel change |
-| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite seated at a laptop in a black sweater with a Debian swirl, Move animations | In progress (sessions 15–18): rules (kill -9 ignores Evasion, Automation), content, in the Chooser, balanced with matchups; the four Move animations (session 16); the sprite redrawn seated at a laptop with a steaming mug, a padded chair back and typing bursts, and his attacks leap forward with a tilt (session 18). Session 19: the blurb, the Automation tick's own animation, legs below the chair, and a Coffee he drinks; the user accepted the seated sprite, the leap and the four Move animations. Not yet: the user's verdict on the legs and mug after their session 19 fixes |
+| SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite seated at a laptop in a black sweater with a Debian swirl, Move animations | Done (sessions 15–19): rules (kill -9 ignores Evasion, Automation), content, in the Chooser, balanced with matchups; the four Move animations (session 16); the sprite seated at a laptop with a steaming mug, a padded chair back and typing bursts, and attacks that leap forward with a tilt (session 18); the blurb, the Automation tick's own animation, legs, and a Coffee he drinks (session 19). Accepted by the user after a playtest in session 19 |
 | Play-again question (YES/NO after the Outcome) and the goodbye card; "LOPS" dropped from text and docs | Done (session 17): `src/scenes/goodbye.ts`, `drawYesNo` in `src/menu.ts` |
 | Hosting | Next: likely GitHub Pages, where the user's blog is (session 13); needs a remote, which AGENTS.md forbids today |
 
@@ -331,8 +331,8 @@ Updated with every change. Last updated 2026-12-05, at the end of session 18. Wh
 
 Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`. Nothing is half-done in code.
 
-1. **SysAdmin, what's left:** the user's verdict, in play, on session 19's second round of art fixes (`art/sysadmin.ts`): the forearm covering the desk edge, both feet on the floor, the mug's handle toward him and held by it while sipping. Smaller open points: the steam is two faint wisps, possibly too faint on light skies; the palette has about 21 colours, over the art direction's 16; Confused marks over him are untested in a render. Accepted in session 19: the blurb, the seated sprite, the leap, the four Move animations, the Automation tick, the sip, and a Title screen with only Tux.
-2. **Hosting:** the build is static and works from any sub-path and in an iframe, so any static host will do; the user's blog is on GitHub Pages, so that's the likely pick. It takes a GitHub remote and pushing (or a Pages deploy from a workflow), so first agree with the user how AGENTS.md's "no remote, never push" rule changes.
+1. **Hosting:** the build is static and works from any sub-path and in an iframe, so any static host will do; the user's blog is on GitHub Pages, so that's the likely pick. It takes a GitHub remote and pushing (or a Pages deploy from a workflow), so first agree with the user how AGENTS.md's "no remote, never push" rule changes.
+2. **SysAdmin, small open points** (none blocking, the user accepted him in session 19): the steam is two faint wisps, possibly too faint on light skies; the palette has about 21 colours, over the art direction's 16; Confused marks over him are untested in a render; a Coffee's espresso sparkles barely show on dark Arenas (the brown half does).
 3. The **Backlog** (below).
 
 **Known rough edges:** the terminal props' `$`, `*` (a raised x: a plus read as `+`) and `~` are a small glyph table in `src/props.ts`, not part of the tiny font. Move animations assume the Responder uses them: on the Opponent side, a missed bolt (kill -9, git bisect) would stop short instead of flying past, and the terminal props' fixed tops aren't checked against the boxes. Balance was tuned by changing `COMBATANTS.sysadmin`, `MOVES` and `BAGS` in memory from a scratch script around `simulate()` in `tools/balance.ts` (not kept); re-tune the same way. Not done in session 14, on purpose: inlining the sprites into the bundle (Bun 1.4.5's `dataurl` and `base64` loaders emit empty strings, and it would save only one parallel round trip) and packing monogram (it saves under 0.5 KB after compression).
@@ -370,7 +370,7 @@ Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin
 ### Backlog
 
 - More Responders (the user's plan): roles such as SysAdmin and Tech Lead. Earlier ideas: Ferris (Rust), Go Gopher, Puffy (OpenBSD), Beastie (BSD), Moby Dock (Docker), Phippy (Kubernetes).
-- A Tux back sprite (Gen 3 convention; the user's call, since Tux's face is his charm); Move animations for the Items.
+- A Tux back sprite (Gen 3 convention; the user's call, since Tux's face is his charm); Move animations for the other Items (only the Coffee and the Bug Tracker have their own; the rest hop).
 - More Opponents: Race Condition, Zombie Process, Technical Debt. Move animations for the Opponents' signature Moves.
 - A smarter Opponent AI; types and effectiveness; a meaningful Speed stat.
 - An "on-call shift" campaign of several Battles.

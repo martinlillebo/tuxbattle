@@ -4,7 +4,7 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **Player**: The human at the keyboard or screen. Commands the Responder during a Battle. In-game text addresses the player as "you" ("You used a Coffee!").
 
-**Responder**: The Combatant the player sends out: the one on call for the incident. The player chooses one before each Battle. For now Tux is the only one; roles such as SysAdmin and Tech Lead are planned.
+**Responder**: The Combatant the player sends out: the one on call for the incident. The player chooses one before each Battle: Tux or the SysAdmin; more roles, such as a Tech Lead, are planned.
 
 **Tux**: The Linux penguin, the first Responder, and the face of Tuxbattle (the Title screen shows him whichever Responder the player picks).
 
@@ -32,7 +32,7 @@ Tuxbattle: a Pokémon-style battle played in the browser, Tux against trouble in
 
 **PP**: The number of uses left for a limited Move. Only Patch and CIS Hardening have PP.
 
-**Item**: A consumable in the player's Bag: VM Snapshot (restores HP), Playbook (reconverges the Responder: cures Confused and undoes any lowered stage) and Bug Tracker (tries to Catch the Opponent). An Item that would have no effect is refused, and no Turn passes.
+**Item**: A consumable in the player's Bag. Tux's: VM Snapshot (restores HP), Playbook (reconverges the Responder: cures Confused and undoes any lowered stage) and Bug Tracker (tries to Catch the Opponent). The SysAdmin's: Coffee (restores HP), etckeeper (reconverges) and Bug Tracker. An Item that would have no effect is refused, and no Turn passes.
 
 **Bag**: The Responder's Items and how many of each are left. Each Responder has its own; every Battle starts with a fresh copy.
 

@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { MOVES } from "../src/content";
 import { Framebuffer } from "../src/framebuffer";
 import type { BattleEvent } from "../src/model";
+import { moveAnimation } from "../src/move-animations";
 import {
   BOLT_SIZE,
   CARD_HEIGHT,
@@ -18,11 +19,14 @@ import {
   drawCronStrip,
   drawCrosshair,
   drawDiffHunk,
+  drawEnvelope,
+  drawFishingLine,
   drawKillStrip,
   drawPushArrow,
   drawServiceCard,
   drawSignalBolt,
   drawViPane,
+  ENVELOPE_SIZE,
   HUNK_HEIGHT,
   HUNK_SIZE,
   KILL_CHARS,
@@ -36,6 +40,7 @@ import {
 } from "../src/props";
 import { SeededRandom } from "../src/rng";
 import { type BattleScene, soundFor } from "../src/scenes/battle";
+import { Task } from "../src/script";
 import { advance, FRAME, headlessGame, settle } from "../tools/headless";
 
 const painted = (fb: Framebuffer) => fb.pixels.filter((p) => p !== 0).length;
@@ -268,3 +273,91 @@ for (const [id, key] of [
     expect(s.field.props).toHaveLength(0);
   });
 }
+
+test("the Phishing envelope and line draw inside their boxes", () => {
+  const draw = (f: (fb: Framebuffer) => void) => {
+    const fb = new Framebuffer();
+    f(fb);
+    return fb;
+  };
+  const bounds = (fb: Framebuffer) => {
+    const xs: number[] = [];
+    const ys: number[] = [];
+    for (let y = 0; y < 160; y++)
+      for (let x = 0; x < 240; x++)
+        if (fb.get(x, y) !== 0) {
+          xs.push(x);
+          ys.push(y);
+        }
+    return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+  };
+  const envelope = bounds(draw((fb) => drawEnvelope(fb, 20, 20)));
+  expect(envelope).toEqual({ x0: 20, x1: 20 + ENVELOPE_SIZE.width - 1, y0: 20, y1: 20 + ENVELOPE_SIZE.height - 1 });
+  const line = bounds(draw((fb) => drawFishingLine(fb, 10, 10, 90, 30, 8)));
+  expect(line.x0).toBe(10);
+  expect(line.x1).toBe(90);
+  expect(line.y0).toBeGreaterThanOrEqual(10);
+  expect(line.y1).toBeLessThanOrEqual(30 + 8);
+  const taut = draw((fb) => drawFishingLine(fb, 10, 10, 90, 10, 0));
+  expect(bounds(taut).y1).toBe(10);
+});
+
+test("a Phishing Turn shows its props during the Move and has none left when it ends", async () => {
+  let seen = 0;
+  for (let seed = 1; seed < 40 && !seen; seed++) {
+    const game = await headlessGame({ rng: new SeededRandom(seed), opponent: "bug" });
+    settle(game);
+    const s = game.scene as BattleScene;
+    for (const command of ["pick1", "pick1"] as const) {
+      game.input({ command });
+      advance(game, FRAME);
+      while (s.menu.pressed !== null) advance(game, FRAME);
+    }
+    let max = 0;
+    for (let i = 0; i < 3000 && s.screen === "busy"; i++) {
+      advance(game, FRAME);
+      if (s.menu.waiting && !s.menu.typing) game.input({ command: "confirm" });
+      max = Math.max(max, s.field.props.length);
+    }
+    if (!game.audio.played.includes("phish")) continue;
+    seen++;
+    expect(max).toBeGreaterThan(0);
+    expect(s.field.props).toHaveLength(0);
+  }
+  expect(seen).toBe(1);
+});
+
+test("instant mode finishes a Phishing Turn at once, leaving no prop", async () => {
+  for (let seed = 1; seed < 40; seed++) {
+    const game = await headlessGame({ rng: new SeededRandom(seed), opponent: "bug", instant: true });
+    settle(game);
+    const s = game.scene as BattleScene;
+    for (const command of ["pick1", "pick1"] as const) game.input({ command });
+    expect(s.screen).toBe("actions");
+    expect(s.field.props).toHaveLength(0);
+  }
+});
+
+test("Phishing's strike plays on a hit and on a miss, and leaves no prop either way", async () => {
+  for (const hits of [true, false]) {
+    const game = await headlessGame({ rng: new SeededRandom(1), opponent: "bug" });
+    settle(game);
+    const s = game.scene as BattleScene;
+    const ctx = (s as unknown as { ctx: Parameters<NonNullable<ReturnType<typeof moveAnimation>>["play"]>[0] }).ctx;
+    const move = MOVES.phishing;
+    const task = new Task(moveAnimation("phishing")?.play(ctx, "OPPONENT", { ...move, id: "phishing" }) as never);
+    for (let i = 0; i < 600 && !task.done; i++) task.step(FRAME);
+    expect(task.done).toBe(true);
+    expect(s.field.props.length).toBeGreaterThan(0);
+    expect(ctx.strike).toBeDefined();
+    const strike = new Task(ctx.strike?.(hits) as never);
+    let max = 0;
+    for (let i = 0; i < 600 && !strike.done; i++) {
+      strike.step(FRAME);
+      max = Math.max(max, s.field.props.length);
+    }
+    expect(strike.done).toBe(true);
+    expect(max).toBeGreaterThan(0);
+    expect(s.field.props).toHaveLength(0);
+  }
+});

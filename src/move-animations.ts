@@ -22,15 +22,20 @@ import {
   drawCronStrip,
   drawCrosshair,
   drawDiffHunk,
+  drawEnvelope,
+  drawFishingLine,
   drawKillStrip,
   drawPushArrow,
   drawServiceCard,
   drawSignalBolt,
   drawViPane,
+  ENVELOPE_SIZE,
   FIRST_BAD,
   HUNK_SIZE,
   KILL_CHARS,
   KILL_SIZE,
+  LINE_COLOR,
+  LINE_SAG,
   PAGE_HEIGHT,
   PAGE_SIZE,
   PROBE,
@@ -385,6 +390,84 @@ function* automate(ctx: AnimationContext, user: Side): Script {
   f.props = [];
 }
 
+/** Phishing: a line is cast from the user's front, the URGENT envelope lands dangling by the target's head and bobs; it waits for the strike. */
+function* phishing(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
+  const { width: ew, height: eh } = ENVELOPE_SIZE;
+  const me = f.bounds(user);
+  const r = f.bounds(foe);
+  const toward = user === "RESPONDER" ? 1 : -1;
+  const rod = { x: me.x + me.w / 2 + toward * (me.w / 2 - 4), y: me.y + me.h * 0.3 };
+  // in front of the target, at face height, between the two status boxes
+  const top = Math.min(Math.max(r.y + 8, 46), 66 - eh);
+  const hang = { x: r.x + r.w + 2 + ew / 2, y: top - 3 };
+  // the hook's position, where the envelope hangs from it
+  const hook = { x: rod.x, y: rod.y, sag: LINE_SAG, bob: true };
+  f.props = [
+    (fb) => {
+      const bob = hook.bob ? Math.round(Math.sin(ctx.clock * 12)) : 0;
+      const [x, y] = [Math.round(hook.x), Math.round(hook.y) + bob];
+      drawFishingLine(fb, Math.round(rod.x), Math.round(rod.y), x, y, hook.sag);
+      drawEnvelope(fb, x - Math.floor(ew / 2), y + 3);
+      fb.set(x, y + 1, LINE_COLOR);
+      fb.set(x, y + 2, LINE_COLOR);
+    },
+  ];
+  yield* all(
+    hop(a, 0.25),
+    tween(0.27, (p) => {
+      // drop first, then out, so it never passes behind the Opponent's status box
+      hook.x = rod.x + (hang.x - rod.x) * easeIn(p);
+      hook.y = rod.y + (hang.y - rod.y) * easeOut(p);
+      hook.sag = LINE_SAG * (1 - 0.5 * p);
+    }),
+  );
+  a.dy = 0;
+  yield* sleep(0.2);
+  const [hx, hy] = [hook.x, hook.y];
+  ctx.strike = (hits) => reel(ctx, hook, hx, hy, r, ew, hits);
+}
+
+/** On a hit the envelope drops onto the target's head and the line jerks taut and up; on a miss it swings past, behind the target, and dangles. */
+function* reel(
+  ctx: AnimationContext,
+  hook: { x: number; y: number; sag: number; bob: boolean },
+  hx: number,
+  hy: number,
+  r: { x: number; y: number; w: number; h: number },
+  ew: number,
+  hits: boolean,
+): Script {
+  const f = ctx.field;
+  hook.bob = false;
+  if (hits) {
+    const into = r.x + r.w * 0.6;
+    yield* tween(0.1, (p) => {
+      hook.x = hx + (into - hx) * easeIn(p);
+      hook.y = hy + 2 * p;
+      hook.sag = LINE_SAG * 0.5 * (1 - p);
+    });
+    hook.sag = 0;
+    const [ix, iy] = [hook.x, hook.y];
+    yield* tween(0.1, (p) => {
+      hook.x = ix + 14 * easeOut(p);
+      hook.y = iy - 26 * easeOut(p);
+    });
+  } else {
+    const away = Math.max(ew / 2 + 2, r.x - 2);
+    yield* tween(0.25, (p) => {
+      const t = easeOut(p);
+      hook.x = hx + (away - hx) * t;
+      hook.y = hy + 6 * Math.sin(Math.PI * t);
+      hook.sag = LINE_SAG * 0.5 + 4 * Math.sin(Math.PI * t);
+    });
+    yield* sleep(0.15);
+  }
+  f.props = [];
+}
+
 export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   zero_day: {
     *play(ctx, user, move) {
@@ -399,6 +482,7 @@ export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   kill_9: { play: (ctx, user) => kill9(ctx, user) },
   systemctl_restart: { play: (ctx, user) => restart(ctx, user) },
   adhoc_fix: { play: (ctx, user, move) => adhocFix(ctx, user, move) },
+  phishing: { play: (ctx, user) => phishing(ctx, user) },
   automate: { play: (ctx, user) => automate(ctx, user) },
   friday_hotfix: { play: (ctx, user, move) => fridayHotfix(ctx, user, move.sound), cuesOwnSound: true },
 };

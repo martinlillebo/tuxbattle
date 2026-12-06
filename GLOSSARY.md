@@ -64,7 +64,7 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **Help**: The screen listing the keys and pointer controls, opened from the Menu or with `?`. While it or the Menu is open, the Battle pauses.
 
-**Prop**: Something a Move animation draws on the field for a moment: git bisect's row of commits, Friday hotfix's calendar page and its flaming arrow, Patch's diff hunk, CIS Hardening's checklist card. Purely cosmetic; gone by the end of the Turn.
+**Prop**: Something a Move or Item animation draws on the field for a moment: git bisect's row of commits, Friday hotfix's calendar page and its flaming arrow, Patch's diff hunk, CIS Hardening's checklist card, Phishing's envelope on a line, the Playbook's recap card. Purely cosmetic; gone by the end of the Turn.
 
 **Stage**: A modifier from -6 to +6 on Attack, Defense or Evasion, at 25% a step (an Attack stage, a Defense stage, an Evasion stage). CIS Hardening raises Tux's Defense stage; Configuration drift lowers it.
 

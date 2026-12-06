@@ -48,6 +48,16 @@ export interface ActorView {
   gear?: { scale: number; t: number };
   /** A frame an animation holds instead of the idle one (its Mood's variant where the sheet has one), such as the SysAdmin's `sip1`. */
   pose?: string;
+  /** Faded copies drawn behind it, offset from it (a rewind's ghost frames). */
+  ghosts?: ActorGhost[];
+}
+
+export interface ActorGhost {
+  dx: number;
+  dy: number;
+  tint: Color;
+  tintAmount: number;
+  checker?: boolean;
 }
 
 export interface BoxView {
@@ -314,6 +324,13 @@ export class Field {
     drawOrbit(false);
     const tilted = a.tilt ? rotated(pic, a.tilt, a.sheet.anchor[0], a.sheet.anchor[1], TILT_MARGIN) : pic;
     const margin = a.tilt ? TILT_MARGIN : 0;
+    for (const g of a.ghosts ?? []) {
+      blit(fb, tilted, x - margin + g.dx, y - margin + g.dy, {
+        tint: g.tint,
+        tintAmount: g.tintAmount,
+        checker: g.checker,
+      });
+    }
     blit(fb, tilted, x - margin, y - margin, {
       solid: a.solid,
       tint: a.tint,

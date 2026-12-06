@@ -357,3 +357,38 @@ export function drawZap(fb: Framebuffer, x0: number, y0: number, x1: number, y1:
   }
   for (const [x, y] of core) fb.set(x, y, ZAP_CORE);
 }
+
+export const LINE_COLOR = hex("#c8d0dc");
+const ENVELOPE = hex("#f4ecd4");
+const ENVELOPE_EDGE = hex("#9a8f78");
+const URGENT_RED = hex("#d82828");
+export const URGENT = "URGENT";
+export const ENVELOPE_SIZE = { width: tinyWidth(URGENT) + 4, height: 13 };
+/** The line is slack: it may sag this far below the straight line between its ends. */
+export const LINE_SAG = 8;
+
+/** A fishing line from (x0, y0) to (x1, y1), sagging `sag` pixels in the middle (0 is taut). */
+export function drawFishingLine(fb: Framebuffer, x0: number, y0: number, x1: number, y1: number, sag: number): void {
+  const steps = Math.max(2, Math.ceil(Math.hypot(x1 - x0, y1 - y0)));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    fb.set(Math.round(x0 + (x1 - x0) * t), Math.round(y0 + (y1 - y0) * t + 4 * sag * t * (1 - t)), LINE_COLOR);
+  }
+}
+
+/** A cream envelope with a flap and URGENT in red, its top left at (x, y). */
+export function drawEnvelope(fb: Framebuffer, x: number, y: number): void {
+  const { width, height } = ENVELOPE_SIZE;
+  fillRect(fb, x, y, width, height, ENVELOPE);
+  fillRect(fb, x, y, width, 1, ENVELOPE_EDGE);
+  fillRect(fb, x, y + height - 1, width, 1, ENVELOPE_EDGE);
+  fillRect(fb, x, y, 1, height, ENVELOPE_EDGE);
+  fillRect(fb, x + width - 1, y, 1, height, ENVELOPE_EDGE);
+  const mid = Math.floor(width / 2);
+  for (let i = 1; i < mid; i++) {
+    const row = Math.min(5, Math.round((i * 5) / mid));
+    fb.set(x + i, y + row, ENVELOPE_EDGE);
+    fb.set(x + width - 1 - i, y + row, ENVELOPE_EDGE);
+  }
+  drawTiny(fb, URGENT, x + 2, y + 7, URGENT_RED);
+}

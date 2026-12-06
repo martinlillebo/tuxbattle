@@ -248,7 +248,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 
 Synthesised in the browser and played through Web Audio; no audio files ([ADR 0003](adr/0003-sound-synthesised-in-the-browser.md)). Each effect renders the first time it plays (milliseconds). The Track renders when the music is first switched on: the intro at once, the loop (about 0.3 s of work) in slices of at most about 8 ms with a timer between them, starting just after the intro starts, so the game never freezes. The synthesiser, effects and Track live in `src/audio/` and are pure, so tests render them without a browser; `src/audio/webaudio.ts` plays them.
 
-- **Music:** one Track, Battle in Production (A minor, 152 BPM): a 6.3 s intro played once as the Battle opens, then a 1:54 loop of sections (A, the original 16-bar theme; B; A with an echoing second voice; an 8-bar breakdown; B again), each backed differently, with crashes and drum fills between sections. Off by default. The ♪ icon or `m` cycles off → quiet (25%) → medium (50%) → loud (100%) → off; changing level keeps the music's place.
+- **Music:** one Track, Battle in Production (A minor, 152 BPM): a 6.3 s intro played once as the Battle opens, then a 1:54 loop of sections (A, the original 16-bar theme; B; A with an echoing second voice; an 8-bar breakdown; B again), each backed differently, with crashes and drum fills between sections. On by default, at quiet. The ♪ icon or `m` cycles off → quiet (10%) → medium (20%) → loud (40%) → off; changing level keeps the music's place. (Until session 21 the levels were 25/50/100% and the default off; the user found the quietest too loud.)
 - **Effects:** one per Move and Item (named in the content; some Opponents' Moves share one), plus hit, critical and miss sounds, a ratchet and zap when an Automation ticks (`cron`, the rebuild's own, so there are 31), a fanfare on a catch, "doom, dooom, doooooom" when somebody faints or the player runs, and thunder with lightning. On by default; toggled with the speaker icon or `s`.
 - Most sounds start with their Event. A few are cued at the exact frame: hit and critical sounds on impact (the hit-stop), Friday hotfix's explosion when the push goes off (also on a miss), the miss sound after a git bisect commit or a push has flown past, and thunder when a bolt strikes.
 - Nothing plays before the Title screen is dismissed. Leaving it creates the audio; a touch counts as a user gesture only when it ends, so audio a tap couldn't start resumes when the finger lifts (`pointerup`, `touchend`).
@@ -273,7 +273,7 @@ The browser's context menu is suppressed on the game. URL parameters: `?opponent
 
 ## Settings
 
-Sound effects, music level, Arena (RANDOM or one of the five) and Weather are saved in the browser (`localStorage`, on every change) and restored on the next visit. Anything missing or unreadable falls back to the defaults (effects on, music off, a RANDOM Arena, no Weather); if the browser blocks storage, Settings last for the visit only. A visit before session 12 saved the Server room as its Arena (every change saves every Setting), so cycling on with `b` past The Cloud brings RANDOM back.
+Sound effects, music level, Arena (RANDOM or one of the five) and Weather are saved in the browser (`localStorage`, on every change) and restored on the next visit. Anything missing or unreadable falls back to the defaults (effects on, music quiet, a RANDOM Arena, no Weather); if the browser blocks storage, Settings last for the visit only. A visit before session 12 saved the Server room as its Arena (every change saves every Setting), so cycling on with `b` past The Cloud brings RANDOM back.
 
 ## Architecture
 
@@ -317,7 +317,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 
 ## Status
 
-Updated with every change. Last updated 2026-12-05, in session 20. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
+Updated with every change. Last updated 2026-12-06, in session 21. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
 
 | Area | Status |
 |---|---|
@@ -333,6 +333,7 @@ Updated with every change. Last updated 2026-12-05, in session 20. What earlier 
 | SysAdmin, the second Responder: Moves, its own Bag, a back-view sprite seated at a laptop in a black sweater with a Debian swirl, Move animations | Done (sessions 15–19): rules (kill -9 ignores Evasion, Automation), content, in the Chooser, balanced with matchups; the four Move animations (session 16); the sprite seated at a laptop with a steaming mug, a padded chair back and typing bursts, and attacks that leap forward with a tilt (session 18); the blurb, the Automation tick's own animation, legs, and a Coffee he drinks (session 19). Accepted by the user after a playtest in session 19 |
 | Play-again question (YES/NO after the Outcome) and the goodbye card; "LOPS" dropped from text and docs | Done (session 17): `src/scenes/goodbye.ts`, `drawYesNo` in `src/menu.ts` |
 | Hosting | Done (session 20): public repo `martinlillebo/tuxbattle` (GPL-3.0-or-later), deployed by `.github/workflows/pages.yml` to https://martinlillebo.github.io/tuxbattle/, checked live in Chromium. Not yet linked from the blog |
+| Music on by default, at a quieter quiet (levels 10/20/40%, were 25/50/100%) | Done (session 21) |
 
 ### Next up
 
@@ -367,7 +368,7 @@ Settled with the user in session 1, so don't ask again:
 - **Font:** monogram (CC0, confirmed on its itch.io page) with a Gen 3 drop shadow, plus our own 3×5 font.
 - **Timing:** 60 fps, animations in seconds, an instant mode for tests.
 - **Content:** a typed `content.ts`, carried over unchanged, including the session 4–5 calls the user never explicitly signed off (Move names, Levels, per-Opponent targets, short status tags).
-- **Title screen** (it also unlocks audio). Effects on and music off by default.
+- **Title screen** (it also unlocks audio). Effects on and music off by default (changed in session 21: music on, at quiet).
 - **Phones:** playable by touch, landscape, with a rotate hint in portrait. No other phone-specific layout.
 - **Branding:** the game is Tuxbattle; the menu label is PARTY, and neither the game, its code nor its docs name the franchise it's styled after (session 20); "retro handheld-style" or "Gen 3-style" describe it.
 - **Terminal features:** `--low-res` dropped; `?opponent=ID` replaces `--opponent`; the footer becomes Help; `q` dropped; right-click goes back; toasts and the kernel panic stay; Settings are saved.

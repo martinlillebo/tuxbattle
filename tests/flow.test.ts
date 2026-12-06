@@ -141,12 +141,12 @@ test("the ♪ and speaker icons and m and s change the Settings, which outlast t
   const game = await battle();
   game.input({ pointer: { kind: "tap", x: 188, y: 5 } });
   press(game, "music");
-  expect(game.settings.musicLevel).toBe(2);
-  expect(game.audio.volume).toBe(0.5);
+  expect(game.settings.musicLevel).toBe(3);
+  expect(game.audio.volume).toBe(0.4);
   game.input({ pointer: { kind: "tap", x: 203, y: 5 } });
   expect(game.settings.sound).toBe(false);
   game.input({ command: "restart" });
-  expect(scene(game).field.musicLevel).toBe(2);
+  expect(scene(game).field.musicLevel).toBe(3);
   expect(scene(game).field.soundOn).toBe(false);
 });
 

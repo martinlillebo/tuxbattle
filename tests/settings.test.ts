@@ -21,7 +21,7 @@ test("Settings changed in one visit are restored on the next", async () => {
   first.input({ command: "arena" });
   first.input({ command: "weather" });
   const next = await headlessGame({ storage });
-  expect(next.settings).toEqual({ musicLevel: 1, sound: false, arena: 0, weather: true });
+  expect(next.settings).toEqual({ musicLevel: 2, sound: false, arena: 0, weather: true });
 });
 
 test("missing, broken or out-of-range saved Settings fall back to the defaults", () => {

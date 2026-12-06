@@ -2,7 +2,7 @@
 import { ARENAS } from "./arenas";
 
 /** What the ♪ icon or `m` cycles through: off, quiet, medium, loud. */
-export const MUSIC_VOLUMES = [0, 0.25, 0.5, 1] as const;
+export const MUSIC_VOLUMES = [0, 0.1, 0.2, 0.4] as const;
 
 /** The Arena Setting for RANDOM; saved as "random". */
 export const RANDOM_ARENA = -1;
@@ -16,7 +16,7 @@ export interface Settings {
   weather: boolean;
 }
 
-export const DEFAULT_SETTINGS: Readonly<Settings> = { musicLevel: 0, sound: true, arena: RANDOM_ARENA, weather: false };
+export const DEFAULT_SETTINGS: Readonly<Settings> = { musicLevel: 1, sound: true, arena: RANDOM_ARENA, weather: false };
 
 /** Where Settings are kept: `localStorage` in the browser, a stand-in in tests. */
 export type SettingsStorage = Pick<Storage, "getItem" | "setItem">;

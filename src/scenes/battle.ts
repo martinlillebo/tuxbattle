@@ -20,13 +20,11 @@ import {
   pulse,
   rockTracker,
   type Strike,
-  sip,
   slideBox,
   sparkle,
   statDown,
   statUp,
   TINTS,
-  throwTracker,
   wobble,
 } from "../animations";
 import { FIELD_HEIGHT } from "../arenas";
@@ -40,6 +38,7 @@ import { type Color, type Framebuffer, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
 import { GameMenu } from "../game-menu";
 import type { Command, Input, Pointer } from "../input";
+import { playItem } from "../item-animations";
 import { drawYesNo, type Entry, FLAVOR, type Line, Menu, NUDGE_AT, NUDGE_PERIOD, yesNoHit } from "../menu";
 import { type BattleEvent, type Item, type Move, type Outcome, STAGE_EFFECTS, STAT_LABEL } from "../model";
 import { moveAnimation, playMove } from "../move-animations";
@@ -672,9 +671,7 @@ export class BattleScene implements Scene {
         return;
       case "item_used":
         this.lastItem = event.item;
-        if (event.item?.effect === "catch") yield* throwTracker(ctx);
-        else if (event.item?.id === "coffee") yield* sip(ctx, side);
-        else yield* hop(a);
+        yield* playItem(ctx, side, event.item);
         return;
       case "catch_shake":
         yield* rockTracker(ctx);

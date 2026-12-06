@@ -339,7 +339,7 @@ Updated with every change. Last updated 2026-12-06, in session 21. What earlier 
 | Play-again question (YES/NO after the Outcome) and the goodbye card; "LOPS" dropped from text and docs | Done (session 17): `src/scenes/goodbye.ts`, `drawYesNo` in `src/menu.ts` |
 | Hosting | Done (session 20): public repo `martinlillebo/tuxbattle` (GPL-3.0-or-later), deployed by `.github/workflows/pages.yml` to https://martinlillebo.github.io/tuxbattle/, checked live in Chromium. Not yet linked from the blog |
 | Music on by default, at a quieter quiet (levels 10/20/40%, were 25/50/100%) | Done (session 21) |
-| Move animation for Phishing; Item animations for VM Snapshot, Playbook and etckeeper | Done (session 21), not yet seen by the user in play: `src/move-animations.ts`, `src/item-animations.ts`, `src/item-props.ts` |
+| Move animation for Phishing; Item animations for VM Snapshot, Playbook and etckeeper | Done (session 21), accepted by the user from renders and deployed; not yet seen in play: `src/move-animations.ts`, `src/item-animations.ts`, `src/item-props.ts` |
 
 ### Next up
 
@@ -349,8 +349,9 @@ Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`
    - Link the game from the blog: a Play button (a Hugo shortcode, since Markdown blocks raw HTML) and maybe an iframe, sized in multiples of 240×160. That work belongs in a session in `~/repos/blogg`, whose owner commits himself. A root-relative `/tuxbattle/` link works there today, since both sites share `martinlillebo.github.io`.
    - The planned domain `martinlillebo.no`: if it goes on a user site (`blogg` renamed to `martinlillebo.github.io`), this game appears at `martinlillebo.no/tuxbattle/` with no change here. A subdomain would need a `CNAME` in `dist/` instead.
    - Polish, offered in session 20 but not built: link-preview tags (description, Open Graph with a rendered screenshot as an absolute URL) and a favicon (today `data:,`, which the smoke test relies on).
-   - Playtest the live site on iOS Safari and Chrome for Android (audio resume is untested there).
-2. The **Backlog** (below).
+   - Playtest the live site on iOS Safari and Chrome for Android (audio resume is untested there; music is on by default since session 21, so it matters more).
+2. Play session 21's animations in a real Battle (Phishing against the Bug; the VM Snapshot and Playbook as Tux; etckeeper as the SysAdmin) and note anything off.
+3. The **Backlog** (below).
 
 Accepted as they are (the user's call, session 19; don't raise them again): the SysAdmin's faint steam on light skies, his palette of about 21 colours (over the art direction's 16), Confused marks over him unchecked in a render, and a Coffee's espresso sparkles that barely show on dark Arenas.
 

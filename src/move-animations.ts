@@ -40,7 +40,6 @@ import {
   PORTS,
   PROC_COLS,
   PROC_ROWS,
-  PROC_SIZE,
   procSlot,
   UPDATE_SIZE,
   updateButtons,

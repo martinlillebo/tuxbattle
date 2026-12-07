@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { MOVES } from "../src/content";
+import { ICONS } from "../src/field";
 import { Framebuffer } from "../src/framebuffer";
 import type { BattleEvent } from "../src/model";
 import { moveAnimation } from "../src/move-animations";
@@ -25,7 +26,10 @@ import {
   drawFishingLine,
   drawInviteCard,
   drawKillStrip,
+  drawOrgChart,
+  drawPriorityCard,
   drawPushArrow,
+  drawReplyAll,
   drawServiceCard,
   drawSignalBolt,
   drawTicketCard,
@@ -38,8 +42,11 @@ import {
   INVITE_SIZE,
   KILL_CHARS,
   KILL_SIZE,
+  ORG_SIZE,
   PAGE_HEIGHT,
   PAGE_SIZE,
+  PRIORITY_SIZE,
+  REPLY_SIZE,
   SERVICE_SIZE,
   stampSize,
   TICK,
@@ -408,5 +415,71 @@ test("the Product Owner's props stay in their boxes", () => {
         if (fb.get(x, y) !== 0) expect(x >= x0 && x < x0 + width && y >= y0 && y < y0 + height).toBe(true);
       }
     }
+  }
+});
+
+test("the Reprioritise and Escalate props stay in their boxes", () => {
+  const check = (f: (fb: Framebuffer) => void, w: number, h: number, margin = 0) => {
+    const fb = new Framebuffer();
+    f(fb);
+    expect(painted(fb)).toBeGreaterThan(0);
+    for (let y = 0; y < 160; y++)
+      for (let x = 0; x < 240; x++)
+        if (fb.get(x, y) !== 0)
+          expect(x >= 20 - margin && x < 20 - margin + w && y >= 20 - margin && y < 20 - margin + h).toBe(true);
+  };
+  for (const level of [0, 1, 2, 3])
+    for (const beacon of [null, 0, 0.2, 0.6])
+      check((fb) => drawPriorityCard(fb, 20, 20, level, beacon), PRIORITY_SIZE.width, PRIORITY_SIZE.height);
+  for (const shown of [1, 2, 3])
+    for (const marker of [null, 0, 1.5, 2])
+      for (const lit of [false, true])
+        check((fb) => drawOrgChart(fb, 20, 20, shown, marker, lit), ORG_SIZE.width + 8, ORG_SIZE.height + 8, 5);
+  check((fb) => drawReplyAll(fb, 20, 20), REPLY_SIZE.width, REPLY_SIZE.height);
+});
+
+test("Reprioritise and Escalate show a prop during the Move and leave none after", async () => {
+  for (const id of ["reprioritise", "escalate"] as const) {
+    const game = await headlessGame({ rng: new SeededRandom(1), opponent: "bug" });
+    settle(game);
+    const s = game.scene as BattleScene;
+    const ctx = (s as unknown as { ctx: Parameters<NonNullable<ReturnType<typeof moveAnimation>>["play"]>[0] }).ctx;
+    const task = new Task(moveAnimation(id)?.play(ctx, "RESPONDER", { ...MOVES[id], id }) as never);
+    let max = 0;
+    for (let i = 0; i < 600 && !task.done; i++) {
+      task.step(FRAME);
+      max = Math.max(max, s.field.props.length);
+    }
+    expect(task.done).toBe(true);
+    expect(max).toBeGreaterThan(0);
+    if (id === "reprioritise") expect(s.field.props).toHaveLength(0);
+  }
+});
+
+test("Escalate's strike plays on a hit and on a miss, and leaves no prop either way", async () => {
+  for (const hits of [true, false]) {
+    const game = await headlessGame({ rng: new SeededRandom(1), opponent: "bug" });
+    settle(game);
+    const s = game.scene as BattleScene;
+    const ctx = (s as unknown as { ctx: Parameters<NonNullable<ReturnType<typeof moveAnimation>>["play"]>[0] }).ctx;
+    const task = new Task(
+      moveAnimation("escalate")?.play(ctx, "RESPONDER", { ...MOVES.escalate, id: "escalate" }) as never,
+    );
+    for (let i = 0; i < 600 && !task.done; i++) task.step(FRAME);
+    expect(s.field.props.length).toBeGreaterThan(0);
+    expect(ctx.strike).toBeDefined();
+    const strike = new Task(ctx.strike?.(hits) as never);
+    let max = 0;
+    for (let i = 0; i < 600 && !strike.done; i++) {
+      strike.step(FRAME);
+      max = Math.max(max, s.field.props.length);
+      const fb = new Framebuffer();
+      for (const prop of s.field.props) prop(fb);
+      for (const r of Object.values(ICONS))
+        for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) expect(fb.get(x, y)).toBe(0);
+    }
+    expect(strike.done).toBe(true);
+    expect(max).toBeGreaterThan(0);
+    expect(s.field.props).toHaveLength(0);
   }
 });

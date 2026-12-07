@@ -124,9 +124,9 @@ The player picks one in the Chooser. Each Responder has its own Moves and its ow
 
 - The user asked for Set up a meeting to lower the Opponent's Attack, and Reprioritise had been suggested with the same effect; so Reprioritise lowers Defense instead (a ticket bumped to P0 gets everyone on it). Both change two stages because one-stage versions lost to spamming Escalate (see the balance section).
 - Bag: **Team pizza** ×1 (restores 40% HP; "Morale is up. Scope is too."), **Retro** ×2 (reconverges; "What went well? What didn't? Action items: none."), **Bug Tracker** ×5 (he lives in the ticket system).
-- Look (drawn in session 24 from a brief; `art/product_owner.ts`): from behind, standing at a Kanban board on wheels whose face we see, in a navy blazer over a grey hoodie with a lanyard. Idle: every 13.5 s cycle he moves a sticky note one column on, twice (`rest`, `move1`, `rest2`, `move2`, `rest3`), and a new one appears in the first column; a 1 px bob. Worried: the stickies turn red, one falls off, shoulders up, a sweat drop.
+- Look (`art/product_owner.ts`; procedural in session 24, hand-pixelled in session 25 at the user's request): from behind, turned three-quarters toward the Opponent (his right ear, jaw and nose tip show, no eyes), standing at a Kanban board on wheels whose face we see. Side-parted brown hair, a navy blazer with a centre vent over a grey hoodie whose hood lies on the collar, a red lanyard running forward on his right, charcoal trousers. The board has an aluminium frame, three columns with grey, blue and green headers, yellow, green and cyan stickies, a marker tray and caster legs. 22 colours; the sheet is 55×54 after trimming, anchored at his feet, his hair its top. Idle: every 13.5 s cycle he moves a pink sticky note one column on, twice (`rest`, `move1`, `rest2`, `move2`, `rest3`; his arm reaches to the board), and a new one appears in the first column; a 1 px bob. Worried: the stickies turn red, one falls off, shoulders up, head lower, a sweat drop.
 - Sounds (reused): Set up a meeting `chime`, Reprioritise `drift`, Escalate `outage`, Out of scope `shield`, Team pizza `schwoom`, Retro `converge`; a Move turned down `denied`.
-- Move animations: see *Animation and effects*. Reprioritise and Escalate use the defaults (a lunge).
+- Move animations: one for each of the four, see *Animation and effects*.
 
 ### Content
 
@@ -267,6 +267,9 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
   - The Product Owner's two (session 24, built from a brief, judged from renders only; `setUpMeeting()` and `outOfScope()` in `src/move-animations.ts`, props in `src/props.ts`):
     - Set up a meeting: he hops; a white calendar invite card (a blue `SYNC` header, `14:00-15:00`, an `ACCEPT` row) pops up left of the Opponent, below its status box; ACCEPT turns green with a ✔, a small clock in the card's corner spins its hand once round (an hour passing), and the card drops away, about 1.2 s. The Attack-down Event that follows greys the Opponent.
     - Out of scope: a cream ticket card (`P2` and grey bars) appears right of him; he hops and a red `WONTFIX` rubber stamp slams onto it in two shrinking frames (scale 2, then 1; at scale 2 it overhangs the card for a moment), then the card drops away, about 0.9 s.
+  - The Product Owner's other two (session 25, the user's picks of three concepts each; `reprioritise()` and `escalate()` in `src/move-animations.ts`, props in `src/props.ts`):
+    - Reprioritise: he hops; a cream ticket card pops up left of the Opponent, just below its status box, its priority badge (drawn at scale 2) ticking every 0.15 s from grey `P3` through yellow `P2` and orange `P1` to a red `P0`. On P0 a red siren on the card's top-right corner flashes for 0.4 s (bright and dark every 0.08 s, rays on the bright beats); then the card slams into the Opponent's middle, shrinking, with a white impact flash, about 1.3 s. The Defense-down Event that follows sags it.
+    - Escalate: an org chart climbs in a rising diagonal toward the Opponent while he hops: navy `MGR`, `VP` and `CTO` boxes joined by lines, appearing 0.15 s apart, a red marker climbing them; the `CTO` box lights gold with a small crown. It waits for the hit: a red reply-all envelope with a white `!` drops from just below the top-right icons (never over them) onto the Opponent with two trailing ghosts as the hit-stop starts, or past it, landing beside it, on a miss.
   - Phishing (the Bug's; session 21): the Bug hops and casts a fishing line from its front; a cream envelope marked `URGENT` in red drops, then swings over, landing in front of the Responder at face height (clear of both status boxes) in time with the `phish` sound's plip, and bobs there. It waits for the hit: the envelope swings into the Responder's face and the line jerks up and away; on a miss it swings past, behind the Responder, and dangles for a beat.
   - The other Opponents' signatures (session 23, built from the concepts sketched in session 21; not yet seen by the user; props in `src/opponent-props.ts`, placed from the status boxes' layout):
     - Fork: while the Fork Bomb hops, mini Fork Bombs (a cool rim, angry eyes, a flickering fuse) burst out of it in three beats, 2, then 4, then 8, fanning out on two arcs on its side facing the Responder, clear of both status boxes; then they all zip back into it before the Attack-up pulse.
@@ -369,7 +372,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 
 ## Status
 
-Updated with every change. Last updated 2026-12-07, in session 24. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
+Updated with every change. Last updated 2026-12-07, in session 25. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
 
 | Area | Status |
 |---|---|
@@ -391,6 +394,7 @@ Updated with every change. Last updated 2026-12-07, in session 24. What earlier 
 | Link previews: description, Open Graph tags with a screenshot, a favicon of Tux's face | Done (session 23), checked by the smoke test; not yet seen in a real chat preview: `index.html`, `public/`, `tools/link-preview.ts` |
 | Move animations for Fork, Observer effect, Midnight UTC and It's always DNS; `$`, `*`, `~` and `'` in the tiny font | Done (session 23), judged from renders only; not yet seen by the user: `src/move-animations.ts`, `src/opponent-props.ts` |
 | Product Owner, the third Responder (v1): content, Out of scope and two-stage Moves, sent-out lines per Responder, the `OOS` tag and sticky-note mark, balance, a sprite at a Kanban board, animations for Set up a meeting and Out of scope | Done as a v1 (session 24), built while the user was away: judged from renders and the balance tool only, not yet played or seen by the user. `src/content.ts`, `src/battle.ts`, `src/model.ts`, `art/product_owner.ts`, `src/move-animations.ts`, `src/props.ts`, `tools/balance.ts` |
+| The Product Owner's sprite hand-pixelled (a three-quarter back view, the board redrawn); Move animations for Reprioritise (a ticket ticking to P0) and Escalate (an org chart and a reply-all envelope) | Done (session 25), judged from renders; not yet played by the user: `art/product_owner.ts`, `src/move-animations.ts`, `src/props.ts` |
 
 ### Next up
 
@@ -407,8 +411,8 @@ Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`
 **Next up 0, before the above: the user reviews the Product Owner v1** (session 24, built while he was away). Play him against each Opponent (`?responder=product_owner`). Things for him to judge:
 - **Reprioritise** lowers Defense, not Attack (it had the same effect as Set up a meeting).
 - Both stage Moves change **two stages**, and Set up a meeting ignores Evasion.
-- The **sprite** (from a brief; about 23 colours, the board seen flat-on, worried frames seen only on the frames sheet).
-- The two **Move animations** and the `WONTFIX` float.
+- The **sprite** (hand-pixelled in session 25; 22 colours; worried frames seen only on the frames sheet).
+- The four **Move animations** (Reprioritise and Escalate added in session 25) and the `WONTFIX` float.
 - Five Bug Trackers make catching his usual win.
 - **Not built:** the Outlook-reminder Lost Finale ("Postmortem, 09:00. Organiser: you."), offered in session 24. The other session 24 suggestions (Assign to team, Not a bug, Pivot, Stakeholder sync, Per my last email) were dropped by the user's pick of four Moves.
 

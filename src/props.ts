@@ -467,3 +467,164 @@ export function drawWontfixStamp(fb: Framebuffer, cx: number, cy: number, scale:
     }
   }
 }
+
+const PRIORITY_LABELS = ["P3", "P2", "P1", "P0"] as const;
+const PRIORITY_COLORS = [hex("#8a8a94"), hex("#d8a818"), hex("#e86a10"), hex("#d82828")];
+const BEACON_BRIGHT = hex("#ff3030");
+const BEACON_RED = hex("#e82020");
+const BEACON_DARK = hex("#7a1018");
+const BEACON_LIGHT = hex("#ffc8c8");
+const IMPACT_WHITE = hex("#ffffff");
+const PRIORITY_CARD = { width: 36, height: 20 };
+const PRIORITY_BEACON_ROOM = 9;
+/** The ticket card with room above it for the beacon and its rays. */
+export const PRIORITY_SIZE = { width: PRIORITY_CARD.width, height: PRIORITY_CARD.height + PRIORITY_BEACON_ROOM };
+/** How long one lit or dark beat of the beacon lasts, as a share of the beacon's turn (a turn is 0.4 s). */
+export const BEACON_BEAT = 0.2;
+
+/** A cream ticket whose priority label (`level` 0..3 is P3..P0, drawn at scale 2) turns more urgent; P0 is white on a red badge. `beacon` (null or a turn 0..1) lights a siren on the top right corner, alternating bright and dark with rays on the bright beats. */
+export function drawPriorityCard(
+  fb: Framebuffer,
+  left: number,
+  top: number,
+  level: number,
+  beacon: number | null,
+): void {
+  const { width, height } = PRIORITY_CARD;
+  const cardTop = top + PRIORITY_BEACON_ROOM;
+  fillRect(fb, left, cardTop, width, height, TICKET_PAPER);
+  strokeRect(fb, left, cardTop, width, height, TICKET_EDGE);
+  const i = Math.max(0, Math.min(3, level));
+  const color = PRIORITY_COLORS[i] ?? TICKET_TEXT;
+  const label = PRIORITY_LABELS[i] ?? "P3";
+  const bw = tinyWidth(label) * 2 + 6;
+  const by = cardTop + 3;
+  fillRect(fb, left + 3, by, bw, 14, i === 3 ? color : mix(color, TICKET_PAPER, 0.7));
+  strokeRect(fb, left + 3, by, bw, 14, color);
+  const probe = new Framebuffer();
+  drawTiny(probe, label, 0, 0, IMPACT_WHITE);
+  const ink = i === 3 ? PAGE_HEADER_TEXT : mix(color, hex("#000000"), 0.35);
+  for (let py = 0; py < 5; py++)
+    for (let px = 0; px < tinyWidth(label); px++)
+      if (probe.get(px, py) === IMPACT_WHITE) fillRect(fb, left + 6 + px * 2, by + 2 + py * 2, 2, 2, ink);
+  fillRect(fb, left + bw + 6, cardTop + 7, width - bw - 9, 1, TICKET_EDGE);
+  fillRect(fb, left + bw + 6, cardTop + 11, width - bw - 12, 1, TICKET_EDGE);
+  if (beacon === null) return;
+  const bright = Math.floor(beacon / BEACON_BEAT) % 2 === 0;
+  const cx = left + width - 8;
+  const base = cardTop - 1;
+  fillRect(fb, cx - 3, base - 1, 7, 2, BINDING);
+  const dome = bright ? BEACON_BRIGHT : BEACON_DARK;
+  fillRect(fb, cx - 1, base - 5, 3, 1, dome);
+  fillRect(fb, cx - 2, base - 4, 5, 3, dome);
+  if (bright) fb.set(cx - 1, base - 4, BEACON_LIGHT);
+  if (!bright) return;
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 3; k++) fb.set(cx + side * (4 + k), base - 3, BEACON_BRIGHT);
+    for (let k = 0; k < 2; k++) fb.set(cx + side * (3 + k), base - 5 - k, BEACON_BRIGHT);
+    fb.set(cx + side * 4, base - 1, BEACON_BRIGHT);
+  }
+}
+
+/** A tiny white flash, centred on (cx, cy), `p` 0..1 through its life. */
+export function drawImpactFlash(fb: Framebuffer, cx: number, cy: number, p: number): void {
+  const r = Math.round(2 + 5 * p);
+  for (let k = -r; k <= r; k++) {
+    fb.set(Math.round(cx + k), Math.round(cy), IMPACT_WHITE);
+    fb.set(Math.round(cx), Math.round(cy + k), IMPACT_WHITE);
+  }
+  fillRect(fb, Math.round(cx) - 1, Math.round(cy) - 1, 3, 3, IMPACT_WHITE);
+}
+
+const ORG_BOX = hex("#1a2a58");
+const ORG_TEXT = hex("#d8e4ff");
+const ORG_LINE = hex("#8898b0");
+export const ORG_NAMES = ["MGR", "VP", "CTO"] as const;
+export const ORG_BOX_SIZE = { width: tinyWidth("CTO") + 4, height: 9 };
+export const ORG_STEP = { x: ORG_BOX_SIZE.width - 1, y: 10 };
+export const ORG_SIZE = {
+  width: ORG_STEP.x * 2 + ORG_BOX_SIZE.width,
+  height: ORG_STEP.y * 2 + ORG_BOX_SIZE.height,
+};
+
+/** The top left of org chart box `i` (0 is MGR, at the bottom left) inside a chart whose top left is (left, top). */
+export function orgBoxAt(left: number, top: number, i: number): { x: number; y: number } {
+  return { x: left + i * ORG_STEP.x, y: top + (2 - i) * ORG_STEP.y };
+}
+
+/** A staircase org chart: `shown` boxes (0..3) joined by lines, a red marker at `marker` (0..2, between box centres; null hides it), CTO gold when `lit`. */
+export function drawOrgChart(
+  fb: Framebuffer,
+  left: number,
+  top: number,
+  shown: number,
+  marker: number | null,
+  lit: boolean,
+): void {
+  const { width, height } = ORG_BOX_SIZE;
+  for (let i = 0; i < Math.min(3, shown); i++) {
+    const { x, y } = orgBoxAt(left, top, i);
+    if (i > 0) {
+      const p = orgBoxAt(left, top, i - 1);
+      const [x0, y0] = [p.x + width, p.y + Math.floor(height / 2)];
+      const [x1, y1] = [x + Math.floor(width / 2), y + height];
+      for (let sx = x0; sx <= x1; sx++) fb.set(sx, y0, ORG_LINE);
+      for (let sy = y1; sy < y0; sy++) fb.set(x1, sy, ORG_LINE);
+    }
+    const gold = lit && i === 2;
+    fillRect(fb, x, y, width, height, gold ? GOLD : ORG_BOX);
+    strokeRect(fb, x, y, width, height, gold ? PUSH_EDGE : ORG_LINE);
+    const name = ORG_NAMES[i] ?? "";
+    drawTiny(fb, name, x + Math.floor((width - tinyWidth(name)) / 2), y + 2, gold ? ORG_BOX : ORG_TEXT);
+  }
+  if (gold(lit, shown)) {
+    const { x, y } = orgBoxAt(left, top, 2);
+    for (const [dx, dy] of [
+      [-2, -2],
+      [width + 1, 0],
+      [width - 2, -3],
+    ] as const) {
+      fb.set(x + dx, y + dy, GOLD);
+      fb.set(x + dx + 1, y + dy, GOLD);
+      fb.set(x + dx, y + dy - 1, GOLD);
+      fb.set(x + dx, y + dy + 1, GOLD);
+    }
+    for (let k = 0; k < 7; k++) fb.set(x + 3 + k, y - 3 - (k % 2 === 1 ? 1 : 0) - (k === 3 ? 1 : 0), GOLD);
+    fillRect(fb, x + 3, y - 2, 7, 1, GOLD);
+  }
+  if (marker === null || shown === 0 || lit) return;
+  const m = Math.min(marker, shown - 1);
+  const i = Math.floor(m);
+  const a = orgBoxAt(left, top, i);
+  const b = orgBoxAt(left, top, Math.min(2, i + 1));
+  const f = m - i;
+  const mx = Math.round(a.x + width / 2 + (b.x - a.x) * f);
+  const my = Math.round(a.y + height / 2 + (b.y - a.y) * f);
+  for (let r = 0; r < 4; r++) fillRect(fb, mx - r, my - 3 + r, r * 2 + 1, 1, BEACON_RED);
+}
+
+function gold(lit: boolean, shown: number): boolean {
+  return lit && shown >= 3;
+}
+
+const REPLY_RED = hex("#d82828");
+const REPLY_DARK = hex("#8a1018");
+export const REPLY_SIZE = { width: 24, height: 16 };
+
+/** A big red reply-all envelope with a white `!`, its top left at (x, y); `ghost` draws it faded. */
+export function drawReplyAll(fb: Framebuffer, x: number, y: number, ghost = false): void {
+  const { width, height } = REPLY_SIZE;
+  const body = ghost ? mix(REPLY_RED, PAGE, 0.35) : REPLY_RED;
+  const edge = ghost ? REPLY_RED : REPLY_DARK;
+  fillRect(fb, x, y, width, height, body);
+  strokeRect(fb, x, y, width, height, edge);
+  const mid = Math.floor(width / 2);
+  for (let i = 1; i < mid; i++) {
+    const row = Math.min(7, Math.round((i * 7) / mid));
+    fb.set(x + i, y + row, edge);
+    fb.set(x + width - 1 - i, y + row, edge);
+  }
+  if (ghost) return;
+  fillRect(fb, x + mid - 1, y + 7, 2, 4, PAGE_HEADER_TEXT);
+  fillRect(fb, x + mid - 1, y + 12, 2, 2, PAGE_HEADER_TEXT);
+}

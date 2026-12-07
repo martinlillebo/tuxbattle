@@ -2,7 +2,7 @@
 
 import { type AnimationContext, hop, leap, lunge } from "./animations";
 import type { MoveId } from "./content";
-import { BOXES } from "./field";
+import { BOXES, ICONS } from "./field";
 import { gear } from "./marks";
 import { isTargeted, type Move, type Side } from "./model";
 import {
@@ -44,9 +44,13 @@ import {
   drawDiffHunk,
   drawEnvelope,
   drawFishingLine,
+  drawImpactFlash,
   drawInviteCard,
   drawKillStrip,
+  drawOrgChart,
+  drawPriorityCard,
   drawPushArrow,
+  drawReplyAll,
   drawServiceCard,
   drawSignalBolt,
   drawTicketCard,
@@ -60,10 +64,13 @@ import {
   KILL_SIZE,
   LINE_COLOR,
   LINE_SAG,
+  ORG_SIZE,
   PAGE_HEIGHT,
   PAGE_SIZE,
+  PRIORITY_SIZE,
   PROBE,
   PUSH_EDGE,
+  REPLY_SIZE,
   SERVICE_SIZE,
   TICKET_CARD,
   VI_COMMAND,
@@ -699,6 +706,111 @@ function* outOfScope(ctx: AnimationContext, user: Side): Script {
   f.props = [];
 }
 
+/** Reprioritise: a ticket pops up by the target and ticks P3 to P0, a siren lights on it, and it slams into the target. */
+function* reprioritise(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
+  const { left, top } = termSpot(ctx, foe, PRIORITY_SIZE.width, 35);
+  const r = f.bounds(foe);
+  const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+  let shown = false;
+  let level = 0;
+  let beacon: number | null = null;
+  let slam = -1;
+  let flash = -1;
+  const pos = () => {
+    const t = Math.max(0, slam);
+    const s = 1 - 0.4 * t;
+    const w = PRIORITY_SIZE.width;
+    const h = PRIORITY_SIZE.height;
+    return {
+      x: Math.round(left + (cx - w / 2 - left) * t + (w * (1 - s)) / 2),
+      y: Math.round(top + (cy - h / 2 - top) * t),
+    };
+  };
+  f.props = [
+    (fb) => {
+      if (flash >= 0) drawImpactFlash(fb, cx, cy, flash);
+      if (!shown || flash >= 0) return;
+      const p = pos();
+      drawPriorityCard(fb, p.x, p.y, level, beacon);
+    },
+  ];
+  yield* all(
+    hop(f.actors[user], 0.4),
+    (function* (): Script {
+      yield* sleep(0.1);
+      shown = true;
+      for (level = 0; level < 3; ) {
+        yield* sleep(0.15);
+        level++;
+      }
+      beacon = 0;
+      yield* tween(0.4, (p) => {
+        beacon = p;
+      });
+    })(),
+  );
+  yield* tween(0.15, (p) => {
+    slam = easeIn(p);
+  });
+  slam = -1;
+  yield* tween(0.15, (p) => {
+    flash = p;
+  });
+  f.props = [];
+}
+
+/** Escalate: an org chart climbs MGR, VP, CTO and the CTO lights gold; on the strike the reply-all envelope drops onto the target, or past it. */
+function* escalate(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
+  const me = f.bounds(user);
+  const fr = f.bounds(foe);
+  const left = Math.round(Math.min(me.x + me.w + 2, fr.x - ORG_SIZE.width - 2));
+  const top = BOXES[user].y - 7 - ORG_SIZE.height;
+  let shown = 0;
+  let marker: number | null = null;
+  let lit = false;
+  f.props = [(fb) => drawOrgChart(fb, left, top, shown, marker, lit)];
+  yield* all(
+    hop(f.actors[user], 0.4),
+    (function* (): Script {
+      for (shown = 1; shown <= 3; shown++) {
+        yield* sleep(0.15);
+      }
+      shown = 3;
+      yield* tween(0.35, (p) => {
+        marker = p * 2;
+      });
+      lit = true;
+    })(),
+  );
+  f.actors[user].dy = 0;
+  yield* sleep(0.2);
+  const r = f.bounds(foe);
+  ctx.strike = (hits) => replyAll(ctx, foe, hits, r.x + r.w / 2, r.y + r.h / 2);
+}
+
+function* replyAll(ctx: AnimationContext, target: Side, hits: boolean, cx: number, cy: number): Script {
+  const f = ctx.field;
+  const r = f.bounds(target);
+  const x = Math.round(hits ? cx - REPLY_SIZE.width / 2 : r.x - REPLY_SIZE.width - 2);
+  const y0 = Math.max(...Object.values(ICONS).map((i) => i.y + i.h)) + 1;
+  const y1 = Math.round((hits ? cy : r.y + r.h + 6) - REPLY_SIZE.height / 2);
+  yield* tween(0.22, (p) => {
+    const at = (t: number) => Math.round(y0 + (y1 - y0) * Math.max(0, t));
+    const t = easeIn(p);
+    f.props = [
+      (fb) => {
+        for (const lag of [0.3, 0.15]) drawReplyAll(fb, x, at(t - lag), true);
+        drawReplyAll(fb, x, at(t));
+      },
+    ];
+  });
+  f.props = [];
+}
+
 export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   zero_day: {
     *play(ctx, user, move) {
@@ -720,6 +832,8 @@ export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   always_dns: { play: (ctx, user, move) => alwaysDns(ctx, user, move) },
   set_up_meeting: { play: (ctx, user) => setUpMeeting(ctx, user) },
   out_of_scope: { play: (ctx, user) => outOfScope(ctx, user) },
+  reprioritise: { play: (ctx, user) => reprioritise(ctx, user) },
+  escalate: { play: (ctx, user) => escalate(ctx, user) },
   automate: { play: (ctx, user) => automate(ctx, user) },
   friday_hotfix: { play: (ctx, user, move) => fridayHotfix(ctx, user, move.sound), cuesOwnSound: true },
 };

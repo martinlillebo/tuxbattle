@@ -202,27 +202,6 @@ const TERM_BLUE = hex("#6a9cff");
 const SIGNAL = hex("#ff3030");
 const SIGNAL_GHOST = hex("#8a2028");
 
-/** The few glyphs the terminal props need that the 3×5 font lacks. */
-const TERM_GLYPHS: Record<string, string> = {
-  "*": "#.#,.#.,#.#,...,...",
-  $: ".#.,.##,##.,.##,.#.",
-  "~": "...,##.,.##,...,...",
-};
-
-/** Tiny text with a few extra glyphs (`*`, `$`, `~`). */
-function termText(fb: Framebuffer, text: string, x: number, y: number, color: Color): void {
-  [...text].forEach((ch, i) => {
-    const glyph = TERM_GLYPHS[ch];
-    if (!glyph) {
-      drawTiny(fb, ch, x + i * 4, y, color);
-      return;
-    }
-    glyph.split(",").forEach((row, r) => {
-      for (let c = 0; c < row.length; c++) if (row[c] === "#") fb.set(x + i * 4 + c, y + r, color);
-    });
-  });
-}
-
 function termPane(fb: Framebuffer, left: number, top: number, width: number, height: number): void {
   fillRect(fb, left, top, width, height, TERM_EDGE);
   fillRect(fb, left + 1, top + 1, width - 2, height - 2, PANE);
@@ -245,7 +224,7 @@ export const KILL_SIZE = { width: tinyWidth("KILL -9 42") + 13, height: 11 };
 /** A dark terminal strip: a green `$` and `kill -9 42`, `typed` characters of it (blinking cursor when `cursor`). */
 export function drawKillStrip(fb: Framebuffer, left: number, top: number, typed: number, cursor: boolean): void {
   termPane(fb, left, top, KILL_SIZE.width, KILL_SIZE.height);
-  termText(fb, "$", left + 3, top + 3, TERM_GREEN);
+  drawTiny(fb, "$", left + 3, top + 3, TERM_GREEN);
   const lines = typedLines(KILL_LINES, typed);
   lines.forEach((line, i) => {
     drawTiny(fb, line, left + 11, top + 3 + i * 6, TERM_TEXT);
@@ -311,7 +290,7 @@ export const VI_COMMAND = ":WQ!";
 export function drawViPane(fb: Framebuffer, left: number, top: number, rows: number, typed: number): void {
   const { width, row } = VI_SIZE;
   termPane(fb, left, top, width, VI_HEIGHT);
-  for (let i = 0; i < Math.min(rows, VI_SIZE.rows - 1); i++) termText(fb, "~", left + 3, top + 3 + i * row, TERM_BLUE);
+  for (let i = 0; i < Math.min(rows, VI_SIZE.rows - 1); i++) drawTiny(fb, "~", left + 3, top + 3 + i * row, TERM_BLUE);
   const text = VI_COMMAND.slice(0, Math.max(0, Math.floor(typed)));
   drawTiny(fb, text, left + 3, top + 3 + (VI_SIZE.rows - 1) * row, TERM_TEXT);
 }
@@ -322,7 +301,7 @@ export const CRON_SIZE = { width: tinyWidth(CRON_LINE) + 6, height: 11 };
 /** A crontab strip with `typed` characters of the line `CRON_LINE` in green. */
 export function drawCronStrip(fb: Framebuffer, left: number, top: number, typed: number): void {
   termPane(fb, left, top, CRON_SIZE.width, CRON_SIZE.height);
-  termText(fb, CRON_LINE.slice(0, Math.max(0, Math.floor(typed))), left + 3, top + 3, TERM_GREEN);
+  drawTiny(fb, CRON_LINE.slice(0, Math.max(0, Math.floor(typed))), left + 3, top + 3, TERM_GREEN);
 }
 
 const ZAP_CORE = hex("#e8fffc");

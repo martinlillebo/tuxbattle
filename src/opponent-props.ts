@@ -132,3 +132,194 @@ export function drawHaikuCard(fb: Framebuffer, left: number, top: number, typed:
   });
 }
 export const HAIKU_CHARS = HAIKU.reduce((n, l) => n + l.length, 0);
+
+const PAPER = hex("#f4f4ee");
+const PAPER_EDGE = hex("#8890a0");
+const PAPER_LINE = hex("#c4c8d4");
+const CLIP = hex("#7c8498");
+const GLITCH_CYAN = hex("#40e0f0");
+
+export const ATTACHMENT_SIZE = { width: 22, height: 28 };
+
+/** An email attachment: a white document with a folded corner, a paperclip and a red `label` (3 letters). `glitch` (0 to 2) jitters the label with colour fringes. */
+export function drawAttachment(
+  fb: Framebuffer,
+  left: number,
+  top: number,
+  label: string,
+  glitch = 0,
+  ghost = false,
+): void {
+  const { width: w, height: h } = ATTACHMENT_SIZE;
+  const fold = 6;
+  const body = ghost ? mix(PAPER, RED, 0.5) : PAPER;
+  const edge = ghost ? RED : PAPER_EDGE;
+  for (let y = 0; y < h; y++) {
+    const right = y < fold ? w - fold + y : w - 1;
+    for (let x = 0; x <= right; x++) {
+      const rim = x === 0 || y === 0 || y === h - 1 || x === right;
+      fb.set(left + x, top + y, rim ? edge : body);
+    }
+  }
+  for (let i = 1; i < fold; i++) {
+    fb.set(left + w - fold + i - 1, top + fold - 1, edge);
+    fb.set(left + w - fold, top + i, edge);
+  }
+  for (const row of [9, 12, 15]) fillRect(fb, left + 3, top + row, w - 8, 1, PAPER_LINE);
+  fillRect(fb, left + 3, top + 4, 3, 2, CLIP);
+  strokeRect(fb, left + 2, top + 2, 5, 10, CLIP);
+  if (ghost) return;
+  const tx = left + Math.floor((w - tinyWidth(label)) / 2);
+  const ty = top + h - 9;
+  if (glitch > 0) {
+    const jx = glitch === 1 ? 2 : -2;
+    drawTiny(fb, label, tx + jx + 1, ty - 1, GLITCH_CYAN);
+    drawTiny(fb, label, tx - jx, ty + 1, PURE_WHITE);
+    drawTiny(fb, label, tx + jx, ty, RED);
+    return;
+  }
+  drawTiny(fb, label, tx, ty, RED);
+}
+
+/** The padlock that locks the files: a gold one that flashes red when `red`. */
+export function drawLockedPadlock(fb: Framebuffer, left: number, top: number, red: boolean): void {
+  drawPadlock(fb, left, top, 0);
+  if (!red) return;
+  fillRect(fb, left, top + 7, PADLOCK_SIZE.width, 6, RED);
+  strokeRect(fb, left, top + 7, PADLOCK_SIZE.width, 6, hex("#801810"));
+  fillRect(fb, left + 5, top + 9, 1, 3, hex("#401008"));
+}
+
+const TERM_GREEN = hex("#5ad86a");
+const GREY = hex("#8890a0");
+
+export const MINER_TEXT = "$ ./XMRIG";
+export const MINER_TERM_SIZE = { width: tinyWidth(MINER_TEXT) + 4, height: 9 + 8 };
+
+/** A dark terminal strip with `typed` characters of `$ ./XMRIG` in green and, under it, a CPU bar filled to `cpu` (0 to 1), green through yellow to red, with its percentage on it. */
+export function drawMinerTerm(fb: Framebuffer, left: number, top: number, typed: number, cpu: number): void {
+  const { width: w } = MINER_TERM_SIZE;
+  fillRect(fb, left, top, w, 9, EDGE);
+  fillRect(fb, left + 1, top + 1, w - 2, 7, PANE);
+  drawTiny(fb, MINER_TEXT.slice(0, typed), left + 2, top + 2, TERM_GREEN);
+  const bar = top + 10;
+  fillRect(fb, left, bar, w, 7, EDGE);
+  fillRect(fb, left + 1, bar + 1, w - 2, 5, PANE);
+  const filled = Math.round((w - 2) * cpu);
+  for (let i = 0; i < filled; i++) {
+    const p = i / (w - 3);
+    const color = p < 0.5 ? mix(TERM_GREEN, hex("#f0d030"), p * 2) : mix(hex("#f0d030"), RED, (p - 0.5) * 2);
+    fillRect(fb, left + 1 + i, bar + 1, 1, 5, color);
+  }
+  if (cpu > 0) {
+    const label = `${Math.round(cpu * 100)}%`;
+    drawTiny(fb, label, left + Math.floor((w - tinyWidth(label)) / 2), bar + 1, PURE_WHITE, PANE);
+  }
+}
+
+export const UPDATE_HEADER = "REBOOT REQUIRED";
+export const UPDATE_SIZE = { width: tinyWidth(UPDATE_HEADER) + 6, height: 22 };
+const WINDOW = hex("#e4e8f0");
+const WINDOW_EDGE = hex("#6a7488");
+const WINDOW_BLUE = hex("#2a64d0");
+const BUTTON = hex("#c4cad8");
+const BUTTON_DOWN = hex("#8e96aa");
+const BUTTON_TEXT = hex("#202028");
+
+/** Where the NOW and LATER buttons sit in the card (top left, size). */
+export function updateButtons(left: number, top: number): { now: Rect; later: Rect } {
+  const { width: w } = UPDATE_SIZE;
+  const later = { x: left + w - 6 - (tinyWidth("LATER") + 6), y: top + 11, w: tinyWidth("LATER") + 6, h: 9 };
+  return { now: { x: left + 6, y: top + 11, w: tinyWidth("NOW") + 6, h: 9 }, later };
+}
+
+interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** A pointer arrow, its tip at (x, y). */
+export function drawPointer(fb: Framebuffer, x: number, y: number): void {
+  const rows = ["#", "##", "###", "####", "#####", "###", "## #", "#  #", "    #"];
+  rows.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) {
+      if (row[c] !== "#") continue;
+      for (const [dx, dy] of [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+      ] as const)
+        fb.set(x + c + dx, y + r + dy, BUTTON_TEXT);
+    }
+  });
+  rows.forEach((row, r) => {
+    for (let c = 0; c < row.length; c++) if (row[c] === "#") fb.set(x + c, y + r, PURE_WHITE);
+  });
+}
+
+/** An update-reminder window: a blue `REBOOT REQUIRED` header and NOW and LATER buttons; `pressed` sinks LATER, and the pointer (if any) is at `pointer`. */
+export function drawUpdateCard(
+  fb: Framebuffer,
+  left: number,
+  top: number,
+  pointer: { x: number; y: number } | null,
+  pressed: boolean,
+): void {
+  const { width: w, height: h } = UPDATE_SIZE;
+  fillRect(fb, left, top, w, h, WINDOW_EDGE);
+  fillRect(fb, left + 1, top + 1, w - 2, h - 2, WINDOW);
+  fillRect(fb, left + 1, top + 1, w - 2, 8, WINDOW_BLUE);
+  drawTiny(fb, UPDATE_HEADER, left + 3, top + 3, PURE_WHITE);
+  const { now, later } = updateButtons(left, top);
+  for (const [b, label, down] of [
+    [now, "NOW", false],
+    [later, "LATER", pressed],
+  ] as const) {
+    fillRect(fb, b.x, b.y, b.w, b.h, WINDOW_EDGE);
+    fillRect(fb, b.x + 1, b.y + 1, b.w - 2, b.h - 2, down ? BUTTON_DOWN : BUTTON);
+    drawTiny(fb, label, b.x + 3, b.y + 2 + (down ? 1 : 0), BUTTON_TEXT);
+  }
+  if (pointer) drawPointer(fb, Math.round(pointer.x), Math.round(pointer.y));
+}
+
+export const PORTS = ["22", "80", "443", "3389"] as const;
+export const OPEN_PORT = 2;
+export const PORT_SIZE = { width: tinyWidth("3389 CLOSED") + 10, height: PORTS.length * 7 + 3 };
+
+/** A dark card listing the ports; `results[i]` is `closed` or `open` once port i has been probed, and the probe marker `>` stands at row `probe` (or none when null). */
+export function drawPortScan(
+  fb: Framebuffer,
+  left: number,
+  top: number,
+  probe: number | null,
+  results: readonly ("closed" | "open" | undefined)[],
+): void {
+  fillRect(fb, left, top, PORT_SIZE.width, PORT_SIZE.height, EDGE);
+  fillRect(fb, left + 1, top + 1, PORT_SIZE.width - 2, PORT_SIZE.height - 2, PANE);
+  PORTS.forEach((port, i) => {
+    const y = top + 3 + i * 7;
+    if (probe === i) {
+      for (const [dx, dy] of [
+        [0, 0],
+        [1, 1],
+        [2, 2],
+        [1, 3],
+        [0, 4],
+      ] as const)
+        fb.set(left + 2 + dx, y + dy, PURE_WHITE);
+    }
+    drawTiny(fb, port, left + 7, y, LINE_TEXT);
+    const r = results[i];
+    if (r)
+      drawTiny(
+        fb,
+        r === "open" ? "OPEN" : "CLOSED",
+        left + 7 + tinyWidth("3389") + 4,
+        y,
+        r === "open" ? TERM_GREEN : GREY,
+      );
+  });
+}

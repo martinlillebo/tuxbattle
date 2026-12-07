@@ -4,10 +4,10 @@ import type { AudioOutput } from "./audio/output";
 import { hex } from "./draw";
 import type { ActorView, Field } from "./field";
 import type { Color } from "./framebuffer";
-import { GEAR_TICK } from "./marks";
+import { COIN_STEP, GEAR_TICK, miniCoin } from "./marks";
 import type { BattleEvent, Combatant, Side } from "./model";
 import { PURE_WHITE, TEXT } from "./palette";
-import { drawZap } from "./props";
+import { drawZap, type Prop } from "./props";
 import { all, easeIn, easeOut, type Script, sleep, tween } from "./script";
 
 /** A Move's projectile, waiting for the next Event to say whether it hits. */
@@ -46,6 +46,7 @@ export const TINTS = {
   automation: hex("#5ef0e0"),
   coffee: hex("#c0804a"),
   scope: hex("#ffe060"),
+  miner: hex("#ffb030"),
 };
 /** The dark half of a Coffee's sparkle. */
 export const ESPRESSO = hex("#2e1a10");
@@ -287,6 +288,70 @@ export function* automationTick(ctx: AnimationContext, side: Side, event: Battle
   a.tintAmount = 0;
   a.dx = 0;
   a.gear = undefined;
+}
+
+/** A Cryptominer is planted: its coin pops in with an amber sparkle while the host pulses and wobbles. */
+export function* minePlanted(ctx: AnimationContext, side: Side): Script {
+  const a = ctx.field.actors[side];
+  sparkle(ctx, side, TINTS.miner);
+  const start = ctx.clock;
+  const pop = tween(0.25, (p) => {
+    a.miner = { size: easeOut(p), t: start };
+  });
+  yield* all(pop, pulse(a, TINTS.miner), wobble(a));
+  a.miner = undefined;
+}
+
+/** How long a Cryptominer's coin spins before its coins hop out, how many widths it turns meanwhile, and how long each tiny coin flies. */
+const MINE_SPIN = 0.3;
+const MINE_STEPS = 10;
+const MINE_COINS = 4;
+const MINE_FLIGHT = 0.45;
+const MINE_STAGGER = 0.08;
+
+/** A Cryptominer runs: its coin spins fast, tiny coins hop out of the host and arc over to the other Combatant, and the host flashes amber, shudders and loses HP. No hit-stop. */
+export function* minerTick(ctx: AnimationContext, side: Side, event: BattleEvent): Script {
+  const { field } = ctx;
+  const a = field.actors[side];
+  const foe: Side = side === "RESPONDER" ? "OPPONENT" : "RESPONDER";
+  const start = ctx.clock;
+  yield* tween(MINE_SPIN, (p) => {
+    a.miner = { size: 1, t: start + COIN_STEP * MINE_STEPS * p * p };
+  });
+  const spun = start + COIN_STEP * MINE_STEPS;
+  a.miner = { size: 1, t: spun };
+  const from = centre(ctx, side);
+  const to = centre(ctx, foe);
+  const props = field.props;
+  let elapsed = 0;
+  const coins = (fb: Parameters<Prop>[0]) => {
+    for (let i = 0; i < MINE_COINS; i++) {
+      const p = (elapsed - i * MINE_STAGGER) / MINE_FLIGHT;
+      if (p <= 0 || p >= 1) continue;
+      const lift = 26 + i * 4;
+      const x = from.x + (to.x - from.x) * p + (i - 1.5) * 3 * (1 - p);
+      const y = from.y + (to.y - from.y) * p - lift * 4 * p * (1 - p);
+      for (const d of miniCoin(x, y)) fb.set(d.x, d.y, d.color);
+    }
+  };
+  field.props = [...props, coins];
+  floatChange(ctx, side, event);
+  a.tint = TINTS.miner;
+  const toward = side === "RESPONDER" ? 1 : -1;
+  const total = MINE_FLIGHT + MINE_STAGGER * (MINE_COINS - 1);
+  const flight = tween(total, (p) => {
+    elapsed = p * total;
+  });
+  const shudder = tween(0.4, (p) => {
+    a.tintAmount = 0.6 * Math.sin(p * Math.PI);
+    a.dx = toward * Math.round(Math.sin(p * Math.PI * 6) * (1 - p) * 1.5);
+  });
+  yield* all(flight, shudder, drain(ctx, side, event));
+  field.props = props;
+  a.tint = undefined;
+  a.tintAmount = 0;
+  a.dx = 0;
+  a.miner = undefined;
 }
 
 export function* shakeScreen(ctx: AnimationContext): Script {

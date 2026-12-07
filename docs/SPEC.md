@@ -1,6 +1,6 @@
 # Tuxbattle: spec and status
 
-A retro handheld-style battle in the browser. The player sends out a Responder (Tux, the Linux penguin; the SysAdmin; or the Product Owner) against trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert or DNS. A hobby project, shared with friends as a link (later on a homepage).
+A retro handheld-style battle in the browser. The player sends out a Responder (Tux, the Linux penguin; the SysAdmin; or the Product Owner) against trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert or an Unpatched Server. A hobby project, shared with friends as a link (later on a homepage).
 
 Tuxbattle is a rebuild of a terminal game, **the reference**: `~/repos/pokemon`, frozen at commit `95582d5`. The rebuild carries over the *idea* of the game, not its code. Domain terms are defined in [`GLOSSARY.md`](../GLOSSARY.md); decisions that would surprise a newcomer are in [`docs/adr/`](adr/).
 
@@ -40,8 +40,8 @@ To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it
 1. **Title screen**, at the start of a visit and after the goodbye card: Tux, the TUXBATTLE logo and a blinking PRESS START. Any key, click or tap starts audio (browsers allow sound only after one) and opens the Chooser.
 2. **Chooser**, before every Battle, in two steps over the current Arena:
    - "WHO'S ON CALL?": the Responder: TUX, SYSADMIN or PRODUCT OWNER; more roles, such as a Tech Lead, will join the list.
-   - "WHAT BROKE?": the Opponent: RANDOM, then the five Opponents, the boss last. The chosen Responder stands on its platform; the highlighted Opponent idles on its own (RANDOM: a black silhouette cycling through them).
-   - A lavender list box on the right; the teal info box shows the highlighted entry's Level and HP, and its blurb. Back from the second step returns to the first. The picks are remembered for the visit (first time, the cursor rests on RANDOM).
+   - "WHAT BROKE?": the Opponent: RANDOM, then the five Opponents, the boss last (retired ones are left out). The chosen Responder stands on its platform; the highlighted Opponent idles on its own (RANDOM: a black silhouette cycling through them).
+   - A lavender list box on the right (a name too wide for it, UNPATCHED SERVER, is drawn in the 3×5 font); the teal info box shows the highlighted entry's Level and HP, and its blurb. Back from the second step returns to the first. The picks are remembered for the visit (first time, the cursor rests on RANDOM).
    - A pill button right of the step's header confirms the highlighted entry: NEXT on the first step, FIGHT! on the second. It works for every pointer.
    - Picking on touch takes two taps (session 12, after the user's phone playtest), so the player can read an entry first: a tap highlights an entry, and a tap on the highlighted entry or on the button chooses it. A mouse click on an entry chooses at once (hovering already highlights), as do Enter and `1`–`4`.
    - `?responder=ID` and `?opponent=ID` fix a pick and skip its step.
@@ -67,9 +67,10 @@ Battle text types out letter by letter. Once a message has finished typing, a re
 - Out of scope (the Product Owner's): the next Move the other side aims at him (damage, confusion or lowering his stages) is turned down after its "used" line, before its accuracy roll ("PRODUCT OWNER declared it out of scope!"), and the status is used up. The other side's Moves on itself, and hitting himself while confused, don't use it up. Using it while it's set says "It's already out of scope!" and spends the Turn and PP.
 - Accuracy: a Move aimed at a target hits with `accuracy / evasion factor`, so a raised Evasion makes every Move miss more often, git bisect included.
 - Confused: 2–4 Turns; each Turn there's a 1/3 chance of hitting itself (power 30).
+- Cryptominer (the Unpatched Server's): aimed at the Responder (it can miss, and Out of scope turns it down). From the next Turn on, at the end of every Turn (after any Automation), it costs the Responder 4% of its max HP, ignoring stages, until a reconverging Item (Playbook, etckeeper, Retro) removes it; that Item counts as having an effect while it runs. Text: "A cryptominer now runs on TUX's CPU!", then "The cryptominer runs! TUX lost 5 HP." each Turn; "It's already mining!" if planted again. It can make the Responder faint (Lost).
 - Catch chance: `0.08 + 0.85 × (1 − hp/max_hp)`, rolled as three wobbles.
-- Opponent AI: random choice among its Moves. It skips confusing Tux while he's confused, and any Move that would push a stage beyond ±2 (raising its own Attack at +2, lowering Tux's Defense at -2, and so on).
-- Each Battle is against the Opponent the player chose; RANDOM picks one, all equally likely, with the Battle's random number generator. The URL parameter `?opponent=ID` (a content id: `bug`, `heisenbug`, `fork_bomb`, `expired_cert`, `dns`) picks one for every Battle, and `?responder=ID` (`tux`, `sysadmin`, `product_owner`) the Responder.
+- Opponent AI: random choice among its Moves. It skips confusing Tux while he's confused, planting a second Cryptominer, and any Move that would push a stage beyond ±2 (raising its own Attack at +2, lowering Tux's Defense at -2, and so on).
+- Each Battle is against the Opponent the player chose; RANDOM picks one, all equally likely, with the Battle's random number generator. The URL parameter `?opponent=ID` (a content id: `bug`, `heisenbug`, `fork_bomb`, `expired_cert`, `unpatched_server`) picks one for every Battle, and `?responder=ID` (`tux`, `sysadmin`, `product_owner`) the Responder.
 - All randomness goes through one seedable random number generator that tests can replace (the reference's tests use `FixedRandom` and `AlwaysLow`).
 
 Details not listed here (PP, ticket numbers, message choice, the exact Event sequence) follow the reference's `battle.py`.
@@ -82,7 +83,20 @@ Details not listed here (PP, ticket numbers, message choice, the exact Event seq
 | Heisenbug | SEV2 | Raises its Evasion, so even git bisect misses | Cannot reproduce (Evasion up), Race condition, Flaky test (confuse), Observer effect |
 | Fork Bomb | SEV1 | Faster than Tux, and forks to raise its Attack: rushing it works about as well as hardening | Fork (Attack up), Load average, Resource exhaustion, Swap storm (Defense down) |
 | Expired Cert | SEV2 | A wall: lowers Tux's Attack and raises its Defense; git bisect barely scratches it, so it takes Friday hotfix or a Playbook | Untrusted (Attack down), Self-signed (Defense up), Handshake failure, Midnight UTC |
-| DNS | SEV0 | The boss, drawn bigger: big, inaccurate hits and confusion | Cache poisoning (confuse), NXDOMAIN, Propagation delay, It's always DNS |
+| Unpatched Server | SEV0 | The boss, drawn bigger: slow and tanky; one big, inaccurate hit and a Cryptominer that drains the Responder every Turn | Invoice.pdf.exe (power 80, accuracy 70), Cryptominer (drain), Skip reboot (Defense up), Port scan (power 50) |
+
+**DNS** (SEV0, the boss until session 26) is **retired**: `retired: true` in `src/content.ts` keeps its content, sheet, idle and It's always DNS animation, but it's left out of the Chooser, RANDOM and `?opponent=`. Its Moves were Cache poisoning (confuse), NXDOMAIN, Propagation delay and It's always DNS; its blurb "The boss. Big, wild hits and confusion."; its intro "It's not DNS. There's no way it's DNS. It was DNS." To bring it back, drop the flag (the Chooser has six rows: RANDOM and five Opponents, so another would have to go, or the list scroll).
+
+The **Unpatched Server** (session 26, designed with the user): HP 200, Attack 60, Defense 38, Speed 30 (slower than everyone). Blurb (the user's, in `w`'s format): "up 3141 days, 2 users, load average: 64.00, 64.00, 64.00" (two users: you and someone else; every core pegged by the miner). Intro: the default "A wild UNPATCHED SERVER appeared!". Moves, all aimed at the Responder but one, with the user's lines where noted:
+
+| Move | Effect | Flavour line | Sound |
+|---|---|---|---|
+| Invoice.pdf.exe | damage, power 80, accuracy 70, critical 15% (ransomware in an email attachment) | Accounting opened it. Everything is .locked now. | `outage` |
+| Cryptominer | plants a Cryptominer (4% a Turn), accuracy 90 | Why is the CPU fan always so noisy? (the user's) | `overload` |
+| Skip reboot | Defense up | Some say half the data is stored in RAM-only (the user's) | `shield` |
+| Port scan | damage, power 50, accuracy 95 | Knock knock! (the user's) | `ping` |
+
+Port scan was meant to lower Defense; with only one damaging Move no stat or drain tuning let careful play beat spamming (the drain punishes long fights and the hits are rare but huge), so it deals damage (the user's call, session 26).
 
 ### Responders
 
@@ -148,27 +162,27 @@ Every Opponent must be a fight (spamming one attack wins about half the time at 
 | Heisenbug | 35–45% | 35–45% | 80–88% | 88–95% |
 | Fork Bomb | 35–50% | 40–55% | 65–80% | 85–95% |
 | Expired Cert | 5–25% | 30–45% | 55–70% | 88–95% |
-| DNS | 30–45% | 40–52% | 80–90% | 88–95% |
+| Unpatched Server | 30–45% | 40–52% | 80–90% | 88–95% |
 
-The reference measured (bisect / hotfix / careful / + Items): Bug 39 / 45 / 84 / 92, Heisenbug 37 / 44 / 84 / 93, Fork Bomb 40 / 51 / 76 / 89, Expired Cert 14 / 40 / 61 / 92, DNS 35 / 49 / 87 / 94. A different random number generator moves these by up to about ±2 points, so Bug's Friday hotfix (45%) may land just outside its range.
+The Unpatched Server took over DNS's targets (session 26). The reference measured (bisect / hotfix / careful / + Items): Bug 39 / 45 / 84 / 92, Heisenbug 37 / 44 / 84 / 93, Fork Bomb 40 / 51 / 76 / 89, Expired Cert 14 / 40 / 61 / 92, DNS 35 / 49 / 87 / 94. A different random number generator moves these by up to about ±2 points, so Bug's Friday hotfix (45%) may land just outside its range.
 
-Measured in the rebuild (seeds 0–2999, sfc32): Bug 39.1 / 46.5 / 82.6 / 91.9, Heisenbug 36.2 / 45.4 / 81.7 / 93.8, Fork Bomb 40.6 / 50.6 / 76.4 / 88.3, Expired Cert 15.0 / 40.3 / 61.3 / 92.7, DNS 34.4 / 50.4 / 86.5 / 93.9. Bug's and the Heisenbug's Friday hotfix land just above 45%: that's sampling noise around the true rates (30,000 Battles give 45.9% and 44.7%), not a rules difference, so the content stays as it is.
+Measured in the rebuild (seeds 0–2999, sfc32): Bug 39.1 / 46.5 / 82.6 / 91.9, Heisenbug 36.2 / 45.4 / 81.7 / 93.8, Fork Bomb 40.6 / 50.6 / 76.4 / 88.3, Expired Cert 15.0 / 40.3 / 61.3 / 92.7, DNS 34.4 / 50.4 / 86.5 / 93.9. Bug's and the Heisenbug's Friday hotfix land just above 45%: that's sampling noise around the true rates (30,000 Battles give 45.9% and 44.7%), not a rules difference, so the content stays as it is. The Unpatched Server (session 26): 36.1 / 51.2 / 85.4 / 94.6; the retired DNS's numbers stay above for the record.
 
 ### The SysAdmin's balance
 
 Strategies: **spam** kill -9 or Ad-hoc fix; **careful:** systemctl restart below 40% HP, Automate once, otherwise kill -9; **careful + Items:** the same, plus etckeeper on a lowered stage or confusion, Coffee when low and out of restarts, and a Bug Tracker below 25%.
 
-The SysAdmin has **matchups** (the user's call, session 15): stat tuning can't put it inside Tux's ranges everywhere, because careful play adds little over spamming (no Defense up, one small heal), and its Moves counter three Opponents: kill -9 ignores the Heisenbug's Evasion, the Automation ignores the Expired Cert's Defense wall and Attack drop, and its Defense shrugs off the Fork Bomb. So the Bug and DNS are tuned to be a fight and winnable with good play, and the other three are easy for it, by design.
+The SysAdmin has **matchups** (the user's call, session 15): stat tuning can't put it inside Tux's ranges everywhere, because careful play adds little over spamming (no Defense up, one small heal), and its Moves counter three Opponents: kill -9 ignores the Heisenbug's Evasion, the Automation ignores the Expired Cert's Defense wall and Attack drop, and its Defense shrugs off the Fork Bomb. So the Bug and DNS were tuned to be a fight and winnable with good play, and the other three are easy for it, by design. The Unpatched Server (session 26) is tuned for Tux; the SysAdmin's Defense blunts its hits, so it's an easy matchup for him too.
 
 | Opponent | Spam kill -9 | Spam Ad-hoc fix | Careful | Careful + Items |
 |---|---|---|---|---|
 | Bug | 35–50% | 40–52% | 65–80% | 85–95% |
-| DNS | 40–52% | 40–52% | 75–88% | 85–95% |
+| Unpatched Server | 50–65% | 48–62% | 95–100% | 95–100% |
 | Expired Cert | 25–45% | 35–52% | 95–100% | 95–100% |
 | Fork Bomb | 65–85% | 55–75% | 92–100% | 95–100% |
 | Heisenbug | 60–80% | 35–50% | 90–100% | 95–100% |
 
-Measured (seeds 0–2999): Bug 39.3 / 45.7 / 71.7 / 89.5, DNS 47.9 / 48.2 / 80.5 / 86.0, Expired Cert 34.3 / 46.1 / 100 / 99.0, Fork Bomb 74.3 / 64.2 / 97.9 / 99.8, Heisenbug 69.3 / 42.7 / 95.4 / 97.9. More PP or Coffee changes nothing: Battles last about 6–8 Turns.
+Measured (seeds 0–2999): Bug 39.3 / 45.7 / 71.7 / 89.5, Unpatched Server 60.0 / 56.4 / 99.8 / 99.0 (the retired DNS: 47.9 / 48.2 / 80.5 / 86.0), Expired Cert 34.3 / 46.1 / 100 / 99.0, Fork Bomb 74.3 / 64.2 / 97.9 / 99.8, Heisenbug 69.3 / 42.7 / 95.4 / 97.9. More PP or Coffee changes nothing: Battles last about 6–8 Turns.
 
 ### The Product Owner's balance
 
@@ -179,12 +193,12 @@ Like the SysAdmin he has matchups: his Moves undo the Expired Cert's Defense wal
 | Opponent | Spam Escalate | Careful | Careful + Items |
 |---|---|---|---|
 | Bug | 30–45% | 60–75% | 85–95% |
-| DNS | 35–50% | 60–75% | 85–95% |
+| Unpatched Server | 55–70% | 85–95% | 95–100% |
 | Heisenbug | 30–45% | 58–72% | 85–95% |
 | Expired Cert | 35–50% | 92–100% | 95–100% |
 | Fork Bomb | 62–80% | 95–100% | 95–100% |
 
-Measured (seeds 0–2999): Bug 35.8 / 66.3 / 90.9, DNS 42.3 / 65.4 / 91.9, Heisenbug 35.0 / 65.1 / 89.1, Expired Cert 40.7 / 97.6 / 99.6, Fork Bomb 71.2 / 99.3 / 100.
+Measured (seeds 0–2999): Bug 35.8 / 66.3 / 90.9, Unpatched Server 63.0 / 91.1 / 99.7 (an easy matchup, like the SysAdmin's: tuned for Tux; the retired DNS: 42.3 / 65.4 / 91.9), Heisenbug 35.0 / 65.1 / 89.1, Expired Cert 40.7 / 97.6 / 99.6, Fork Bomb 71.2 / 99.3 / 100.
 
 ## Presentation
 
@@ -213,13 +227,13 @@ The bottom panel (confirmed by the user in session 3):
 
 ### Sprites
 
-Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: one frame per pose and Mood, all frames in a sheet the same size and anchored alike ([ADR 0004](adr/0004-combatant-sprites-are-image-files.md)). Frames are about 60×55, no taller (the Opponent's top comes within 2 pixels of the ♪ icon); the Heisenbug is 72 wide to fit its copy, and DNS, the boss, is 56×64, as tall as the screen allows above its platform (accepted as big enough in session 6). Arenas, Weather, effects, Status marks and UI chrome are drawn by code.
+Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: one frame per pose and Mood, all frames in a sheet the same size and anchored alike ([ADR 0004](adr/0004-combatant-sprites-are-image-files.md)). Frames are about 60×55, no taller (the Opponent's top comes within 2 pixels of the ♪ icon); the Heisenbug is 72 wide to fit its copy, and DNS, the retired boss, is 56×64, as tall as the screen allows above its platform (accepted as big enough in session 6). The Unpatched Server, the boss, is 56×51: a boxy top that tall would cover the ♪ and speaker icons, so it is wider and squatter instead. Arenas, Weather, effects, Status marks and UI chrome are drawn by code.
 
 **Art direction** (chosen in session 3, [ADR 0005](adr/0005-sprites-are-pixelled-as-text-grids.md)): every sheet is pixelled by hand as character grids with a palette legend, in `art/<id>.ts` (exporting the camel-cased id, e.g. `forkBomb`); `bun tools/sprites.ts` writes them to `src/sprites/`. Gen 3 front-sprite style: a 1-pixel dark outline, shading lit from the top left, a cool rim light on the unlit right edge where a sprite is dark (so it stands out against dark Arenas), at most about 16 colours per sheet.
 
 ### Battlefield
 
-- **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name (words 4 pixels apart, tighter than monogram's space, so EXPIRED CERT clears its Level), the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage, Confused, Automation and Out of scope tags (`ATK+1 DEF-2 CONF CRON OOS`, or `A+1 D-2 ? * X` where that doesn't fit). Tux's box has a decorative UPTIME bar (always 90% full).
+- **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name (words 4 pixels apart, tighter than monogram's space, so EXPIRED CERT clears its Level), the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage, Confused, Automation and Out of scope tags (`ATK+1 DEF-2 CONF CRON MINE OOS`, or `A+1 D-2 ? * $ X` where that doesn't fit). A name too wide beside its Level (UNPATCHED SERVER) is drawn in the 3×5 font, the user's call in session 26 (`drawName()` in `src/draw.ts`). Tux's box has a decorative UPTIME bar (always 90% full).
 - **Arenas** (cycled from the Menu or `b`: RANDOM, Server room, NOC, 3 AM, Route 404, The Cloud, then RANDOM again; a Toast names the new one, with its Weather if that's on). RANDOM, the default since session 12, picks one of the five for each Battle when the Chooser opens (or when the Battle starts, if the URL skips the Chooser), all equally likely; the Battle keeps the Arena the Chooser showed. Switching to RANDOM picks a new one at once, different from the one showing. Its Toast reads "Random Arena: NOC" (the longest, "Random Arena: The Cloud · outage storms", just fits), and the Menu shows "Now: random (NOC)". The pick uses a random number generator of its own, so it never changes a Battle's rolls.
   - Server room: racks with blinking LEDs.
   - NOC: a wall of monitors graphing prod; every hit spikes the graphs red and drops the SLA panel from 99.9% to 97.3% for a moment.
@@ -234,8 +248,9 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
   - Heisenbug: a violet beetle with a wave function across its shell and a dithered copy of itself beside it.
   - Fork Bomb: a round black bomb with a lit fuse, angry eyes and a toothy grin, with two smaller forks crowding in behind it.
   - Expired Cert: a yellowed certificate with a dog-eared corner, a red notAfter line, a wax seal with ribbons and a bored stare.
-  - DNS: a dark wireframe globe with glaring eyes and a jagged grin, wearing the gold crown of the root zone, drawn bigger than the others.
-- **Idle animation:** Tux bobs, blinks now and then, and gives a quick double flap of his near flipper every few seconds. Every Opponent bobs and blinks and moves in its own way: the Bug wiggles its legs, the Heisenbug's copy drifts out and back, the Fork Bomb's spark flickers (and it bobs faster), the Expired Cert's ribbons flutter (and it drifts slowly), DNS spins.
+  - Unpatched Server (the boss, session 26): an old yellowed beige tower turned three-quarters toward the Responder, its front panel a face: drive bays as glaring amber LED eyes under angry brows, a vent grille as a jagged grin, a floppy slot, a yellow sticky note (a DO NOT REBOOT, suggested by marks), a cobweb in a corner, a fan grille on its side and a tangle of cables behind. Worried: brows up, a wobbly grille, a sweat drop; gloating: the grille gapes.
+  - DNS (retired): a dark wireframe globe with glaring eyes and a jagged grin, wearing the gold crown of the root zone, drawn bigger than the others.
+- **Idle animation:** Tux bobs, blinks now and then, and gives a quick double flap of his near flipper every few seconds. Every Opponent bobs and blinks and moves in its own way: the Bug wiggles its legs, the Heisenbug's copy drifts out and back, the Fork Bomb's spark flickers (and it bobs faster), the Expired Cert's ribbons flutter (and it drifts slowly), the Unpatched Server's HDD light flickers in uneven bursts as its side fan turns (DNS spun).
 - **Moods:** a Combatant whose HP bar is red (20% or less) looks worried: frown, raised brows and a sweat drop (Tux stops flapping). While Tux's bar is red, the Opponent gloats with a wide-open grin.
 - **Low-HP alarm:** while Tux's bar is red, the Arena pulses red twice a second, the way Gen 3 beeps at low HP; in the Server room every rack LED flashes red with it. It stops when the Outcome banner goes up.
 - **Status marks** last as long as the status does:
@@ -247,6 +262,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
   - Evasion raised: every 1.6 s it shimmers for 0.3 s, drawn as a checkerboard with the Arena showing through.
   - Automation: a small outlined cyan gear low beside it, on the side facing the other Combatant, ticking round every 0.5 s.
   - Out of scope: a small outlined yellow sticky note with a red ✕, at mid-height beside it on the side facing the other Combatant, lifting a pixel for 0.25 s every 2.2 s (`scopeNote()` in `src/marks.ts`).
+  - Cryptominer: a small outlined gold coin beside it on the side facing the other Combatant, between the Out of scope note's height and the gear's, spinning (its width steps full, narrow, edge, narrow); `coin()` in `src/marks.ts`, placed by `Field.minerSpot()`.
 
 ### Animation and effects
 
@@ -275,7 +291,13 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
     - Fork: while the Fork Bomb hops, mini Fork Bombs (a cool rim, angry eyes, a flickering fuse) burst out of it in three beats, 2, then 4, then 8, fanning out on two arcs on its side facing the Responder, clear of both status boxes; then they all zip back into it before the Attack-up pulse.
     - Observer effect: a magnifying glass with translucent glass slides in from the Responder's side and closes on the Heisenbug; it vanishes for 0.12 s and reappears 24 pixels towards the Responder, so the lens shows empty floor; the lens wobbles, searching, and drops away; the Heisenbug lunges from its new spot and slides back.
     - Midnight UTC: a clock strip beside the Expired Cert ticks green `23:59:58`, `23:59:59`, then `00:00:00` blinking red; a gold padlock next to it snaps open with gold sparks; both drop away, then it lunges.
-    - It's always DNS: the haiku types out on a dark card, `IT'S NOT DNS` / `THERE'S NO WAY IT'S DNS` / `IT WAS DNS` (the last line red), placed left of the Responder's status box at its top, over the Responder's body: the only place it fits without covering either face. It holds, drops away, then DNS lunges. The tiny font got `'` for it.
+    - The Unpatched Server's four (session 26; props in `src/opponent-props.ts`, built from the controller's concepts, judged from renders only):
+      - Invoice.pdf.exe: it hops; a white document with a paperclip and a red `PDF` label pops up left of it, under the Opponent's status box; the label glitches and turns `EXE`. It waits for the hit: the card flies into the Responder with two ghosts as the hit-stop starts and a gold padlock flashes over the Responder (files locked); on a miss it flies past.
+      - Cryptominer: a dark strip types `$ ./XMRIG` in green and a CPU bar under it fills from green to red while the server shudders; a gold coin then waits as the strike and, on the `mining` Event, arcs to where the Cryptominer mark appears (falling short and bouncing away on a miss). Planted: an amber sparkle and pulse.
+      - A Cryptominer tick: the coin spins up, small gold coins hop from the Responder over to the server, and the Responder flashes amber and shudders as its HP drains; no hit-stop. Sound `overload`.
+      - Skip reboot: a `REBOOT REQUIRED` card with `NOW` and `LATER` buttons; a cursor moves onto LATER and presses it, and the card drops away before the shield ring. It overlaps the Responder's sprite a little.
+      - Port scan: a dark card beside the Responder lists ports `22`, `80`, `443`, `3389`; a `>` probe steps down them, each turning grey `CLOSED` but 443, green `OPEN`; the card drops away and the server lunges.
+    - It's always DNS (DNS is retired, but the animation stays): the haiku types out on a dark card, `IT'S NOT DNS` / `THERE'S NO WAY IT'S DNS` / `IT WAS DNS` (the last line red), placed left of the Responder's status box at its top, over the Responder's body: the only place it fits without covering either face. It holds, drops away, then DNS lunges. The tiny font got `'` for it.
   - Item animations (session 21; a table by Item id in `src/item-animations.ts`, props in `src/item-props.ts`; props stay clear of the Opponent and both status boxes; Items without an entry hop):
     - VM Snapshot: four white viewfinder brackets close in on the Responder and the shutter fires (a white flash, the brackets blink); a dark `◀◀ 03:00` rewind strip appears beside it while the Responder flickers between cyan and magenta ghost frames (`ActorView.ghosts`), then the strip drops away before the heal sparkle.
     - Playbook: a dark `PLAY RECAP` card prints `OK=12` (green), `CHANGED=3` (yellow) and `FAILED=0` (grey) one by one while the Responder hops, then drops away before the reconverge sparkle.
@@ -360,7 +382,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 - GitHub Pages serves the build at https://martinlillebo.github.io/tuxbattle/, a project site beside the user's blog (`martinlillebo/blogg`, at `/blogg/`). The blog links to the game or embeds it in an iframe; it never carries a copy of the build.
 - `.github/workflows/pages.yml` runs on every push to `main`: Bun (pinned to the local version), `bun install --frozen-lockfile`, `bun run check`, then deploys `dist/`. A red check deploys nothing, so the live site stays on the last green push.
 - The Pages source in the repo's settings is "GitHub Actions".
-- **Link previews** (session 23): `index.html` carries a description, Open Graph tags and `twitter:card` (`summary_large_image`), and a favicon: Tux's face, 32×32 pixels of his `rest` frame at 2× (`public/favicon.png`, bundled with a hashed name). The preview image is a Battle screenshot at 5× (1200×800: Tux against DNS after git bisect, `public/og.png`), copied unhashed into `dist/` by the build, since Open Graph wants an absolute URL: `og:url` and `og:image` name `https://martinlillebo.github.io/tuxbattle/`, so a move to another domain must change them (the rest of the build stays relative). `bun tools/link-preview.ts` regenerates both images.
+- **Link previews** (session 23): `index.html` carries a description, Open Graph tags and `twitter:card` (`summary_large_image`), and a favicon: Tux's face, 32×32 pixels of his `rest` frame at 2× (`public/favicon.png`, bundled with a hashed name). The preview image is a Battle screenshot at 5× (1200×800: Tux against the Unpatched Server after git bisect, `public/og.png`; until session 26 against DNS), copied unhashed into `dist/` by the build, since Open Graph wants an absolute URL: `og:url` and `og:image` name `https://martinlillebo.github.io/tuxbattle/`, so a move to another domain must change them (the rest of the build stays relative). `bun tools/link-preview.ts` regenerates both images.
 
 ## Quality
 
@@ -374,7 +396,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 
 ## Status
 
-Updated with every change. Last updated 2026-12-07, in session 25. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
+Updated with every change. Last updated 2026-12-07, in session 26. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
 
 | Area | Status |
 |---|---|
@@ -395,6 +417,7 @@ Updated with every change. Last updated 2026-12-07, in session 25. What earlier 
 | A light `cling` for presses that set off no other sound | Done (session 22), not yet heard by the user: `cling` in `src/audio/sfx.ts`, `Game.click()` in `src/game.ts`, called from the scenes |
 | Link previews: description, Open Graph tags with a screenshot, a favicon of Tux's face | Done (session 23), checked by the smoke test; not yet seen in a real chat preview: `index.html`, `public/`, `tools/link-preview.ts` |
 | Move animations for Fork, Observer effect, Midnight UTC and It's always DNS; `$`, `*`, `~` and `'` in the tiny font | Done (session 23), judged from renders only; not yet seen by the user: `src/move-animations.ts`, `src/opponent-props.ts` |
+| The Unpatched Server, the new boss, and DNS retired (kept in the code, out of play): content, the Cryptominer rule (`MINE` tag, a coin mark), a beige-tower sprite with an HDD/fan idle, animations for all four Moves and the tick, long names in the 3×5 font, balance (Tux in DNS's old targets; easy for the SysAdmin and the Product Owner) | Done (session 26), designed with the user; the sprite and animations judged from renders only, not yet seen in play: `src/content.ts`, `src/battle.ts`, `src/model.ts`, `art/unpatched_server.ts`, `src/move-animations.ts`, `src/opponent-props.ts`, `src/marks.ts`, `src/animations.ts`, `src/draw.ts` (`drawName`) |
 | Product Owner, the third Responder (v1): content, Out of scope and two-stage Moves, sent-out lines per Responder, the `OOS` tag and sticky-note mark, balance, a sprite at a Kanban board, animations for Set up a meeting and Out of scope | Done as a v1 (session 24), built while the user was away: judged from renders and the balance tool only, not yet played or seen by the user. `src/content.ts`, `src/battle.ts`, `src/model.ts`, `art/product_owner.ts`, `src/move-animations.ts`, `src/props.ts`, `tools/balance.ts` |
 | The Product Owner's sprite hand-pixelled (a three-quarter back view, the board redrawn); Move animations for Reprioritise (a ticket ticking to P0) and Escalate (an org chart whose CTO box flies at the Opponent); Item animations for Team pizza and Retro; a shorter Set up a meeting line | Done (session 25). The user saw the sprite and the Move animations in play (Escalate's envelope became the CTO box after that); the Item animations are judged from renders only: `art/product_owner.ts`, `src/move-animations.ts`, `src/props.ts`, `src/item-animations.ts`, `src/item-props.ts` |
 
@@ -410,7 +433,9 @@ Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`
 2. Play session 21's and session 23's animations in a real Battle (Phishing against the Bug, and each other Opponent's signature: Fork, Observer effect, Midnight UTC, It's always DNS; the VM Snapshot and Playbook as Tux; etckeeper as the SysAdmin) and note anything off. Open points from session 23's renders: the eight Fork copies crowd each other a little; the DNS haiku card covers the Responder's body (not checked over the SysAdmin). Listen to session 22's `cling` too: its loudness and pitch are untested by ear (it peaks at 0.25, about a third of `hit`).
 3. The **Backlog** (below).
 
-**Next up 0, before the above: the user reviews the Product Owner v1** (session 24, built while he was away). Play him against each Opponent (`?responder=product_owner`). Things for him to judge:
+**Next up 0: the user plays the Unpatched Server** (session 26): its sprite in play, the four Move animations, the coin mark and the tick, the tiny-font name in the status box and the Chooser, and whether it feels like a boss (balance is from the tool only).
+
+**Next up 0b: the user reviews the Product Owner v1** (session 24, built while he was away). Play him against each Opponent (`?responder=product_owner`). Things for him to judge:
 - **Reprioritise** lowers Defense, not Attack (it had the same effect as Set up a meeting).
 - Both stage Moves change **two stages**, and Set up a meeting ignores Evasion.
 - The **sprite** (hand-pixelled in session 25; 22 colours; worried frames seen only on the frames sheet).
@@ -455,7 +480,6 @@ Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin
 ### Backlog
 
 - More Responders (the user's plan): roles such as SysAdmin and Tech Lead. Suggested in session 24 (not chosen yet): a **Vibe Coder** (Level `10x`; fast and fragile; Ask the agent, a random outcome: a big hit, a heal, confusing himself or nothing; Accept all, `git commit -n` (Attack up, Defense down), `git reset --hard` (heal); Bag: Fresh chat, Touch grass, Bug Tracker; from behind on a beanbag with headphones). The Chooser has six rows and doesn't scroll: four Responders fit, but `1`–`4` reach only the first four. Earlier ideas: Ferris (Rust), Go Gopher, Puffy (OpenBSD), Beastie (BSD), Moby Dock (Docker), Phippy (Kubernetes).
-- An **Unpatched Server** Opponent (suggested in session 24): slow and tanky, SEV1; Heartbleed, Shellshock, Cryptominer (a lasting drain on the Responder, the Automation turned around, cured by reconverging), Do not reboot (Defense up). Its name must fit the status box: "EOL Server" or "CentOS 6". The Chooser's six Opponent rows are full (RANDOM and five), so a sixth Opponent needs scrolling first.
 - A Tux back sprite (Gen 3 convention; the user's call, since Tux's face is his charm). (Every Item has its own animation since session 21.)
 - More Opponents: Race Condition, Zombie Process, Technical Debt, each with a signature Move animation (every Opponent has one since session 23).
 - A smarter Opponent AI; types and effectiveness; a meaningful Speed stat.

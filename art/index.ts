@@ -10,6 +10,7 @@ import { productOwner } from "./product_owner";
 import { sysadmin } from "./sysadmin";
 import { tracker } from "./tracker";
 import { tux } from "./tux";
+import { unpatchedServer } from "./unpatched_server";
 
 export const ART: Record<SheetName, Art> = {
   tux,
@@ -21,4 +22,5 @@ export const ART: Record<SheetName, Art> = {
   expired_cert: expiredCert,
   dns,
   tracker,
+  unpatched_server: unpatchedServer,
 };

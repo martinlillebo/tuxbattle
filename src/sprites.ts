@@ -12,6 +12,7 @@ import SHEETS_JSON from "./sprites/sheets.json";
 import sysadminUrl from "./sprites/sysadmin.png";
 import trackerUrl from "./sprites/tracker.png";
 import tuxUrl from "./sprites/tux.png";
+import unpatchedServerUrl from "./sprites/unpatched_server.png";
 
 /** One sheet per Combatant, plus the Bug Tracker. */
 export type SheetName = CombatantId | "tracker";
@@ -35,6 +36,7 @@ const URLS: Record<SheetName, string> = {
   fork_bomb: forkBombUrl,
   expired_cert: expiredCertUrl,
   dns: dnsUrl,
+  unpatched_server: unpatchedServerUrl,
   tracker: trackerUrl,
 };
 

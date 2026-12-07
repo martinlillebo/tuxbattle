@@ -271,3 +271,34 @@ export function drawTiny(fb: Framebuffer, text: string, x: number, y: number, co
   if (shadow !== undefined) plot(1, 1, shadow);
   plot(0, 0, color);
 }
+
+/** How wide a name is in monogram, its words `space` pixels apart. */
+export function nameWidth(name: string, space = CHAR_WIDTH): number {
+  const words = name.split(" ");
+  return words.reduce((w, word) => w + textWidth(word), 0) + (words.length - 1) * space;
+}
+
+/**
+ * A name in monogram, (x, y) being the top left of its capitals, its words `space` pixels apart; a name wider than
+ * `width` is drawn in the 3×5 font instead, its bottom level with monogram's capitals (UNPATCHED SERVER).
+ */
+export function drawName(
+  fb: Framebuffer,
+  name: string,
+  x: number,
+  y: number,
+  width: number,
+  color: Color,
+  shadow?: Color,
+  space = CHAR_WIDTH,
+): void {
+  if (nameWidth(name, space) > width) {
+    drawTiny(fb, name, x, y + 2, color, shadow);
+    return;
+  }
+  let at = x;
+  for (const word of name.split(" ")) {
+    drawText(fb, word, at, y, color, shadow);
+    at += textWidth(word) + space;
+  }
+}

@@ -25,4 +25,8 @@ test("status tags shorten when they don't fit", () => {
   c.outOfScope = true;
   expect(statusTags(c)).toBe("ATK+1 DEF-2 CONF OOS");
   expect(statusTags(c, 12)).toBe("A+1 D-2 ? X");
+  c.outOfScope = false;
+  c.miner = 0.04;
+  expect(statusTags(c)).toBe("ATK+1 DEF-2 CONF MINE");
+  expect(statusTags(c, 12)).toBe("A+1 D-2 ? $");
 });

@@ -6,7 +6,7 @@ Tanken her er å leke med å se hva man kan lage gjennom å gå ganske uansvarli
 
 ## Intro
 
-A retro handheld-style battle in the browser. The player sends out Tux to deal with trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert, or DNS (it's always DNS).
+A retro handheld-style battle in the browser. The player sends out Tux to deal with trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert, or an Unpatched Server (up 3141 days).
 
 **Play it:** https://martinlillebo.github.io/tuxbattle/
 

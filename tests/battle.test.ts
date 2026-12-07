@@ -563,3 +563,83 @@ describe("the Product Owner's Moves", () => {
     expect(fixed(0.5).sendOut).toBe("Go! Tux!");
   });
 });
+
+describe("the Unpatched Server's Cryptominer", () => {
+  const { cryptominer } = MOVES;
+  const server = () => {
+    const b = new Battle({ rng: new FixedRandom(0.99), opponent: "unpatched_server" });
+    b.rng.int = (low) => low;
+    return b;
+  };
+  const IDLE = testMove("idle", "evasion_up");
+
+  test("plants a Cryptominer on the Responder, which can miss", () => {
+    const b = server();
+    const events = b.act(b.opponent, b.responder, cryptominer);
+    expect(events.at(-1)).toMatchObject({
+      kind: "mining",
+      subject: "RESPONDER",
+      text: "A cryptominer now runs on Tux's CPU!",
+    });
+    expect(b.responder.miner).toBe(cryptominer.amount);
+    const missing = server();
+    missing.rng.int = () => 99;
+    expect(kinds(missing.act(missing.opponent, missing.responder, cryptominer)).at(-1)).toBe("missed");
+    expect(missing.responder.miner).toBe(0);
+  });
+
+  test("runs from the next Turn's end on, after any Automation, ignoring stages", () => {
+    const b = server();
+    b.chooseOpponentMove = () => cryptominer;
+    const planted = kinds(b.playTurn(IDLE));
+    expect(planted).toContain("mining");
+    expect(planted).not.toContain("miner_ran");
+    b.chooseOpponentMove = () => IDLE;
+    b.responder.stages.defense = MAX_STAGE;
+    b.opponent.automation = 0.05;
+    const share = Math.round(b.responder.maxHp * cryptominer.amount);
+    const before = b.responder.hp;
+    const events = b.playTurn(IDLE);
+    expect(kinds(events).slice(-2)).toEqual(["automation_ran", "miner_ran"]);
+    expect(events.at(-1)).toMatchObject({ subject: "RESPONDER", text: `The cryptominer runs! Tux lost ${share} HP.` });
+    expect(b.responder.hp).toBe(before - share);
+  });
+
+  test("reconverging removes it, before it runs that Turn", () => {
+    const b = server();
+    b.chooseOpponentMove = () => IDLE;
+    b.responder.miner = cryptominer.amount;
+    expect(b.itemHasEffect(playbook)).toBe(true);
+    const events = b.useItem(playbook);
+    expect(b.responder.miner).toBe(0);
+    expect(kinds(events)).not.toContain("miner_ran");
+    expect(b.itemHasEffect(playbook)).toBe(false);
+  });
+
+  test("can make the Responder faint", () => {
+    const b = server();
+    b.chooseOpponentMove = () => IDLE;
+    b.responder.miner = cryptominer.amount;
+    b.responder.hp = 1;
+    const events = b.playTurn(IDLE);
+    expect(kinds(events).slice(-3)).toEqual(["miner_ran", "fainted", "message"]);
+    expect(b.outcome).toBe("lost");
+  });
+
+  test("planting it again fails, and the AI doesn't try", () => {
+    const b = server();
+    b.responder.miner = cryptominer.amount;
+    expect(texts(b.act(b.opponent, b.responder, cryptominer))).toContain("It's already mining!");
+    const ai = seeded(3);
+    ai.opponent.moves = [cryptominer, phishing];
+    ai.responder.miner = cryptominer.amount;
+    for (let i = 0; i < 30; i++) expect(ai.chooseOpponentMove().name).toBe("Phishing");
+  });
+
+  test("Out of scope turns it down", () => {
+    const b = new Battle({ rng: new FixedRandom(0.99), responder: "product_owner", opponent: "unpatched_server" });
+    b.responder.outOfScope = true;
+    expect(kinds(b.act(b.opponent, b.responder, cryptominer)).at(-1)).toBe("blocked");
+    expect(b.responder.miner).toBe(0);
+  });
+});

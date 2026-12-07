@@ -15,13 +15,14 @@ import {
   TAIL,
 } from "./chrome";
 import type { CombatantId } from "./content";
-import { blit, drawText, drawTiny, fillRect, hex, rotated, textWidth, tintRect, tinyWidth } from "./draw";
+import { blit, drawName, drawText, drawTiny, fillRect, hex, rotated, textWidth, tintRect, tinyWidth } from "./draw";
 import { Effects } from "./effects";
 import type { Finale } from "./finales";
 import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
 import type { Rect } from "./input";
 import {
   chevrons,
+  coin,
   confusion,
   DULL,
   dullAmount,
@@ -58,6 +59,8 @@ export interface ActorView {
   tilt?: number;
   /** The Automation's gear beside it, swollen and spun on while its tick plays; otherwise it ticks with the idle clock. */
   gear?: { scale: number; t: number };
+  /** The Cryptominer's coin, shown while a Cryptominer's Event plays (it popping in, or spinning fast) whatever the snapshot says: `size` 0 to 1, `t` the spin clock. */
+  miner?: { size: number; t: number };
   /** A frame an animation holds instead of the idle one (its Mood's variant where the sheet has one), such as the SysAdmin's `sip1`. */
   pose?: string;
   /** Faded copies drawn behind it, offset from it (a rewind's ghost frames). */
@@ -148,6 +151,14 @@ const IDLES: Record<CombatantId, Idle> = {
     bob: t % 1.6 < 0.8 ? -1 : 0,
   }),
   dns: (t) => ({ pose: withBlink(`spin${Math.floor(t / 0.35) % 4}`, t % 4.7 < 0.2), bob: t % 1.4 < 0.7 ? -1 : 0 }),
+  // the HDD light flickers in uneven bursts and the side fan turns
+  unpatched_server: (t) => ({
+    pose: withBlink(
+      [0.1, 0.25, 0.6, 0.75, 0.85].some((at) => Math.abs((t % 1.3) - at) < 0.05) ? "hdd" : "",
+      t % 4.3 < 0.2,
+    ),
+    bob: t % 1.8 < 0.9 ? -1 : 0,
+  }),
 };
 
 export type Mood = "" | "worried" | "gloat";
@@ -261,6 +272,13 @@ export class Field {
     return { x: x + r.w / 2 + facing * (r.w / 2 + 5), y: y + r.h * 0.8 };
   }
 
+  /** The middle of the Cryptominer's coin: beside the sprite whose top left is (x, y), facing the other Combatant, between the Out of scope note above and the gear below. */
+  minerSpot(side: Side, x = this.bounds(side).x, y = this.bounds(side).y): { x: number; y: number } {
+    const r = this.bounds(side);
+    const facing = side === "RESPONDER" ? 1 : -1;
+    return { x: x + r.w / 2 + facing * (r.w / 2 + 5), y: y + r.h * 0.63 };
+  }
+
   /** The frame for an idle time `t`, in the side's Mood: the Opponent gloats while the Responder's bar is red. */
   private pose(side: Side, t: number): { name: string; bob: number } {
     const low = (s: Side) => hpLevel(this.boxes[s].hp / this.shown[s].maxHp) === "low";
@@ -367,6 +385,10 @@ export class Field {
       const g = this.gearSpot(side, x, y);
       dots(gear(g.x, g.y, a.gear?.t ?? t, a.gear?.scale ?? 1));
     }
+    if (c.miner > 0 || a.miner) {
+      const m = this.minerSpot(side, x, y);
+      dots(coin(m.x, m.y, a.miner?.t ?? t, a.miner?.size ?? 1));
+    }
     if (c.outOfScope) dots(scopeNote(x + r.w / 2 + facing * (r.w / 2 + 5), y + r.h * 0.45, t));
   }
 
@@ -377,11 +399,8 @@ export class Field {
     const b = BOXES[side];
     const x = Math.round(b.x + view.dx);
     drawStatusBox(fb, x, b.y, BOX_WIDTH, b.h, b.tail);
-    let nameX = x + 6;
-    for (const word of c.name.toUpperCase().split(" ")) {
-      drawText(fb, word, nameX, b.y + 5, NAME, NAME_SHADOW);
-      nameX += textWidth(word) + NAME_SPACE;
-    }
+    const nameRoom = BOX_WIDTH - 7 - textWidth(c.level) - 4 - 6;
+    drawName(fb, c.name.toUpperCase(), x + 6, b.y + 5, nameRoom, NAME, NAME_SHADOW, NAME_SPACE);
     drawText(fb, c.level, x + BOX_WIDTH - 7 - textWidth(c.level), b.y + 5, NAME, NAME_SHADOW);
     drawHpBar(fb, x + BOX_WIDTH - 7 - 80, b.y + 16, 64, Math.max(0, view.hp) / c.maxHp);
     const numbers = `${Math.max(0, Math.round(view.hp))}/${c.maxHp}`;

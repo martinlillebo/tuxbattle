@@ -16,6 +16,8 @@ import {
   hit,
   hop,
   MISS_TEXT,
+  minePlanted,
+  minerTick,
   popOut,
   pulse,
   rockTracker,
@@ -58,6 +60,8 @@ const EVENT_COLORS: Partial<Record<BattleEvent["kind"], Color>> = {
   reconverged: hex("#b4ffbc"),
   automated: hex("#a8f0e0"),
   automation_ran: hex("#ffb4a8"),
+  mining: hex("#ffd890"),
+  miner_ran: hex("#ffb4a8"),
   descoped: hex("#ffe28a"),
   blocked: hex("#ffe28a"),
   stat_rose: hex("#b8dcff"),
@@ -75,6 +79,7 @@ const EVENT_SOUNDS: Partial<Record<BattleEvent["kind"], string>> = {
   fainted: "doom",
   fled: "fled",
   automation_ran: "cron",
+  miner_ran: "overload",
   blocked: "denied",
 };
 
@@ -697,6 +702,13 @@ export class BattleScene implements Scene {
         return;
       case "automation_ran":
         yield* automationTick(ctx, side, event);
+        return;
+      case "mining":
+        if (strike) yield* strike(true);
+        yield* minePlanted(ctx, side);
+        return;
+      case "miner_ran":
+        yield* minerTick(ctx, side, event);
         return;
       case "descoped":
         sparkle(ctx, side, TINTS.scope);

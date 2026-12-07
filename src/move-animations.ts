@@ -3,23 +3,36 @@
 import { type AnimationContext, hop, leap, lunge } from "./animations";
 import type { MoveId } from "./content";
 import { BOXES } from "./field";
-import { gear } from "./marks";
+import { coin, gear } from "./marks";
 import { isTargeted, type Move, type Side } from "./model";
 import {
+  ATTACHMENT_SIZE,
   CLOCK_DIM,
   CLOCK_GREEN,
   CLOCK_RED,
   CLOCK_SIZE,
   CLOCK_TIMES,
+  drawAttachment,
   drawClockStrip,
   drawHaikuCard,
+  drawLockedPadlock,
   drawMagnifier,
+  drawMinerTerm,
   drawMiniBomb,
   drawPadlock,
+  drawPortScan,
+  drawUpdateCard,
   forkSlots,
   HAIKU_CHARS,
   HAIKU_SIZE,
+  MINER_TERM_SIZE,
+  MINER_TEXT,
+  OPEN_PORT,
   PADLOCK_SIZE,
+  PORT_SIZE,
+  PORTS,
+  UPDATE_SIZE,
+  updateButtons,
 } from "./opponent-props";
 import { GOLD } from "./palette";
 import {
@@ -831,6 +844,199 @@ function* ctoStrike(
   f.props = [];
 }
 
+/** Invoice.pdf.exe: an email attachment pops up beside the user, `PDF` glitches into `EXE`, and it waits for the strike. */
+function* invoice(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
+  const { left, top } = termSpot(ctx, user, ATTACHMENT_SIZE.width, 38);
+  let shown = false;
+  let drop = -8;
+  let label = "PDF";
+  let glitch = 0;
+  f.props = [
+    (fb) => {
+      if (shown) drawAttachment(fb, left, top + drop, label, glitch);
+    },
+  ];
+  yield* all(
+    hop(a, 0.35),
+    (function* (): Script {
+      yield* sleep(0.1);
+      shown = true;
+      yield* tween(0.1, (p) => {
+        drop = Math.round(-8 * (1 - easeOut(p)));
+      });
+      yield* sleep(0.4);
+      for (const g of [1, 2, 1]) {
+        glitch = g;
+        yield* sleep(0.05);
+      }
+      glitch = 0;
+      label = "EXE";
+    })(),
+  );
+  a.dy = 0;
+  ctx.strike = (hits) => attach(ctx, left, top, foe, hits);
+}
+
+/** The attachment flies at the target with two ghosts: into it, where a padlock flashes over it as the hit lands, or past it on a miss. */
+function* attach(ctx: AnimationContext, x: number, y: number, target: Side, hits: boolean): Script {
+  const f = ctx.field;
+  const r = f.bounds(target);
+  const { width, height } = ATTACHMENT_SIZE;
+  const tx = (hits ? r.x + r.w / 2 : r.x - width - 12) - width / 2;
+  const ty = (hits ? r.y + r.h / 2 : r.y + r.h * 0.1) - height / 2;
+  const at = (t: number) => ({
+    x: Math.round(x + (tx - x) * Math.max(0, t)),
+    y: Math.round(y + (ty - y) * Math.max(0, t)),
+  });
+  yield* tween(0.2, (p) => {
+    const t = easeIn(p);
+    f.props = [
+      (fb) => {
+        for (const lag of [0.3, 0.15]) {
+          const g = at(t - lag);
+          drawAttachment(fb, g.x, g.y, "EXE", 0, true);
+        }
+        const g = at(t);
+        drawAttachment(fb, g.x, g.y, "EXE");
+      },
+    ];
+  });
+  f.props = [];
+  if (!hits) return;
+  const born = ctx.clock;
+  const cx = Math.round(r.x + r.w / 2 - PADLOCK_SIZE.width / 2);
+  const cy = Math.round(r.y + r.h / 2 - PADLOCK_SIZE.height / 2);
+  f.props = [
+    (fb) => {
+      const age = ctx.clock - born;
+      if (age < 0.4) drawLockedPadlock(fb, cx, cy, Math.floor(age / 0.1) % 2 === 1);
+    },
+  ];
+}
+
+/** Cryptominer: `$ ./XMRIG` is typed on a strip beside the user, a CPU bar fills to 100% as it shudders, and the strip waits for the strike. */
+function* cryptominer(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
+  const { left, top } = termSpot(ctx, user, MINER_TERM_SIZE.width, 44);
+  let typed = 0;
+  let cpu = 0;
+  f.props = [(fb) => drawMinerTerm(fb, left, top, typed, cpu)];
+  yield* tween(0.35, (p) => {
+    typed = Math.ceil(p * MINER_TEXT.length);
+  });
+  const toward = user === "RESPONDER" ? 1 : -1;
+  yield* tween(0.5, (p) => {
+    cpu = p;
+    a.dx = toward * Math.round(Math.sin(p * Math.PI * 12) * 1.5);
+  });
+  a.dx = 0;
+  ctx.strike = (hits) => mineCoin(ctx, user, foe, left, top, hits);
+}
+
+/** A gold coin arcs from the user to where the Cryptominer's mark will sit on the target, as the strip drops away; on a miss it falls short and bounces off. */
+function* mineCoin(ctx: AnimationContext, user: Side, target: Side, left: number, top: number, hits: boolean): Script {
+  const f = ctx.field;
+  const from = { x: f.bounds(user).x + f.bounds(user).w / 2, y: f.bounds(user).y + f.bounds(user).h * 0.4 };
+  const spot = f.minerSpot(target);
+  const toward = target === "RESPONDER" ? 1 : -1;
+  const to = hits ? spot : { x: from.x + (spot.x - from.x) * 0.55, y: spot.y + 14 };
+  let drop = 0;
+  let p = 0;
+  let bounce = -1;
+  const pos = () => {
+    if (bounce < 0) return { x: from.x + (to.x - from.x) * p, y: from.y + (to.y - from.y) * p - 30 * 4 * p * (1 - p) };
+    return { x: to.x + toward * 22 * bounce, y: to.y - 12 * 4 * bounce * (1 - bounce) - 6 * bounce };
+  };
+  f.props = [
+    (fb) => {
+      drawMinerTerm(fb, left, top + drop, MINER_TEXT.length, 1);
+      const c = pos();
+      for (const d of coin(c.x, c.y, ctx.clock, 1)) fb.set(d.x, d.y, d.color);
+    },
+  ];
+  yield* tween(0.45, (t) => {
+    p = easeIn(t) * 0.4 + t * 0.6;
+    drop = Math.round(30 * Math.max(0, t - 0.7) * 3.3);
+  });
+  p = 1;
+  if (!hits) {
+    yield* tween(0.35, (t) => {
+      bounce = t;
+    });
+  }
+  f.props = [];
+}
+
+/** Skip reboot: an update-reminder card pops up beside the user, a pointer moves onto LATER and presses it, and the card drops away. */
+function* skipReboot(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const { left, top } = termSpot(ctx, user, UPDATE_SIZE.width, 43);
+  const later = updateButtons(left, top).later;
+  const start = { x: left + UPDATE_SIZE.width / 2 - 8, y: top + 3 };
+  const end = { x: later.x + later.w / 2 - 1, y: later.y + 3 };
+  let shown = false;
+  let drop = -8;
+  let move = 0;
+  let pressed = false;
+  f.props = [
+    (fb) => {
+      if (!shown) return;
+      const pointer = { x: start.x + (end.x - start.x) * move, y: start.y + (end.y - start.y) * move };
+      drawUpdateCard(fb, left, top + drop, drop === -8 ? null : { x: pointer.x, y: pointer.y + drop }, pressed);
+    },
+  ];
+  yield* all(
+    hop(f.actors[user], 0.3),
+    (function* (): Script {
+      yield* sleep(0.05);
+      shown = true;
+      yield* tween(0.1, (p) => {
+        drop = Math.round(-8 * (1 - easeOut(p)));
+      });
+      yield* sleep(0.15);
+      yield* tween(0.4, (p) => {
+        move = easeOut(p);
+      });
+      yield* sleep(0.1);
+      pressed = true;
+      yield* sleep(0.15);
+    })(),
+  );
+  yield* tween(0.15, (p) => {
+    drop = Math.round(30 * easeIn(p));
+  });
+  f.props = [];
+}
+
+/** Port scan: a card lists ports 22, 80, 443 and 3389; a probe steps down them, each turning CLOSED except 443, which is OPEN; the card drops away and the user lunges. */
+function* portScan(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const box = BOXES.RESPONDER;
+  const left = box.x - 3 - PORT_SIZE.width;
+  const top = box.y;
+  let probe: number | null = null;
+  let drop = 0;
+  const results: ("closed" | "open" | undefined)[] = [];
+  f.props = [(fb) => drawPortScan(fb, left, top + drop, probe, results)];
+  for (let i = 0; i < PORTS.length; i++) {
+    probe = i;
+    yield* sleep(0.15);
+    results[i] = i === OPEN_PORT ? "open" : "closed";
+  }
+  probe = null;
+  yield* sleep(0.15);
+  yield* tween(0.12, (p) => {
+    drop = Math.round(30 * easeIn(p));
+  });
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
 export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   zero_day: {
     *play(ctx, user, move) {
@@ -855,6 +1061,10 @@ export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   reprioritise: { play: (ctx, user) => reprioritise(ctx, user) },
   escalate: { play: (ctx, user) => escalate(ctx, user) },
   automate: { play: (ctx, user) => automate(ctx, user) },
+  cryptominer: { play: (ctx, user) => cryptominer(ctx, user) },
+  skip_reboot: { play: (ctx, user) => skipReboot(ctx, user) },
+  port_scan: { play: (ctx, user, move) => portScan(ctx, user, move) },
+  invoice_exe: { play: (ctx, user) => invoice(ctx, user) },
   friday_hotfix: { play: (ctx, user, move) => fridayHotfix(ctx, user, move.sound), cuesOwnSound: true },
 };
 

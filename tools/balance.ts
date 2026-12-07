@@ -34,7 +34,7 @@ function careful(b: Battle): Move {
 function carefulWithItems(b: Battle): Move | Item {
   const t = b.responder;
   if (b.opponent.hp < b.opponent.maxHp * 0.25 && b.bag.bug_tracker) return ITEMS.bug_tracker;
-  if ((t.changedStages.some(([, s]) => s < 0) || t.confusedTurns) && b.bag.playbook) return ITEMS.playbook;
+  if ((t.changedStages.some(([, s]) => s < 0) || t.confusedTurns || t.miner) && b.bag.playbook) return ITEMS.playbook;
   if (t.hp < t.maxHp * 0.4 && !t.canUse(MOVES.patch) && b.bag.vm_snapshot) return ITEMS.vm_snapshot;
   return careful(b);
 }
@@ -50,7 +50,7 @@ function carefulSysAdmin(b: Battle): Move {
 function carefulSysAdminWithItems(b: Battle): Move | Item {
   const t = b.responder;
   if (b.opponent.hp < b.opponent.maxHp * 0.25 && b.bag.bug_tracker) return ITEMS.bug_tracker;
-  if ((t.changedStages.some(([, s]) => s < 0) || t.confusedTurns) && b.bag.etckeeper) return ITEMS.etckeeper;
+  if ((t.changedStages.some(([, s]) => s < 0) || t.confusedTurns || t.miner) && b.bag.etckeeper) return ITEMS.etckeeper;
   if (t.hp < t.maxHp * 0.4 && !t.canUse(MOVES.systemctl_restart) && b.bag.coffee) return ITEMS.coffee;
   return carefulSysAdmin(b);
 }
@@ -68,7 +68,7 @@ function carefulProductOwner(b: Battle): Move {
 function carefulProductOwnerWithItems(b: Battle): Move | Item {
   const t = b.responder;
   if (b.opponent.hp < b.opponent.maxHp * 0.25 && b.bag.bug_tracker) return ITEMS.bug_tracker;
-  if ((t.changedStages.some(([, s]) => s < 0) || t.confusedTurns) && b.bag.retro) return ITEMS.retro;
+  if ((t.changedStages.some(([, s]) => s < 0) || t.confusedTurns || t.miner) && b.bag.retro) return ITEMS.retro;
   if (t.hp < t.maxHp * 0.4 && b.bag.team_pizza) return ITEMS.team_pizza;
   return carefulProductOwner(b);
 }

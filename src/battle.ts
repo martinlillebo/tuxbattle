@@ -100,7 +100,7 @@ export class Battle {
     return fill(template, this.opponent.name, this.responder.name);
   }
 
-  /** A random Move, skipping ones that would be wasted: confusing a confused Responder, or pushing a stage too far. */
+  /** A random Move, skipping ones that would be wasted: confusing a confused Responder, a second Cryptominer, or pushing a stage too far. */
   chooseOpponentMove(): Move {
     const worthIt = this.opponent.moves.filter((move) => this.worthIt(move));
     return this.rng.choice(worthIt.length ? worthIt : this.opponent.moves);
@@ -109,6 +109,7 @@ export class Battle {
   private worthIt(move: Move): boolean {
     if (move.effect === "confuse") return this.responder.confusedTurns === 0;
     if (move.effect === "automate") return this.responder.automation === 0;
+    if (move.effect === "mine") return this.responder.miner === 0;
     const stage = STAGE_EFFECTS[move.effect];
     if (stage) {
       const who = stage.onTarget ? this.responder : this.opponent;
@@ -122,7 +123,11 @@ export class Battle {
       case "restore_hp":
         return this.responder.hp < this.responder.maxHp;
       case "reconverge":
-        return this.responder.confusedTurns > 0 || this.responder.changedStages.some(([, stage]) => stage < 0);
+        return (
+          this.responder.confusedTurns > 0 ||
+          this.responder.miner > 0 ||
+          this.responder.changedStages.some(([, stage]) => stage < 0)
+        );
       case "catch":
         return true;
     }
@@ -161,10 +166,14 @@ export class Battle {
 
   private turn(responderAction: () => BattleEvent[], responderFirst: boolean): BattleEvent[] {
     const automated = [this.responder, this.opponent].filter((c) => c.automation > 0);
+    const mined = [this.responder, this.opponent].filter((c) => c.miner > 0);
     const opponentMove = this.chooseOpponentMove();
     const actions = [responderAction, () => this.act(this.opponent, this.responder, opponentMove)];
     if (!responderFirst) actions.reverse();
-    actions.push(() => this.runAutomations(automated));
+    actions.push(
+      () => this.runAutomations(automated),
+      () => this.runMiners(mined),
+    );
     const events: BattleEvent[] = [];
     for (const action of actions) {
       events.push(...action(), ...this.checkFainted());
@@ -213,6 +222,7 @@ export class Battle {
       }
       case "reconverge":
         me.confusedTurns = 0;
+        me.miner = 0;
         for (const [stat, stage] of me.changedStages) me.setStage(stat, Math.max(0, stage));
         events.push(this.event(`${me.name} is back in its desired state!`, "reconverged", me));
         break;
@@ -311,6 +321,13 @@ export class Battle {
         target.automation = move.amount;
         events.push(this.event(`A cron job now runs against ${target.name}!`, "automated", target));
       }
+    } else if (move.effect === "mine") {
+      if (target.miner) {
+        events.push(this.event("It's already mining!"));
+      } else {
+        target.miner = move.amount;
+        events.push(this.event(`A cryptominer now runs on ${target.name}'s CPU!`, "mining", target));
+      }
     } else if (move.effect === "descope") {
       if (user.outOfScope) {
         events.push(this.event("It's already out of scope!"));
@@ -328,6 +345,16 @@ export class Battle {
       const lost = who.take(Math.max(1, Math.round(who.maxHp * who.automation)));
       return this.event(`The automation runs! ${who.name} lost ${lost} HP.`, "automation_ran", who);
     });
+  }
+
+  /** At the end of a Turn, after the Automations, each Cryptominer planted before it costs its host a share of its max HP. */
+  private runMiners(mined: Combatant[]): BattleEvent[] {
+    return mined
+      .filter((who) => who.miner > 0)
+      .map((who) => {
+        const lost = who.take(Math.max(1, Math.round(who.maxHp * who.miner)));
+        return this.event(`The cryptominer runs! ${who.name} lost ${lost} HP.`, "miner_ran", who);
+      });
   }
 
   damage(user: Combatant, target: Combatant, power: number, crit: boolean): number {

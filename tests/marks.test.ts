@@ -105,8 +105,8 @@ test("Evasion raised shows the Arena through the sprite during a shimmer", async
   expect(differences(plain, shimmer, 0, 160)).toBeGreaterThan(50);
 });
 
-test("? pixels show for Tux and DNS but never cover the icons or the Opponent's status box", async () => {
-  for (const opponent of ["bug", "dns"] as const) {
+test("? pixels show for Tux and the Unpatched Server but never cover the icons or the Opponent's status box", async () => {
+  for (const opponent of ["bug", "unpatched_server"] as const) {
     for (const side of ["RESPONDER", "OPPONENT"] as const) {
       const game = await headlessGame({ opponent });
       settle(game);
@@ -173,4 +173,37 @@ test("a hit flash stays solid: no checkerboard holes, no ?, chevrons or glint ov
   }
   expect(n).toBeGreaterThan(0);
   expect(outside).toBe(0);
+});
+
+test("the Cryptominer's coin shows while miner > 0 and never covers the icons or the Responder's status box", async () => {
+  for (const responder of ["tux", "sysadmin"] as const) {
+    for (const side of ["RESPONDER", "OPPONENT"] as const) {
+      const game = await headlessGame({ opponent: "unpatched_server", responder });
+      settle(game);
+      const field = (game.scene as BattleScene).field;
+      let seen = 0;
+      for (let t = 0.05; t < 0.7; t += 0.05) {
+        const plain = new Framebuffer();
+        field.draw(plain, t, false);
+        field.shown[side].miner = 0.04;
+        const fb = new Framebuffer();
+        field.draw(fb, t, false);
+        field.shown[side].miner = 0;
+        const own = BOXES[side];
+        // its own status box gains a MINE tag in its tag row
+        const rects = [...Object.values(ICONS), { x: own.x, y: own.y, w: BOX_WIDTH, h: own.h }];
+        const other = BOXES.RESPONDER;
+        if (side === "OPPONENT") rects.push({ x: other.x, y: other.y, w: BOX_WIDTH, h: other.h });
+        for (let y = 0; y < fb.height; y++) {
+          for (let x = 0; x < fb.width; x++) {
+            if (fb.pixels[y * fb.width + x] === plain.pixels[y * fb.width + x]) continue;
+            if (x >= own.x && x < own.x + BOX_WIDTH && y >= own.y + 26 && y < own.y + 34) continue;
+            seen++;
+            for (const r of rects) expect(x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h).toBe(false);
+          }
+        }
+      }
+      expect(seen).toBeGreaterThan(0);
+    }
+  }
 });

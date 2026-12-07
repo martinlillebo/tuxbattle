@@ -179,6 +179,51 @@ export function gear(x: number, y: number, t: number, scale = 1): Dot[] {
   return [...[...edge].flatMap((k) => at(k, OUTLINE)), ...[...body].flatMap((k) => at(k, GEAR))];
 }
 
+export const COIN = hex("#ffd030");
+export const COIN_SHADE = hex("#b88a10");
+/** How long the Cryptominer's coin holds each of its four widths (full, narrow, edge, narrow). */
+export const COIN_STEP = 0.15;
+const COIN_WIDTHS = [9, 5, 2, 5];
+
+/** The Cryptominer's mark: a gold coin centred on (x, y), 9 pixels tall, spinning about its upright axis, with a dark outline; `size` (0 to 1) pops it in. */
+export function coin(x: number, y: number, t: number, size = 1): Dot[] {
+  const step = Math.floor(t / COIN_STEP) % COIN_WIDTHS.length;
+  const rx = ((COIN_WIDTHS[step] ?? 9) / 2) * size;
+  const ry = 4.5 * size;
+  const out: Dot[] = [];
+  const [cx, cy] = [Math.round(x), Math.round(y)];
+  for (let dy = -6; dy <= 6; dy++) {
+    for (let dx = -6; dx <= 6; dx++) {
+      const d = (dx / (rx + 0.5)) ** 2 + (dy / (ry + 0.5)) ** 2;
+      if (d > 1.35) continue;
+      const inside = (dx / rx) ** 2 + (dy / ry) ** 2 <= 1;
+      if (!inside) {
+        if (d <= 1.35 && rx > 0.4) out.push({ x: cx + dx, y: cy + dy, color: OUTLINE });
+        continue;
+      }
+      const rim = (dx / (rx - 1)) ** 2 + (dy / (ry - 1)) ** 2 > 1 && rx >= 3;
+      const mark = step === 0 && size === 1 && dx === 0 && dy >= -2 && dy <= 2;
+      out.push({ x: cx + dx, y: cy + dy, color: rim || mark ? COIN_SHADE : COIN });
+    }
+  }
+  return out;
+}
+
+/** A tiny gold coin, 3 pixels across, its top left at (x, y). */
+export function miniCoin(x: number, y: number): Dot[] {
+  const [cx, cy] = [Math.round(x), Math.round(y)];
+  const out: Dot[] = [];
+  for (let dy = -1; dy <= 3; dy++) {
+    for (let dx = -1; dx <= 3; dx++) {
+      const inside = dx >= 0 && dx <= 2 && dy >= 0 && dy <= 2;
+      const edge = !inside && (dx === 1 || dy === 1) && dx >= -1 && dy >= -1 && dx <= 3 && dy <= 3;
+      if (inside) out.push({ x: cx + dx, y: cy + dy, color: dx === 1 && dy === 1 ? COIN_SHADE : COIN });
+      else if (edge) out.push({ x: cx + dx, y: cy + dy, color: OUTLINE });
+    }
+  }
+  return out;
+}
+
 const QUESTION = ["##.", "..#", ".#.", "...", ".#."];
 const OUTLINE = SILHOUETTE;
 

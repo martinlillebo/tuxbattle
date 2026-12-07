@@ -1,7 +1,7 @@
 /** The bottom panel, Gen 3 style: battle text typed into a dialog box, the Action buttons, and the lists. */
 
 import { BUTTONS, type ButtonStyle, buttonFace, DIALOG_BOX, drawBox, drawButton, MENU_BOX, PROMPT_BOX } from "./chrome";
-import { CHAR_WIDTH, drawText, hex, textWidth, wrap } from "./draw";
+import { CHAR_WIDTH, drawName, drawText, hex, textWidth, wrap } from "./draw";
 import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
 import { contains, type Rect } from "./input";
 import { DARK_TEXT, WHITE } from "./palette";
@@ -311,7 +311,7 @@ export function drawEntryList(
     const r = rects[i] as Rect;
     const y = r.y + 2;
     if (i === cursor) drawText(fb, "▶", r.x + 2 + (nudged ? 1 : 0), y, DARK_TEXT, DARK_SHADOW);
-    drawText(fb, e.label, r.x + 10, y, e.enabled ? DARK_TEXT : DISABLED, e.enabled ? DARK_SHADOW : undefined);
+    drawName(fb, e.label, r.x + 10, y, r.w - 10, e.enabled ? DARK_TEXT : DISABLED, e.enabled ? DARK_SHADOW : undefined);
   });
 }
 

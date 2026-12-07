@@ -196,5 +196,27 @@
       7,
       14
     ]
+  },
+  "unpatched_server": {
+    "frames": [
+      "rest",
+      "blink",
+      "hdd",
+      "hdd-blink",
+      "worried-rest",
+      "worried-blink",
+      "worried-hdd",
+      "worried-hdd-blink",
+      "gloat-rest",
+      "gloat-blink",
+      "gloat-hdd",
+      "gloat-hdd-blink"
+    ],
+    "width": 56,
+    "height": 51,
+    "anchor": [
+      24,
+      50
+    ]
   }
 }

@@ -25,6 +25,7 @@ export type Effect =
   | "evasion_up"
   | "confuse"
   | "automate"
+  | "mine"
   | "descope";
 
 /** Effects that change a stage: the stat, by how much, and whether it changes the target's stage or the user's own. */
@@ -38,7 +39,7 @@ export const STAGE_EFFECTS: Partial<Record<Effect, { stat: Stat; change: 1 | -1;
 
 /** Effects aimed at the target, which can therefore miss. */
 export function isTargeted(effect: Effect): boolean {
-  return effect === "damage" || effect === "confuse" || STAGE_EFFECTS[effect]?.onTarget === true;
+  return effect === "damage" || effect === "confuse" || effect === "mine" || STAGE_EFFECTS[effect]?.onTarget === true;
 }
 
 export type ItemEffect = "restore_hp" | "reconverge" | "catch";
@@ -59,6 +60,8 @@ export type EventKind =
   | "reconverged"
   | "automated"
   | "automation_ran"
+  | "mining"
+  | "miner_ran"
   | "descoped"
   | "blocked"
   | "catch_shake"
@@ -76,7 +79,7 @@ export interface Move {
   readonly critChance: number;
   /** Uses per Battle, or null for unlimited. */
   readonly maxPp: number | null;
-  /** The fraction of max HP a heal restores, or an Automation takes each Turn. */
+  /** The fraction of max HP a heal restores, or an Automation or a Cryptominer takes each Turn. */
   readonly amount: number;
   /** Hits with its plain accuracy, whatever the target's Evasion stage. */
   readonly ignoresEvasion: boolean;
@@ -125,6 +128,8 @@ export class Combatant {
   confusedTurns = 0;
   /** The share of its max HP an Automation set up against it takes at the end of every Turn, or 0. */
   automation = 0;
+  /** The share of its max HP a Cryptominer planted on it takes at the end of every Turn, or 0. Reconverging removes it. */
+  miner = 0;
   /** Out of scope: the next Move aimed at it is turned down. */
   outOfScope = false;
   /** PP left, by Move id, for Moves that have PP. */
@@ -165,6 +170,7 @@ export class Combatant {
     copy.stages = { ...this.stages };
     copy.confusedTurns = this.confusedTurns;
     copy.automation = this.automation;
+    copy.miner = this.miner;
     copy.outOfScope = this.outOfScope;
     copy.pp = { ...this.pp };
     return copy;

@@ -69,9 +69,9 @@ test("back returns to the Responder step; in the Responder step it does nothing"
 });
 
 test("a fixed Opponent skips the Opponent step", async () => {
-  const game = await open({ opponent: "dns" });
+  const game = await open({ opponent: "unpatched_server" });
   press(game, "confirm");
-  expect(battleOf(game).battle.opponent.id).toBe("dns");
+  expect(battleOf(game).battle.opponent.id).toBe("unpatched_server");
 });
 
 test("a fixed Responder skips the Responder step, and back does nothing", async () => {
@@ -104,7 +104,7 @@ test("taps and hovers on entries", async () => {
   expect(chooser(game).cursor).toBe(3);
   expect(chooser(game).step).toBe("opponent");
   game.input({ pointer: { kind: "tap", ...row(5) } });
-  expect(battleOf(game).battle.opponent.id).toBe("dns");
+  expect(battleOf(game).battle.opponent.id).toBe("unpatched_server");
 });
 
 test("a tap outside the list goes back", async () => {
@@ -145,8 +145,8 @@ test("the Track restarts when the Battle starts, not when the Chooser opens", as
 });
 
 test("with a fixed Opponent, the Responder step shows it on its platform", async () => {
-  const game = await open({ opponent: "dns" });
+  const game = await open({ opponent: "unpatched_server" });
   advance(game, FRAME);
   expect(chooser(game).field.actors.OPPONENT.visible).toBe(true);
-  expect(chooser(game).field.shown.OPPONENT.id).toBe("dns");
+  expect(chooser(game).field.shown.OPPONENT.id).toBe("unpatched_server");
 });

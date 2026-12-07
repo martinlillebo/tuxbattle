@@ -62,6 +62,11 @@ const MOVE_DATA = {
   nxdomain: { name: "NXDOMAIN", effect: "damage", power: 50, accuracy: 95, flavor: "'** server can't find tux.lan: NXDOMAIN'", sound: "denied" },
   propagation_delay: { name: "Propagation delay", effect: "damage", power: 60, accuracy: 85, flavor: "changes can take up to 48 hours", sound: "ping" },
   always_dns: { name: "It's always DNS", effect: "damage", power: 80, accuracy: 70, critChance: 0.15, flavor: "the TTL was 86400", sound: "outage" },
+  // the Unpatched Server's Moves
+  invoice_exe: { name: "Invoice.pdf.exe", effect: "damage", power: 80, accuracy: 70, critChance: 0.15, flavor: "Accounting opened it. Everything is .locked now.", sound: "outage" },
+  cryptominer: { name: "Cryptominer", effect: "mine", amount: 0.04, accuracy: 90, flavor: "Why is the CPU fan always so noisy?", sound: "overload" },
+  skip_reboot: { name: "Skip reboot", effect: "defense_up", flavor: "Some say half the data is stored in RAM-only", sound: "shield" },
+  port_scan: { name: "Port scan", effect: "damage", power: 50, accuracy: 95, flavor: "Knock knock!", sound: "ping" },
 } satisfies Record<string, MoveData>;
 
 export type MoveId = keyof typeof MOVE_DATA;
@@ -102,8 +107,9 @@ const OPPONENT_DATA = {
   heisenbug: { name: "Heisenbug", level: "SEV2", blurb: "Vanishes when observed. Even git bisect misses.", intro: "A wild {opponent} appeared! Or did it?", hp: 150, attack: 72, defense: 48, speed: 50, moves: ["cannot_reproduce", "race_condition", "flaky_test", "observer_effect"] },
   fork_bomb: { name: "Fork Bomb", level: "SEV1", blurb: "Faster than you, and forks to hit harder.", intro: "A wild {opponent} appeared! And another! And another!", hp: 160, attack: 52, defense: 52, speed: 75, moves: ["fork", "load_average", "resource_exhaustion", "swap_storm"] },
   expired_cert: { name: "Expired Cert", level: "SEV2", blurb: "A wall. Saps your Attack and hardens itself.", intro: "A wild {opponent} appeared! Your connection is not private.", hp: 160, attack: 68, defense: 48, speed: 35, moves: ["untrusted", "self_signed", "handshake_failure", "midnight_utc"] },
-  dns: { name: "DNS", level: "SEV0", blurb: "The boss. Big, wild hits and confusion.", intro: "It's not DNS. There's no way it's DNS. It was {opponent}.", hp: 170, attack: 66, defense: 38, speed: 50, moves: ["cache_poisoning", "nxdomain", "propagation_delay", "always_dns"] },
-} satisfies Record<string, CombatantData>;
+  unpatched_server: { name: "Unpatched Server", level: "SEV0", blurb: "up 3141 days, 2 users, load average: 64.00, 64.00, 64.00", hp: 200, attack: 60, defense: 38, speed: 30, moves: ["invoice_exe", "cryptominer", "skip_reboot", "port_scan"] },
+  dns: { name: "DNS", level: "SEV0", retired: true, blurb: "The boss. Big, wild hits and confusion.", intro: "It's not DNS. There's no way it's DNS. It was {opponent}.", hp: 170, attack: 66, defense: 38, speed: 50, moves: ["cache_poisoning", "nxdomain", "propagation_delay", "always_dns"] },
+} satisfies Record<string, CombatantData & { retired?: boolean }>;
 
 export type ResponderId = keyof typeof RESPONDER_DATA;
 export type OpponentId = keyof typeof OPPONENT_DATA;
@@ -128,10 +134,16 @@ export const BAGS: Record<ResponderId, Readonly<Bag>> = mapEntries(RESPONDER_DAT
 /** The Responder when the player doesn't choose (tests, tools). */
 export const DEFAULT_RESPONDER: ResponderId = "tux";
 
+/** Opponents taken out of play: their content and art stay, but no Battle, Chooser or URL reaches them. */
+const RETIRED = new Set<string>(
+  Object.entries(OPPONENT_DATA)
+    .filter(([, data]) => "retired" in data && data.retired)
+    .map(([id]) => id),
+);
+/** The Opponents in the Chooser's order: as written above, the boss last; retired ones left out. */
+export const CHOOSER_OPPONENTS = (Object.keys(OPPONENT_DATA) as OpponentId[]).filter((id) => !RETIRED.has(id));
 /** The Opponents a Battle can be against, sorted by id. */
-export const OPPONENT_IDS = (Object.keys(OPPONENT_DATA) as OpponentId[]).sort();
-/** The Opponents in the Chooser's order: as written above, the boss last. */
-export const CHOOSER_OPPONENTS = Object.keys(OPPONENT_DATA) as OpponentId[];
+export const OPPONENT_IDS = [...CHOOSER_OPPONENTS].sort();
 
 export function isResponderId(id: string): id is ResponderId {
   return (RESPONDER_IDS as readonly string[]).includes(id);

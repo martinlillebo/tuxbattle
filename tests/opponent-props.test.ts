@@ -83,6 +83,10 @@ for (const [id, opponent] of [
   ["observer_effect", "heisenbug"],
   ["midnight_utc", "expired_cert"],
   ["always_dns", "dns"],
+  ["invoice_exe", "unpatched_server"],
+  ["cryptominer", "unpatched_server"],
+  ["skip_reboot", "unpatched_server"],
+  ["port_scan", "unpatched_server"],
 ] as const) {
   test(`${id} shows props during its Move animation and leaves none`, async () => {
     const game = await headlessGame({ rng: new SeededRandom(1), opponent });
@@ -97,6 +101,12 @@ for (const [id, opponent] of [
       max = Math.max(max, s.field.props.length);
     }
     expect(task.done).toBe(true);
+    const strike = (s as unknown as { strike?: (hits: boolean) => never }).strike;
+    if (strike) {
+      const flight = new Task(strike(false));
+      for (; seconds < 600 && !flight.done; seconds++) flight.step(FRAME);
+      expect(flight.done).toBe(true);
+    }
     expect(max).toBeGreaterThan(0);
     expect(s.field.props).toHaveLength(0);
     expect(s.field.actors.OPPONENT.visible).toBe(true);

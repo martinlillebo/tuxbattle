@@ -2,35 +2,56 @@ import { expect, test } from "bun:test";
 import {
   BAGS,
   BREAK_FREE_MESSAGES,
+  CHOOSER_OPPONENTS,
   COMBATANTS,
   ITEMS,
+  isOpponentId,
   MOVES,
   OPPONENT_IDS,
   RESPONDER_IDS,
   RUN_MESSAGES,
   SHAKE_MESSAGES,
 } from "../src/content";
+import { nameWidth, textWidth, tinyWidth } from "../src/draw";
 import { LIST_CHARS } from "../src/menu";
+import { CHOOSER_ROWS } from "../src/scenes/chooser";
 
 /** What fits beside the name in the smallest status box. */
 const LEVEL_MAX_LENGTH = 6;
-const NAME_AND_LEVEL_MAX_LENGTH = 16;
+/** Room for the name beside the Level in a status box (see Field.drawStatus): 112 wide, 6 and 7 margins, a 4 gap. */
+const nameRoom = (level: string) => 112 - 7 - textWidth(level) - 4 - 6;
 
 test("every Combatant has 1 to 4 Moves, and a name and Level that fit a status box", () => {
   for (const c of Object.values(COMBATANTS)) {
     expect(c.moves.length).toBeGreaterThanOrEqual(1);
     expect(c.moves.length).toBeLessThanOrEqual(4);
     expect(c.level.length).toBeLessThanOrEqual(LEVEL_MAX_LENGTH);
-    expect(c.name.length + c.level.length).toBeLessThanOrEqual(NAME_AND_LEVEL_MAX_LENGTH);
+    // too wide for monogram, a name is drawn in the 3×5 font
+    expect(Math.min(nameWidth(c.name, 4), tinyWidth(c.name))).toBeLessThanOrEqual(nameRoom(c.level));
   }
 });
 
 test("every Combatant is a Responder or an Opponent; each Opponent has an intro", () => {
   expect(RESPONDER_IDS).toEqual(["tux", "sysadmin", "product_owner"]);
-  expect(OPPONENT_IDS).toEqual(["bug", "dns", "expired_cert", "fork_bomb", "heisenbug"]);
-  expect(Object.keys(COMBATANTS).sort()).toEqual([...RESPONDER_IDS, ...OPPONENT_IDS].sort());
+  expect(OPPONENT_IDS).toEqual(["bug", "expired_cert", "fork_bomb", "heisenbug", "unpatched_server"]);
+  expect(Object.keys(COMBATANTS).sort()).toEqual([...RESPONDER_IDS, ...OPPONENT_IDS, "dns"].sort());
   for (const id of OPPONENT_IDS) expect(COMBATANTS[id].intro).toContain("{opponent}");
   for (const c of Object.values(COMBATANTS)) expect(c.blurb.length).toBeGreaterThan(0);
+});
+
+test("every Opponent's name fits a Chooser row, in monogram or the 3×5 font", () => {
+  const room = (CHOOSER_ROWS[0]?.w ?? 0) - 10;
+  for (const id of CHOOSER_OPPONENTS) {
+    const name = COMBATANTS[id].name.toUpperCase();
+    expect(Math.min(nameWidth(name), tinyWidth(name))).toBeLessThanOrEqual(room);
+  }
+});
+
+test("DNS is retired: kept in the content, but out of the Chooser, RANDOM and the URL", () => {
+  expect(COMBATANTS.dns.name).toBe("DNS");
+  expect(CHOOSER_OPPONENTS).not.toContain("dns");
+  expect(CHOOSER_OPPONENTS.at(-1)).toBe("unpatched_server");
+  expect(isOpponentId("dns")).toBe(false);
 });
 
 test("Tux's Bag holds a VM Snapshot, Playbooks and Bug Trackers, in that order", () => {

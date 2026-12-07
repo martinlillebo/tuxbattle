@@ -24,14 +24,14 @@ for (let y = 0; y < side; y++) {
 }
 await Bun.write(join(root, "public/favicon.png"), encodeIndexedPng({ width: side, height: side, pixels }));
 
-// Tux's git bisect halving towards DNS's first bad commit, in the Server room.
+// Tux's git bisect halving towards the Unpatched Server's first bad commit, in the Server room.
 const preview = Bun.spawnSync(
   [
     "bun",
     join(root, "tools/preview.ts"),
     join(root, "public/og.png"),
     "--opponent",
-    "dns",
+    "unpatched_server",
     "--seed",
     "3",
     "--keys",

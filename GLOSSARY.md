@@ -12,7 +12,9 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **Opponent**: The Combatant the Responder faces in a Battle: trouble in production. The player chooses one (or RANDOM) before each Battle. Always computer-controlled. Every Combatant is either a Responder or an Opponent.
 
-**Bug**: One of the Opponents, a living green software bug. The others: **Heisenbug** (evasive), **Fork Bomb** (fast, grows stronger), **Expired Cert** (a wall that weakens the Responder) and **DNS** (the boss, drawn bigger).
+**Bug**: One of the Opponents, a living green software bug. The others: **Heisenbug** (evasive), **Fork Bomb** (fast, grows stronger), **Expired Cert** (a wall that weakens the Responder) and **Unpatched Server** (the boss, drawn bigger: a beige tower that plants a Cryptominer). **DNS**, the boss until session 26, is retired.
+
+**Retired**: An Opponent taken out of play: its content, art and animations stay in the code, but no Battle, Chooser or URL reaches it (`retired` in `src/content.ts`). DNS is the only one.
 
 **Combatant**: Either side in a Battle (the Responder or the Opponent). Has HP, Attack, Defense and Speed.
 
@@ -34,7 +36,7 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **PP**: The number of uses left for a limited Move. Only Patch and CIS Hardening have PP.
 
-**Item**: A consumable in the player's Bag. Tux's: VM Snapshot (restores HP), Playbook (reconverges the Responder: cures Confused and undoes any lowered stage) and Bug Tracker (tries to Catch the Opponent). The SysAdmin's: Coffee (restores HP), etckeeper (reconverges) and Bug Tracker. The Product Owner's: Team pizza (restores HP), Retro (reconverges) and Bug Tracker. An Item that would have no effect is refused, and no Turn passes.
+**Item**: A consumable in the player's Bag. Tux's: VM Snapshot (restores HP), Playbook (reconverges the Responder: cures Confused, removes a Cryptominer and undoes any lowered stage) and Bug Tracker (tries to Catch the Opponent). The SysAdmin's: Coffee (restores HP), etckeeper (reconverges) and Bug Tracker. The Product Owner's: Team pizza (restores HP), Retro (reconverges) and Bug Tracker. An Item that would have no effect is refused, and no Turn passes.
 
 **Bag**: The Responder's Items and how many of each are left. Each Responder has its own; every Battle starts with a fresh copy.
 
@@ -75,6 +77,8 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 **Confused**: A status effect from Prompt injection. A confused Combatant may hit itself instead of using its Move.
 
 **Automation**: A lasting effect the SysAdmin's Automate sets up on the Opponent: at the end of every later Turn it costs the Opponent a share of its max HP, until the Battle ends. A Combatant has at most one.
+
+**Cryptominer**: A lasting effect the Unpatched Server's Move of the same name plants on the Responder: the Automation turned around. At the end of every later Turn it costs the Responder a share of its max HP, until a reconverging Item removes it. A Combatant has at most one. Shown as a `MINE` tag and a spinning gold coin.
 
 **Out of scope**: A status the Product Owner sets on himself with the Move of the same name: the next Move the other side aims at him is turned down, and the status is used up. Shown as an `OOS` tag and a sticky-note Status mark.
 

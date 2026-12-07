@@ -2,6 +2,7 @@
 
 import { type AnimationContext, hop, leap, lunge } from "./animations";
 import type { MoveId } from "./content";
+import { hex } from "./draw";
 import { BOXES } from "./field";
 import { coin, gear } from "./marks";
 import { isTargeted, type Move, type Side } from "./model";
@@ -12,25 +13,35 @@ import {
   CLOCK_RED,
   CLOCK_SIZE,
   CLOCK_TIMES,
+  CLOUD_SIZE,
   drawAttachment,
   drawClockStrip,
   drawHaikuCard,
+  drawLoadStrip,
   drawLockedPadlock,
   drawMagnifier,
   drawMinerTerm,
   drawMiniBomb,
   drawPadlock,
+  drawPage,
   drawPortScan,
+  drawProcTable,
+  drawStormCloud,
   drawUpdateCard,
   forkSlots,
   HAIKU_CHARS,
   HAIKU_SIZE,
+  LOAD_SIZE,
   MINER_TERM_SIZE,
   MINER_TEXT,
   OPEN_PORT,
   PADLOCK_SIZE,
   PORT_SIZE,
   PORTS,
+  PROC_COLS,
+  PROC_ROWS,
+  PROC_SIZE,
+  procSlot,
   UPDATE_SIZE,
   updateButtons,
 } from "./opponent-props";
@@ -555,6 +566,127 @@ function* fork(ctx: AnimationContext, user: Side): Script {
   f.props = [];
 }
 
+/** Load average: a strip beside the user counts its three load averages up to 512 256 128 (green to red, bars filling) as the user shudders and reddens; the strip drops away and it lunges. */
+function* loadAverage(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const me = f.bounds(user);
+  const box = BOXES[user];
+  const left = Math.round(me.x - 2 - LOAD_SIZE.width);
+  const top = box.y + box.h + 2;
+  let progress = 0;
+  let drop = 0;
+  f.props = [(fb) => drawLoadStrip(fb, left, top + drop, progress)];
+  a.tint = hex("#ff5030");
+  yield* tween(0.9, (p) => {
+    progress = p;
+    const shake = 0.5 + 2 * p;
+    a.dx = Math.round(Math.sin(ctx.clock * 70) * shake);
+    a.dy = Math.round(Math.cos(ctx.clock * 55) * shake * 0.6);
+    a.tintAmount = 0.45 * p * p * (0.6 + 0.4 * Math.sin(ctx.clock * 30) ** 2);
+  });
+  a.dx = 0;
+  a.dy = 0;
+  a.tint = undefined;
+  a.tintAmount = 0;
+  yield* sleep(0.1);
+  yield* tween(0.12, (p) => {
+    drop = Math.round(30 * easeIn(p));
+  });
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
+/** Resource exhaustion: a process table fills with mini Fork Bombs, one by one; one more bounces off and a red EAGAIN stamp pops on the table (with the Move's sound); the table drops away and the user lunges. */
+function* resourceExhaustion(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const me = f.bounds(user);
+  const slots = PROC_COLS * PROC_ROWS;
+  const left = Math.round(me.x + me.w + 2);
+  const top = 12;
+  let filled = 0;
+  let stamp = false;
+  let drop = 0;
+  const extra = { x: 0, y: 0, shown: false };
+  const start = { x: me.x + me.w * 0.7, y: me.y + me.h * 0.45 };
+  f.props = [
+    (fb) => {
+      drawProcTable(fb, left, top + drop, filled, stamp);
+      if (extra.shown) drawMiniBomb(fb, extra.x, extra.y, Math.floor(ctx.clock / 0.06) % 2 === 0, false);
+    },
+  ];
+  for (; filled < slots; filled++) yield* sleep(0.09);
+  const last = procSlot(left, top, slots - 1);
+  const wall = left - 7;
+  extra.shown = true;
+  yield* tween(0.14, (p) => {
+    const e = easeIn(p);
+    extra.x = start.x + (wall - start.x) * e;
+    extra.y = start.y + (last.y - start.y) * e;
+  });
+  stamp = true;
+  if (move.sound) ctx.audio.effect(move.sound);
+  yield* tween(0.18, (p) => {
+    extra.x = wall - 16 * Math.sin(p * Math.PI) * (1 - p);
+    extra.y = last.y + 16 * easeOut(p);
+  });
+  extra.shown = false;
+  yield* sleep(0.35);
+  yield* tween(0.12, (p) => {
+    drop = Math.round(60 * easeIn(p));
+  });
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
+/** Swap storm: a grey SWAP cloud gathers over the target's head and rains tiny pages onto it while some fly back up into the cloud, its disk LED flickering; it clears while the user hops. */
+function* swapStorm(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
+  const r = f.bounds(foe);
+  const left = Math.round(r.x + r.w / 2 - CLOUD_SIZE.width / 2);
+  const top = BOXES.OPPONENT.y + BOXES.OPPONENT.h + 2;
+  const mouth = top + CLOUD_SIZE.height - 3;
+  const floor = r.y + r.h * 0.62;
+  let size = 0;
+  let t = -1;
+  let lift = 0;
+  const pages = Array.from({ length: 14 }, (_, i) => ({
+    x: r.x + 8 + ((i * 23) % Math.max(1, r.w - 16)),
+    start: i * 0.06,
+    up: i % 3 === 2,
+  }));
+  f.props = [
+    (fb) => {
+      for (const pg of pages) {
+        const p = ((t - pg.start) % 0.4) / 0.4;
+        if (t < pg.start || p < 0 || t > 1) continue;
+        const y = mouth + (floor - mouth) * (pg.up ? 1 - easeOut(p) : easeIn(p));
+        drawPage(fb, pg.x, y, pg.up);
+      }
+      drawStormCloud(fb, left, top - lift, size, Math.floor(ctx.clock / 0.07) % 3 !== 0);
+    },
+  ];
+  yield* all(
+    hop(f.actors[user], 1.2),
+    (function* (): Script {
+      yield* tween(0.2, (p) => {
+        size = easeOut(p);
+      });
+      size = 1;
+      yield* tween(1, (p) => {
+        t = p;
+      });
+      t = 2;
+      yield* tween(0.15, (p) => {
+        lift = Math.round(20 * easeIn(p));
+      });
+    })(),
+  );
+  f.actors[user].dy = 0;
+  f.props = [];
+}
+
 /** Observer effect: a magnifying glass slides in and centres on the user, who blinks away to the side just then; the lens shows nothing, drops away, and the user lunges. */
 function* observerEffect(ctx: AnimationContext, user: Side, move: Move): Script {
   const f = ctx.field;
@@ -1053,6 +1185,9 @@ export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   adhoc_fix: { play: (ctx, user, move) => adhocFix(ctx, user, move) },
   phishing: { play: (ctx, user) => phishing(ctx, user) },
   fork: { play: (ctx, user) => fork(ctx, user) },
+  load_average: { play: (ctx, user, move) => loadAverage(ctx, user, move) },
+  resource_exhaustion: { play: (ctx, user, move) => resourceExhaustion(ctx, user, move), cuesOwnSound: true },
+  swap_storm: { play: (ctx, user) => swapStorm(ctx, user) },
   observer_effect: { play: (ctx, user, move) => observerEffect(ctx, user, move) },
   midnight_utc: { play: (ctx, user, move) => midnightUtc(ctx, user, move) },
   always_dns: { play: (ctx, user, move) => alwaysDns(ctx, user, move) },

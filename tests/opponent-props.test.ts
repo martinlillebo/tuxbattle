@@ -80,6 +80,9 @@ test("the Fork copies stay in the open space, clear of both status boxes and the
 
 for (const [id, opponent] of [
   ["fork", "fork_bomb"],
+  ["load_average", "fork_bomb"],
+  ["resource_exhaustion", "fork_bomb"],
+  ["swap_storm", "fork_bomb"],
   ["observer_effect", "heisenbug"],
   ["midnight_utc", "expired_cert"],
   ["always_dns", "dns"],

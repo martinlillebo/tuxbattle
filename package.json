@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun ./index.html",
-    "build": "rm -rf dist && bun build ./index.html --outdir dist --minify",
+    "build": "rm -rf dist && bun build ./index.html --outdir dist --minify && cp public/og.png dist/",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "lint": "biome check .",

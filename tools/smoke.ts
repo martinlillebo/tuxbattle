@@ -36,6 +36,11 @@ try {
   page.on("requestfailed", (request) => errors.push(`failed to load ${request.url()}`));
   await page.goto(new URL(SUBPATH, server.url).href);
   await page.waitForTimeout(1000);
+  const icon = await page.$eval('link[rel="icon"]', (link) => (link as HTMLLinkElement).href);
+  for (const url of [icon, new URL("og.png", page.url()).href]) {
+    const response = await page.request.get(url);
+    if (!response.ok()) errors.push(`${url}: ${response.status()}`);
+  }
   const size = await page.$eval("#screen", (c) => [(c as HTMLCanvasElement).width, (c as HTMLCanvasElement).height]);
   if (size[0] !== 240 || size[1] !== 160) errors.push(`canvas is ${size.join("×")}, not 240×160`);
   await page.screenshot({ path: out });

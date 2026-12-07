@@ -29,7 +29,7 @@ Subagents: your brief replaces this section and **End of a session**; follow *Im
 - Bun lives in `~/.bun/bin`, which non-interactive shells may not have on `PATH`. Use `export PATH="$HOME/.bun/bin:$PATH"` first; the pre-commit hook does this itself.
 - `tsc` is TypeScript 7. Typed arrays are generic: a buffer handed to `ImageData` must be `Uint32Array<ArrayBuffer>`, not plain `Uint32Array`.
 - Colours are packed as `0xAABBGGRR` (`rgb()` in `framebuffer.ts`), so a `Uint32Array` over the `ImageData` bytes reads them directly on little-endian machines.
-- The smoke test uses `/usr/bin/chromium-browser` (Fedora's Chromium); set `CHROMIUM` to use another. Any failed request fails it, which is why `index.html` declares an empty favicon.
+- The smoke test uses `/usr/bin/chromium-browser` (Fedora's Chromium); set `CHROMIUM` to use another. Any failed request fails it, so every file `index.html` names must exist in `dist/` (the favicon is bundled; `og.png` is copied by the build script).
 - The build must keep relative asset paths (`./index-….js`), so it works from any sub-path (the live site is served under `/tuxbattle/`).
 - The deploy workflow (`.github/workflows/pages.yml`) pins Bun's version; bump it there when upgrading Bun locally.
 

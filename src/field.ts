@@ -20,7 +20,19 @@ import { Effects } from "./effects";
 import type { Finale } from "./finales";
 import { type Color, type Framebuffer, WIDTH } from "./framebuffer";
 import type { Rect } from "./input";
-import { chevrons, confusion, DULL, dullAmount, gear, glint, headTop, question, sag, shimmering } from "./marks";
+import {
+  chevrons,
+  confusion,
+  DULL,
+  dullAmount,
+  gear,
+  glint,
+  headTop,
+  question,
+  sag,
+  scopeNote,
+  shimmering,
+} from "./marks";
 import type { Combatant, Side } from "./model";
 import { BLACK, DARK_TEXT, PANEL_FILL, SILHOUETTE, TEXT } from "./palette";
 import type { Prop } from "./props";
@@ -112,6 +124,12 @@ const IDLES: Record<CombatantId, Idle> = {
     const typing = typingAt(t);
     const pose = [typing && `type${typing}`, steam && `steam${steam}`].filter(Boolean).join("-") || "rest";
     return { pose, bob: 0 };
+  },
+  // standing at his Kanban board: every few seconds he moves a sticky note one column on, and a new one arrives
+  product_owner: (t) => {
+    const at = t % 13.5;
+    const pose = at < 4.3 ? "rest" : at < 4.7 ? "move1" : at < 8.8 ? "rest2" : at < 9.2 ? "move2" : "rest3";
+    return { pose, bob: t % 1.6 < 0.8 ? -1 : 0 };
   },
   bug: (t) => ({
     pose: t % 3.1 < 0.2 ? "blink" : Math.floor(t / 0.3) % 2 ? "wiggle" : "rest",
@@ -349,6 +367,7 @@ export class Field {
       const g = this.gearSpot(side, x, y);
       dots(gear(g.x, g.y, a.gear?.t ?? t, a.gear?.scale ?? 1));
     }
+    if (c.outOfScope) dots(scopeNote(x + r.w / 2 + facing * (r.w / 2 + 5), y + r.h * 0.45, t));
   }
 
   private drawStatus(fb: Framebuffer, side: Side): void {

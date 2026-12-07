@@ -58,6 +58,8 @@ const EVENT_COLORS: Partial<Record<BattleEvent["kind"], Color>> = {
   reconverged: hex("#b4ffbc"),
   automated: hex("#a8f0e0"),
   automation_ran: hex("#ffb4a8"),
+  descoped: hex("#ffe28a"),
+  blocked: hex("#ffe28a"),
   stat_rose: hex("#b8dcff"),
   missed: hex("#c8d8e0"),
   catch_shake: hex("#e0e8f0"),
@@ -73,6 +75,7 @@ const EVENT_SOUNDS: Partial<Record<BattleEvent["kind"], string>> = {
   fainted: "doom",
   fled: "fled",
   automation_ran: "cron",
+  blocked: "denied",
 };
 
 const BANNERS: Record<Outcome, Omit<Banner, "subtitle"> & { subtitle: string }> = {
@@ -121,8 +124,9 @@ function moveEntry(move: Move, pp: number | undefined): Entry {
   const stage = STAGE_EFFECTS[move.effect];
   if (move.effect === "heal") info = `PP ${pp}/${move.maxPp} · Restores ${Math.round(move.amount * 100)}% HP`;
   else if (move.effect === "automate") info = `Every Turn · Opponent -${Math.round(move.amount * 100)}% HP`;
+  else if (move.effect === "descope") info = `PP ${pp}/${move.maxPp} · Blocks next Move`;
   else if (stage)
-    info = `PP ${pp}/${move.maxPp} · ${STAT_LABEL[stage.stat]} ${stage.change > 0 ? "+" : ""}${stage.change}`;
+    info = `PP ${pp}/${move.maxPp} · ${STAT_LABEL[stage.stat]} ${stage.change > 0 ? "+" : "-"}${move.stages}`;
   return { label: move.name, enabled: pp === undefined || pp > 0, info };
 }
 
@@ -587,7 +591,7 @@ export class BattleScene implements Scene {
     yield* this.say([{ text: appeared, color: WHITE }], all(fillIn, slideBox(this.ctx, "OPPONENT")));
     foe.tint = undefined;
     this.game.audio.effect("pop");
-    const sentOut = `Go! ${this.battle.responder.name.toUpperCase()}!`;
+    const sentOut = shoutNames(this.battle.sendOut, [this.battle.responder.name]);
     yield* this.say([{ text: sentOut, color: WHITE }], all(popOut(me), slideBox(this.ctx, "RESPONDER")));
     this.showActions();
   }
@@ -693,6 +697,15 @@ export class BattleScene implements Scene {
         return;
       case "automation_ran":
         yield* automationTick(ctx, side, event);
+        return;
+      case "descoped":
+        sparkle(ctx, side, TINTS.scope);
+        yield* all(pulse(a, TINTS.scope), hop(a));
+        return;
+      case "blocked":
+        if (strike) yield* strike(false);
+        this.field.float(side, "WONTFIX", TINTS.scope);
+        yield* all(pulse(a, TINTS.scope), wobble(a));
         return;
       case "item_used":
         this.lastItem = event.item;

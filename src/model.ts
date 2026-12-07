@@ -24,7 +24,8 @@ export type Effect =
   | "defense_down"
   | "evasion_up"
   | "confuse"
-  | "automate";
+  | "automate"
+  | "descope";
 
 /** Effects that change a stage: the stat, by how much, and whether it changes the target's stage or the user's own. */
 export const STAGE_EFFECTS: Partial<Record<Effect, { stat: Stat; change: 1 | -1; onTarget: boolean }>> = {
@@ -58,6 +59,8 @@ export type EventKind =
   | "reconverged"
   | "automated"
   | "automation_ran"
+  | "descoped"
+  | "blocked"
   | "catch_shake"
   | "caught"
   | "broke_free"
@@ -77,6 +80,8 @@ export interface Move {
   readonly amount: number;
   /** Hits with its plain accuracy, whatever the target's Evasion stage. */
   readonly ignoresEvasion: boolean;
+  /** How many stages a stage effect changes at once: 1, or 2 for a sharp change. */
+  readonly stages: number;
   readonly flavor: string;
   readonly sound: string;
 }
@@ -102,7 +107,7 @@ export interface CombatantSpec {
   readonly moves: readonly Move[];
   /** Shown where Gen 3 shows the level; purely cosmetic. */
   readonly level: string;
-  /** An Opponent's line when it appears. */
+  /** An Opponent's line when it appears, or a Responder's when the player sends it out. */
   readonly intro: string;
   /** One line about it in the chooser. */
   readonly blurb: string;
@@ -120,6 +125,8 @@ export class Combatant {
   confusedTurns = 0;
   /** The share of its max HP an Automation set up against it takes at the end of every Turn, or 0. */
   automation = 0;
+  /** Out of scope: the next Move aimed at it is turned down. */
+  outOfScope = false;
   /** PP left, by Move id, for Moves that have PP. */
   pp: Partial<Record<MoveId, number>> = {};
 
@@ -158,6 +165,7 @@ export class Combatant {
     copy.stages = { ...this.stages };
     copy.confusedTurns = this.confusedTurns;
     copy.automation = this.automation;
+    copy.outOfScope = this.outOfScope;
     copy.pp = { ...this.pp };
     return copy;
   }

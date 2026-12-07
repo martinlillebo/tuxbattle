@@ -468,3 +468,72 @@ describe("the SysAdmin's Moves", () => {
     expect(b.applyItem(ITEMS.coffee)[0]?.text).toStartWith("You used a Coffee!");
   });
 });
+
+describe("the Product Owner's Moves", () => {
+  const { set_up_meeting, reprioritise, out_of_scope, untrusted } = MOVES;
+  const po = (rng = new FixedRandom(0.99)) => new Battle({ rng, responder: "product_owner", opponent: "bug" });
+
+  test("Set up a meeting lowers the target's Attack by two stages; Reprioritise its Defense", () => {
+    const b = po();
+    b.rng.int = (low) => low;
+    expect(b.act(b.responder, b.opponent, set_up_meeting).at(-1)).toMatchObject({
+      kind: "stat_fell",
+      subject: "OPPONENT",
+      stat: "attack",
+      text: "Bug's Attack harshly fell!",
+    });
+    expect(b.opponent.stages.attack).toBe(-2);
+    b.act(b.responder, b.opponent, reprioritise);
+    expect(b.opponent.stages.defense).toBe(-2);
+    b.opponent.stages.attack = -5;
+    b.act(b.responder, b.opponent, set_up_meeting);
+    expect(b.opponent.stages.attack).toBe(-MAX_STAGE);
+  });
+
+  test("Out of scope never misses and turns down the next Move aimed at the user, once", () => {
+    const b = po();
+    b.responder.stages.evasion = 0;
+    const set = b.act(b.responder, b.opponent, out_of_scope);
+    expect(set.at(-1)).toMatchObject({ kind: "descoped", subject: "RESPONDER" });
+    expect(b.responder.outOfScope).toBe(true);
+    b.rng.int = (low) => low;
+    const blocked = b.act(b.opponent, b.responder, phishing);
+    expect(kinds(blocked)).toEqual(["move_used", "blocked"]);
+    expect(blocked.at(-1)).toMatchObject({ subject: "RESPONDER", text: "Product Owner declared it out of scope!" });
+    expect(b.responder.hp).toBe(b.responder.maxHp);
+    expect(b.responder.outOfScope).toBe(false);
+    expect(kinds(b.act(b.opponent, b.responder, phishing)).at(-1)).toBe("damaged");
+  });
+
+  test("Out of scope also turns down Moves that change a stage or confuse", () => {
+    for (const move of [untrusted, config_drift, prompt_injection]) {
+      const b = po();
+      b.responder.outOfScope = true;
+      expect(kinds(b.act(b.opponent, b.responder, move)).at(-1)).toBe("blocked");
+      expect(b.responder.changedStages).toEqual([]);
+      expect(b.responder.confusedTurns).toBe(0);
+    }
+  });
+
+  test("Out of scope lasts through the user's own Moves and the Opponent's self-buffs", () => {
+    const b = po();
+    b.responder.outOfScope = true;
+    b.act(b.opponent, b.opponent, FORK);
+    b.act(b.responder, b.opponent, MOVES.escalate);
+    expect(b.responder.outOfScope).toBe(true);
+  });
+
+  test("Out of scope used again fails, and the Turn is spent", () => {
+    const b = po();
+    b.responder.outOfScope = true;
+    b.chooseOpponentMove = () => FORK;
+    const events = b.playTurn(out_of_scope);
+    expect(texts(events)).toContain("It's already out of scope!");
+    expect(b.responder.pp.out_of_scope).toBe((out_of_scope.maxPp ?? 0) - 1);
+  });
+
+  test("each Responder is sent out with its own line", () => {
+    expect(po().sendOut).toBe("Go! Product Owner! (joined 4 min late)");
+    expect(fixed(0.5).sendOut).toBe("Go! Tux!");
+  });
+});

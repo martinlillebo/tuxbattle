@@ -26,7 +26,7 @@ test("every Combatant has 1 to 4 Moves, and a name and Level that fit a status b
 });
 
 test("every Combatant is a Responder or an Opponent; each Opponent has an intro", () => {
-  expect(RESPONDER_IDS).toEqual(["tux", "sysadmin"]);
+  expect(RESPONDER_IDS).toEqual(["tux", "sysadmin", "product_owner"]);
   expect(OPPONENT_IDS).toEqual(["bug", "dns", "expired_cert", "fork_bomb", "heisenbug"]);
   expect(Object.keys(COMBATANTS).sort()).toEqual([...RESPONDER_IDS, ...OPPONENT_IDS].sort());
   for (const id of OPPONENT_IDS) expect(COMBATANTS[id].intro).toContain("{opponent}");
@@ -65,6 +65,18 @@ test("the SysAdmin's Bag holds Coffee, etckeeper and Bug Trackers, in that order
     "Ad-hoc fix",
     "Automate",
   ]);
+});
+
+test("the Product Owner's Bag holds Team pizza, Retros and Bug Trackers; he joins late", () => {
+  expect(BAGS.product_owner).toEqual({ team_pizza: 1, retro: 2, bug_tracker: 5 });
+  expect(COMBATANTS.product_owner.moves.map((m) => m.name)).toEqual([
+    "Set up a meeting",
+    "Reprioritise",
+    "Escalate",
+    "Out of scope",
+  ]);
+  expect(COMBATANTS.product_owner.intro).toBe("Go! {responder}! (joined 4 min late)");
+  expect(COMBATANTS.tux.intro).toBe("Go! {responder}!");
 });
 
 test("every Responder's Moves and Items (with their count) fit a list", () => {

@@ -47,6 +47,26 @@
       52
     ]
   },
+  "product_owner": {
+    "frames": [
+      "rest",
+      "worried-rest",
+      "move1",
+      "worried-move1",
+      "rest2",
+      "worried-rest2",
+      "move2",
+      "worried-move2",
+      "rest3",
+      "worried-rest3"
+    ],
+    "width": 46,
+    "height": 34,
+    "anchor": [
+      10,
+      33
+    ]
+  },
   "bug": {
     "frames": [
       "rest",

@@ -182,6 +182,41 @@ export function gear(x: number, y: number, t: number, scale = 1): Dot[] {
 const QUESTION = ["##.", "..#", ".#.", "...", ".#."];
 const OUTLINE = SILHOUETTE;
 
+export const NOTE = hex("#ffe060");
+export const NOTE_SHADE = hex("#d8b030");
+export const NOTE_CROSS = hex("#e03030");
+/** How often the Out of scope note lifts in a draught, and for how long. */
+export const NOTE_EVERY = 2.2;
+export const NOTE_SECONDS = 0.25;
+const NOTE_ROWS = ["######.", "#x###x#", "##x#x##", "###x###", "##x#x##", "#x###x#", "#######"];
+
+/** Out of scope's mark: a sticky note with a red cross centred on (x, y), lifting a pixel now and then, with a dark outline. */
+export function scopeNote(x: number, y: number, t: number): Dot[] {
+  const lift = t % NOTE_EVERY < NOTE_SECONDS ? 1 : 0;
+  const left = Math.round(x) - 3;
+  const top = Math.round(y) - 3 - lift;
+  const out: Dot[] = [];
+  for (let r = -1; r <= NOTE_ROWS.length; r++) {
+    for (let c = -1; c <= 7; c++) {
+      const ch = NOTE_ROWS[r]?.[c];
+      const inside = ch !== undefined && ch !== ".";
+      if (inside) {
+        const color = ch === "x" ? NOTE_CROSS : r === NOTE_ROWS.length - 1 ? NOTE_SHADE : NOTE;
+        out.push({ x: left + c, y: top + r, color });
+        continue;
+      }
+      const near = [-1, 0, 1].some((dr) =>
+        [-1, 0, 1].some((dc) => {
+          const n = NOTE_ROWS[r + dr]?.[c + dc];
+          return n !== undefined && n !== "." && Math.abs(dr) + Math.abs(dc) === 1;
+        }),
+      );
+      if (near) out.push({ x: left + c, y: top + r, color: OUTLINE });
+    }
+  }
+  return out;
+}
+
 interface Offset {
   dx: number;
   dy: number;

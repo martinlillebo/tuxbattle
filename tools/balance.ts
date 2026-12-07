@@ -55,6 +55,24 @@ function carefulSysAdminWithItems(b: Battle): Move | Item {
   return carefulSysAdmin(b);
 }
 
+/** The Product Owner's careful play: meetings and P0s first, then Escalate, turning every other ask down. */
+function carefulProductOwner(b: Battle): Move {
+  const t = b.responder;
+  const foe = b.opponent;
+  if (foe.stages.attack > -2 && t.canUse(MOVES.set_up_meeting)) return MOVES.set_up_meeting;
+  if (!t.outOfScope && t.hp < t.maxHp * 0.5 && t.canUse(MOVES.out_of_scope)) return MOVES.out_of_scope;
+  if (foe.stages.defense > -2 && t.canUse(MOVES.reprioritise)) return MOVES.reprioritise;
+  return MOVES.escalate;
+}
+
+function carefulProductOwnerWithItems(b: Battle): Move | Item {
+  const t = b.responder;
+  if (b.opponent.hp < b.opponent.maxHp * 0.25 && b.bag.bug_tracker) return ITEMS.bug_tracker;
+  if ((t.changedStages.some(([, s]) => s < 0) || t.confusedTurns) && b.bag.retro) return ITEMS.retro;
+  if (t.hp < t.maxHp * 0.4 && b.bag.team_pizza) return ITEMS.team_pizza;
+  return carefulProductOwner(b);
+}
+
 export const STRATEGIES: Record<ResponderId, Record<string, Strategy>> = {
   tux: {
     "spam git bisect": spam(MOVES.git_bisect),
@@ -67,6 +85,11 @@ export const STRATEGIES: Record<ResponderId, Record<string, Strategy>> = {
     "spam Ad-hoc fix": spam(MOVES.adhoc_fix),
     careful: carefulSysAdmin,
     "careful + Items": carefulSysAdminWithItems,
+  },
+  product_owner: {
+    "spam Escalate": spam(MOVES.escalate),
+    careful: carefulProductOwner,
+    "careful + Items": carefulProductOwnerWithItems,
   },
 };
 
@@ -97,14 +120,14 @@ if (import.meta.main) {
   const responders = ids.filter(isResponderId);
   const opponents = ids.filter(isOpponentId);
   console.log(
-    `${"responder".padEnd(9)} ${"opponent".padEnd(13)} ${"strategy".padEnd(18)} ${"win %".padStart(6)} ${"turns".padStart(6)}  outcomes`,
+    `${"responder".padEnd(13)} ${"opponent".padEnd(13)} ${"strategy".padEnd(18)} ${"win %".padStart(6)} ${"turns".padStart(6)}  outcomes`,
   );
   for (const responder of responders.length ? responders : RESPONDER_IDS) {
     for (const opponent of opponents.length ? opponents : OPPONENT_IDS) {
       for (const [name, strategy] of Object.entries(STRATEGIES[responder])) {
         const { wins, median, outcomes } = simulate(strategy, opponent, battles, responder);
         console.log(
-          `${responder.padEnd(9)} ${opponent.padEnd(13)} ${name.padEnd(18)} ${wins.toFixed(1).padStart(6)} ${String(median).padStart(6)}  ${JSON.stringify(outcomes)}`,
+          `${responder.padEnd(13)} ${opponent.padEnd(13)} ${name.padEnd(18)} ${wins.toFixed(1).padStart(6)} ${String(median).padStart(6)}  ${JSON.stringify(outcomes)}`,
         );
       }
     }

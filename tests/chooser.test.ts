@@ -34,7 +34,7 @@ test("Title, Responder step, Opponent step with the cursor on RANDOM, then the B
   expect(game.scene).toBeInstanceOf(TitleScene);
   press(game, "confirm");
   expect(chooser(game).step).toBe("responder");
-  expect(chooser(game).entries.map((e) => e.label)).toEqual(["TUX", "SYSADMIN"]);
+  expect(chooser(game).entries.map((e) => e.label)).toEqual(["TUX", "SYSADMIN", "PRODUCT OWNER"]);
   press(game, "confirm");
   expect(chooser(game).step).toBe("opponent");
   expect(chooser(game).cursor).toBe(0);

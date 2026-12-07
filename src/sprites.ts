@@ -7,6 +7,7 @@ import dnsUrl from "./sprites/dns.png";
 import expiredCertUrl from "./sprites/expired_cert.png";
 import forkBombUrl from "./sprites/fork_bomb.png";
 import heisenbugUrl from "./sprites/heisenbug.png";
+import productOwnerUrl from "./sprites/product_owner.png";
 import SHEETS_JSON from "./sprites/sheets.json";
 import sysadminUrl from "./sprites/sysadmin.png";
 import trackerUrl from "./sprites/tracker.png";
@@ -28,6 +29,7 @@ export type Sheets = Record<SheetName, Sheet>;
 const URLS: Record<SheetName, string> = {
   tux: tuxUrl,
   sysadmin: sysadminUrl,
+  product_owner: productOwnerUrl,
   bug: bugUrl,
   heisenbug: heisenbugUrl,
   fork_bomb: forkBombUrl,

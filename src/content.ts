@@ -18,7 +18,7 @@ function mapEntries<K extends string, A, B>(record: Record<K, A>, f: (id: K, val
 }
 
 type MoveData = Pick<Move, "name" | "effect" | "flavor" | "sound"> &
-  Partial<Pick<Move, "power" | "accuracy" | "critChance" | "amount" | "ignoresEvasion">> & { pp?: number };
+  Partial<Pick<Move, "power" | "accuracy" | "critChance" | "amount" | "ignoresEvasion" | "stages">> & { pp?: number };
 
 // biome-ignore format: one line per entry reads like a table
 const MOVE_DATA = {
@@ -32,6 +32,11 @@ const MOVE_DATA = {
   systemctl_restart: { name: "systemctl restart", effect: "heal", amount: 0.4, pp: 3, flavor: "Root cause: unknown. Fixed: yes.", sound: "restore" },
   adhoc_fix: { name: "Ad-hoc fix", effect: "damage", power: 85, accuracy: 60, critChance: 0.25, flavor: "vi on prod, no ticket. It's config drift, but yours.", sound: "glitch" },
   automate: { name: "Automate", effect: "automate", amount: 0.06, flavor: "spent all week on it. Saves 2 min a day.", sound: "fork" },
+  // the Product Owner's Moves
+  set_up_meeting: { name: "Set up a meeting", effect: "attack_down", stages: 2, pp: 5, flavor: "Hey can you drop what you're doing and pop in for a sec? Or 3600 sec?", sound: "chime" },
+  reprioritise: { name: "Reprioritise", effect: "defense_down", stages: 2, accuracy: 95, pp: 5, flavor: "Bumped to P0. Everyone's on it now.", sound: "drift" },
+  escalate: { name: "Escalate", effect: "damage", power: 60, accuracy: 90, flavor: "Looping in the CTO.", sound: "outage" },
+  out_of_scope: { name: "Out of scope", effect: "descope", pp: 5, flavor: "Not this sprint.", sound: "shield" },
   // the Bug's Moves
   zero_day: { name: "0-day exploit! (Critical)", effect: "damage", power: 60, accuracy: 90, critChance: 0.5, flavor: "nobody has patched this yet", sound: "glitch" },
   phishing: { name: "Phishing", effect: "damage", power: 45, accuracy: 95, flavor: "'URGENT: verify your sudo password'", sound: "phish" },
@@ -73,6 +78,7 @@ export const MOVES = mapEntries(
     maxPp: data.pp ?? null,
     amount: data.amount ?? 0,
     ignoresEvasion: data.ignoresEvasion ?? false,
+    stages: data.stages ?? 1,
     flavor: data.flavor,
     sound: data.sound,
   }),
@@ -87,6 +93,7 @@ export type Bag = Partial<Record<ItemId, number>>;
 const RESPONDER_DATA = {
   tux: { name: "Tux", level: "v6.12", blurb: "The Linux penguin. Patches, hardens, and pushes on Fridays.", hp: 120, attack: 55, defense: 50, speed: 60, moves: ["patch", "cis_hardening", "friday_hotfix", "git_bisect"], bag: { vm_snapshot: 1, playbook: 2, bug_tracker: 3 } },
   sysadmin: { name: "SysAdmin", level: "root", blurb: "Has root. Kills what hangs, and automates the rest.", hp: 120, attack: 45, defense: 75, speed: 45, moves: ["kill_9", "systemctl_restart", "adhoc_fix", "automate"], bag: { coffee: 2, etckeeper: 2, bug_tracker: 3 } },
+  product_owner: { name: "Product Owner", level: "MVP", blurb: "Never touches prod. Books a meeting about it.", intro: "Go! {responder}! (joined 4 min late)", hp: 130, attack: 50, defense: 60, speed: 40, moves: ["set_up_meeting", "reprioritise", "escalate", "out_of_scope"], bag: { team_pizza: 1, retro: 2, bug_tracker: 5 } },
 } satisfies Record<string, CombatantData & { bag: Bag }>;
 
 // biome-ignore format: one line per entry reads like a table
@@ -102,13 +109,14 @@ export type ResponderId = keyof typeof RESPONDER_DATA;
 export type OpponentId = keyof typeof OPPONENT_DATA;
 export type CombatantId = ResponderId | OpponentId;
 const DEFAULT_INTRO = "A wild {opponent} appeared!";
+const DEFAULT_SEND_OUT = "Go! {responder}!";
 
 export const COMBATANTS: Record<CombatantId, CombatantSpec> = mapEntries(
   { ...RESPONDER_DATA, ...OPPONENT_DATA } as Record<CombatantId, CombatantData>,
   (id, data): CombatantSpec => ({
     ...data,
     id,
-    intro: data.intro ?? (id in OPPONENT_DATA ? DEFAULT_INTRO : ""),
+    intro: data.intro ?? (id in OPPONENT_DATA ? DEFAULT_INTRO : DEFAULT_SEND_OUT),
     moves: data.moves.map((m) => MOVES[m]),
   }),
 );
@@ -143,6 +151,8 @@ const ITEM_DATA = {
   bug_tracker: { name: "Bug Tracker", effect: "catch", description: "Tries to file {opponent} as a ticket", flavor: "works best on a weakened {opponent}", sound: "throw" },
   coffee: { name: "Coffee", effect: "restore_hp", amount: 0.3, description: "Restores 30% HP", flavor: "Coffee goes in, productivity comes out", sound: "schwoom" },
   etckeeper: { name: "etckeeper", effect: "reconverge", description: "Cures confusion and drift", flavor: "git checkout /etc. Drift undone.", sound: "converge" },
+  team_pizza: { name: "Team pizza", effect: "restore_hp", amount: 0.4, description: "Restores 40% HP", flavor: "Morale is up. Scope is too.", sound: "schwoom" },
+  retro: { name: "Retro", effect: "reconverge", description: "Cures confusion and drift", flavor: "What went well? What didn't? Action items: none.", sound: "converge" },
 } satisfies Record<string, ItemData>;
 
 export type ItemId = keyof typeof ITEM_DATA;

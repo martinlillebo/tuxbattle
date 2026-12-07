@@ -90,6 +90,11 @@ export class Battle {
     return this.say(COMBATANTS[this.opponent.id as OpponentId]?.intro ?? "");
   }
 
+  /** The line the player sends the Responder out with. */
+  get sendOut(): string {
+    return this.say(COMBATANTS[this.responder.id]?.intro || "Go! {responder}!");
+  }
+
   /** Content text with the Opponent's and the Responder's names filled in. */
   say(template: string): string {
     return fill(template, this.opponent.name, this.responder.name);
@@ -257,6 +262,12 @@ export class Battle {
     const bang = move.name.endsWith("!") || move.name.endsWith(")") ? "" : "!";
     events.push(this.event(`${user.name} used ${move.name}${bang}\n  » ${move.flavor}`, "move_used", user, { move }));
 
+    if (isTargeted(move.effect) && target.outOfScope) {
+      target.outOfScope = false;
+      events.push(this.event(`${target.name} declared it out of scope!`, "blocked", target));
+      return events;
+    }
+
     const evasion = move.ignoresEvasion ? 1 : target.evasion;
     if (isTargeted(move.effect) && this.rng.int(0, 99) >= move.accuracy * evasion) {
       events.push(this.event(`It missed! ${target.name} was not in $PATH.`, "missed", target));
@@ -279,9 +290,12 @@ export class Battle {
         const way = stage.change > 0 ? "higher" : "lower";
         events.push(this.event(`${who.name}'s ${STAT_LABEL[stage.stat]} won't go any ${way}!`));
       } else {
-        who.setStage(stage.stat, current + stage.change);
+        who.setStage(stage.stat, current + stage.change * move.stages);
         const [kind, verb] = stage.change > 0 ? (["stat_rose", "rose"] as const) : (["stat_fell", "fell"] as const);
-        events.push(this.event(`${who.name}'s ${STAT_LABEL[stage.stat]} ${verb}!`, kind, who, { stat: stage.stat }));
+        const sharply = move.stages > 1 ? (stage.change > 0 ? "sharply " : "harshly ") : "";
+        events.push(
+          this.event(`${who.name}'s ${STAT_LABEL[stage.stat]} ${sharply}${verb}!`, kind, who, { stat: stage.stat }),
+        );
       }
     } else if (move.effect === "confuse") {
       if (target.confusedTurns) {
@@ -296,6 +310,13 @@ export class Battle {
       } else {
         target.automation = move.amount;
         events.push(this.event(`A cron job now runs against ${target.name}!`, "automated", target));
+      }
+    } else if (move.effect === "descope") {
+      if (user.outOfScope) {
+        events.push(this.event("It's already out of scope!"));
+      } else {
+        user.outOfScope = true;
+        events.push(this.event(`${user.name} will turn the next ask down!`, "descoped", user));
       }
     }
     return events;

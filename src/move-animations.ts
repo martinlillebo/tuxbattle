@@ -2,7 +2,7 @@
 
 import { type AnimationContext, hop, leap, lunge } from "./animations";
 import type { MoveId } from "./content";
-import { BOXES, ICONS } from "./field";
+import { BOXES } from "./field";
 import { gear } from "./marks";
 import { isTargeted, type Move, type Side } from "./model";
 import {
@@ -32,6 +32,7 @@ import {
   CONTROLS,
   CRON_LINE,
   CRON_SIZE,
+  CTO_SIZE,
   commitRow,
   DOT,
   drawCalendarPage,
@@ -41,6 +42,7 @@ import {
   drawCommits,
   drawCronStrip,
   drawCrosshair,
+  drawCtoBadge,
   drawDiffHunk,
   drawEnvelope,
   drawFishingLine,
@@ -50,7 +52,6 @@ import {
   drawOrgChart,
   drawPriorityCard,
   drawPushArrow,
-  drawReplyAll,
   drawServiceCard,
   drawSignalBolt,
   drawTicketCard,
@@ -64,13 +65,14 @@ import {
   KILL_SIZE,
   LINE_COLOR,
   LINE_SAG,
+  ORG_BOX_SIZE,
   ORG_SIZE,
+  orgBoxAt,
   PAGE_HEIGHT,
   PAGE_SIZE,
   PRIORITY_SIZE,
   PROBE,
   PUSH_EDGE,
-  REPLY_SIZE,
   SERVICE_SIZE,
   TICKET_CARD,
   VI_COMMAND,
@@ -761,7 +763,7 @@ function* reprioritise(ctx: AnimationContext, user: Side): Script {
   f.props = [];
 }
 
-/** Escalate: an org chart climbs MGR, VP, CTO and the CTO lights gold; on the strike the reply-all envelope drops onto the target, or past it. */
+/** Escalate: an org chart climbs MGR, VP, CTO and the CTO lights gold; on the strike the CTO box flies into the target, or past it. */
 function* escalate(ctx: AnimationContext, user: Side): Script {
   const f = ctx.field;
   const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
@@ -789,22 +791,40 @@ function* escalate(ctx: AnimationContext, user: Side): Script {
   f.actors[user].dy = 0;
   yield* sleep(0.2);
   const r = f.bounds(foe);
-  ctx.strike = (hits) => replyAll(ctx, foe, hits, r.x + r.w / 2, r.y + r.h / 2);
+  const cto = orgBoxAt(left, top, 2);
+  ctx.strike = (hits) => ctoStrike(ctx, foe, hits, cto, r.x + r.w / 2, r.y + r.h / 2);
 }
 
-function* replyAll(ctx: AnimationContext, target: Side, hits: boolean, cx: number, cy: number): Script {
+/** The lit CTO box leaves the chart (now gone), growing to double size, and flies into the target, or past it on a miss. */
+function* ctoStrike(
+  ctx: AnimationContext,
+  target: Side,
+  hits: boolean,
+  from: { x: number; y: number },
+  cx: number,
+  cy: number,
+): Script {
   const f = ctx.field;
   const r = f.bounds(target);
-  const x = Math.round(hits ? cx - REPLY_SIZE.width / 2 : r.x - REPLY_SIZE.width - 2);
-  const y0 = Math.max(...Object.values(ICONS).map((i) => i.y + i.h)) + 1;
-  const y1 = Math.round((hits ? cy : r.y + r.h + 6) - REPLY_SIZE.height / 2);
+  const { width, height } = CTO_SIZE;
+  const x0 = from.x + ORG_BOX_SIZE.width / 2 - width / 2;
+  const y0 = from.y + ORG_BOX_SIZE.height / 2 - height / 2;
+  const x1 = (hits ? cx : r.x + r.w + width) - width / 2;
+  const y1 = (hits ? cy : r.y + r.h * 0.3) - height / 2;
+  const at = (t: number) => ({
+    x: Math.round(x0 + (x1 - x0) * Math.max(0, t)),
+    y: Math.round(y0 + (y1 - y0) * Math.max(0, t)),
+  });
   yield* tween(0.22, (p) => {
-    const at = (t: number) => Math.round(y0 + (y1 - y0) * Math.max(0, t));
     const t = easeIn(p);
     f.props = [
       (fb) => {
-        for (const lag of [0.3, 0.15]) drawReplyAll(fb, x, at(t - lag), true);
-        drawReplyAll(fb, x, at(t));
+        for (const lag of [0.3, 0.15]) {
+          const g = at(t - lag);
+          drawCtoBadge(fb, g.x, g.y, true);
+        }
+        const g = at(t);
+        drawCtoBadge(fb, g.x, g.y);
       },
     ];
   });

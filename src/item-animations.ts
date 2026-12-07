@@ -3,13 +3,20 @@
 import { type AnimationContext, hop, sip, throwTracker } from "./animations";
 import type { ItemId } from "./content";
 import { hex } from "./draw";
+import type { ActorView } from "./field";
 import {
+  drawPizzaBox,
   drawRecap,
+  drawRetro,
   drawRevert,
   drawRewindStrip,
   drawViewfinder,
+  PIZZA_EATEN,
+  PIZZA_SIZE,
   RECAP_ROWS,
   RECAP_SIZE,
+  RETRO_NOTES,
+  RETRO_SIZE,
   REVERT_COMMITS,
   REVERT_SIZE,
   REVERT_TARGET,
@@ -128,11 +135,78 @@ function* etckeeper(ctx: AnimationContext, user: Side): Script {
   f.props = [];
 }
 
+function* hops(a: ActorView, times: number, seconds: number): Script {
+  for (let i = 0; i < times; i++) yield* hop(a, seconds);
+}
+
+/** Team pizza: a box flips open beside the user, the Team eats the pizza slice by slice (one is always left over) while it hops; the box drops away. */
+function* teamPizza(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const left = beside(ctx, user, PIZZA_SIZE.width);
+  let lid = 0;
+  let eaten = 0;
+  let steam = 0;
+  let drop = 0;
+  f.props = [(fb) => drawPizzaBox(fb, left, CARD_TOP + drop, lid, eaten, steam)];
+  yield* sleep(0.12);
+  lid = 1;
+  yield* sleep(0.1);
+  lid = 2;
+  yield* tween(0.2, (p) => {
+    steam = Math.floor(p * 4) % 2;
+  });
+  const eat = function* (): Script {
+    for (let i = 1; i <= PIZZA_EATEN; i++) {
+      yield* sleep(0.08);
+      eaten = i;
+    }
+    yield* sleep(0.2);
+  };
+  yield* all(hops(a, 3, 0.25), eat());
+  a.dy = 0;
+  yield* tween(0.12, (p) => {
+    drop = Math.round(30 * easeIn(p));
+  });
+  f.props = [];
+}
+
+/** Retro: a whiteboard with WELL, BAD and TODO; sticky notes pop in under the first two while the user hops, TODO stays empty until NONE blinks in; the board drops away. */
+function* retro(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const left = beside(ctx, user, RETRO_SIZE.width);
+  let notes = 0;
+  let none = false;
+  let drop = 0;
+  f.props = [(fb) => drawRetro(fb, left, CARD_TOP + drop, notes, none)];
+  const board = function* (): Script {
+    for (let i = 1; i <= RETRO_NOTES.length; i++) {
+      yield* sleep(0.12);
+      notes = i;
+    }
+    yield* sleep(0.05);
+    for (const on of [true, false, true, false, true]) {
+      none = on;
+      yield* sleep(on ? 0.1 : 0.07);
+    }
+    yield* sleep(0.05);
+  };
+  yield* all(hops(a, 5, 0.22), board());
+  a.dy = 0;
+  yield* tween(0.12, (p) => {
+    drop = Math.round(30 * easeIn(p));
+  });
+  f.props = [];
+}
+
 export const ITEM_ANIMATIONS: Partial<Record<ItemId, ItemAnimation>> = {
   coffee: sip,
   vm_snapshot: snapshot,
   playbook,
   etckeeper,
+  team_pizza: teamPizza,
+  retro,
 };
 
 /** A catch throws the Bug Tracker; Items without an entry hop. */

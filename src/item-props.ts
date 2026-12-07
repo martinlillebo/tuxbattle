@@ -117,3 +117,155 @@ export function drawRevert(fb: Framebuffer, left: number, top: number, head: num
   );
   drawTiny(fb, HEAD, labelX, y + DOT + 2, GOLD);
 }
+
+const BOX_OUTLINE = hex("#5a3a1a");
+const BOX_CARD = hex("#c8914f");
+const BOX_RIM = hex("#9a6a38");
+const BOX_FLOOR = hex("#ecd4a0");
+const BOX_LID_UNDER = hex("#e4c488");
+const BOX_LOGO = hex("#d83a2a");
+const CRUST = hex("#d89a40");
+const SAUCE = hex("#d84a2a");
+const CHEESE = hex("#f4cc50");
+const CUT = hex("#c8962c");
+const PEPPERONI = hex("#a82818");
+const STEAM = hex("#ffffff");
+const LOGO_TEXT = "PIZZA";
+
+export const PIZZA_SLICES = 8;
+/** Slices eaten when the Team is done: there is always one left over. */
+export const PIZZA_EATEN = PIZZA_SLICES - 1;
+export const PIZZA_SIZE = { width: 38, height: 22 };
+const LID_H = 8;
+const PIZZA_RX = 12;
+const PIZZA_RY = 5.4;
+const PIZZA_PEPPERONI = [
+  [-7, 0],
+  [-3, -3],
+  [2, -3],
+  [6, 0],
+  [-3, 2],
+  [2, 2],
+  [0, 0],
+] as const;
+
+/** Slice index (0 at twelve o'clock, clockwise) of the point (dx, dy) from the ellipse's centre, and how far into it (0..1). */
+function sliceAt(dx: number, dy: number): { slice: number; frac: number } {
+  const turn = (Math.atan2(dx / PIZZA_RX, -dy / PIZZA_RY) / (2 * Math.PI) + 1) % 1;
+  const scaled = turn * PIZZA_SLICES;
+  return { slice: Math.floor(scaled), frac: scaled - Math.floor(scaled) };
+}
+
+function boxed(fb: Framebuffer, x: number, y: number, w: number, h: number, edge: Color, face: Color): void {
+  fillRect(fb, x, y, w, h, edge);
+  fillRect(fb, x + 1, y + 1, w - 2, h - 2, face);
+}
+
+/**
+ * A pizza box seen from slightly above: `lid` 0 closed (its top face and logo), 1 half open, 2 open (the lid standing
+ * behind, the base in front with an elliptical pizza cut into eight slices, the first `eaten` gone). `steam` (0 or 1)
+ * animates the wisps over a full pizza.
+ */
+export function drawPizzaBox(
+  fb: Framebuffer,
+  left: number,
+  top: number,
+  lid: number,
+  eaten: number,
+  steam: number,
+): void {
+  const { width, height } = PIZZA_SIZE;
+  const textX = left + Math.floor((width - tinyWidth(LOGO_TEXT)) / 2);
+  if (lid <= 0) {
+    boxed(fb, left, top, width, height, BOX_OUTLINE, BOX_CARD);
+    drawTiny(fb, LOGO_TEXT, textX, top + 8, BOX_LOGO);
+    fillRect(fb, left + 6, top + 15, width - 12, 1, BOX_LOGO);
+    return;
+  }
+  const baseTop = top + LID_H;
+  boxed(fb, left, baseTop, width, height - LID_H, BOX_OUTLINE, BOX_RIM);
+  fillRect(fb, left + 2, baseTop + 1, width - 4, height - LID_H - 3, BOX_FLOOR);
+  if (lid < 2) {
+    boxed(fb, left + 1, top + 4, width - 2, 4, BOX_OUTLINE, BOX_LID_UNDER);
+    return;
+  }
+  boxed(fb, left + 1, top, width - 2, LID_H, BOX_OUTLINE, BOX_LID_UNDER);
+  drawTiny(fb, LOGO_TEXT, textX, top + 1, BOX_LOGO);
+  const cx = left + Math.floor(width / 2);
+  const cy = baseTop + 6;
+  for (let y = -5; y <= 5; y++) {
+    for (let x = -PIZZA_RX; x <= PIZZA_RX; x++) {
+      const px = x + 0.5;
+      const py = y + 0.5;
+      const n = Math.hypot(px / PIZZA_RX, py / PIZZA_RY);
+      if (n > 1) continue;
+      const { slice, frac } = sliceAt(px, py);
+      if (slice < eaten) continue;
+      let color = n > 0.78 ? CRUST : n > 0.66 ? SAUCE : CHEESE;
+      if (n > 0.3 && (frac < 0.04 || frac > 0.96) && color === CHEESE) color = CUT;
+      fb.set(cx + x, cy + y, color);
+    }
+  }
+  for (const [x, y] of PIZZA_PEPPERONI) {
+    if (sliceAt(x, y).slice < eaten) continue;
+    fillRect(fb, cx + x, cy + y, 2, 2, PEPPERONI);
+  }
+  for (let k = 0; k < eaten; k++) {
+    const angle = ((k + 0.5) / PIZZA_SLICES) * 2 * Math.PI;
+    fb.set(
+      cx + Math.round(Math.sin(angle) * PIZZA_RX * 0.6),
+      cy + Math.round(-Math.cos(angle) * PIZZA_RY * 0.6),
+      CRUST,
+    );
+  }
+  if (eaten === 0) {
+    for (const wx of [-5, 4]) {
+      for (let i = 0; i < 3; i++) fb.set(cx + wx + ((i + steam) % 2), cy - 1 - i, STEAM);
+    }
+  }
+}
+
+const BOARD = hex("#e8e8e2");
+const BOARD_FRAME = hex("#3a4250");
+const HEAD_GREEN = hex("#2e9a48");
+const HEAD_RED = hex("#c83a3a");
+const HEAD_BLUE = hex("#3a6ac8");
+const NOTE_GREEN = hex("#7ae08a");
+const NOTE_PINK = hex("#f4909c");
+const NOTE_INK = hex("#4a5a50");
+const NONE_GREY = hex("#6a6a74");
+
+export const RETRO_COLUMNS = [
+  { title: "WELL", head: HEAD_GREEN, note: NOTE_GREEN },
+  { title: "BAD", head: HEAD_RED, note: NOTE_PINK },
+  { title: "TODO", head: HEAD_BLUE, note: NONE_GREY },
+] as const;
+/** Notes in the order they pop in: the column they land in. */
+export const RETRO_NOTES = [0, 1, 0, 1, 0] as const;
+const COLUMN_W = 17;
+export const RETRO_SIZE = { width: 3 * (COLUMN_W + 1) + 2, height: 22 };
+
+/**
+ * A whiteboard retro: WELL, BAD and TODO as coloured header strips. The first `notes` of RETRO_NOTES have popped in as
+ * sticky notes; `none` writes NONE in the TODO column.
+ */
+export function drawRetro(fb: Framebuffer, left: number, top: number, notes: number, none: boolean): void {
+  const { width, height } = RETRO_SIZE;
+  fillRect(fb, left, top, width, height, BOARD_FRAME);
+  fillRect(fb, left + 1, top + 1, width - 2, height - 2, BOARD);
+  RETRO_COLUMNS.forEach((col, c) => {
+    const x = left + 1 + c * (COLUMN_W + 1);
+    fillRect(fb, x, top + 1, COLUMN_W, 7, col.head);
+    drawTiny(fb, col.title, x + Math.floor((COLUMN_W - tinyWidth(col.title)) / 2), top + 2, PURE_WHITE);
+  });
+  const filled = [0, 0, 0];
+  RETRO_NOTES.slice(0, notes).forEach((c) => {
+    const row = filled[c] ?? 0;
+    filled[c] = row + 1;
+    const x = left + 1 + c * (COLUMN_W + 1) + 1;
+    const y = top + 9 + row * 4;
+    fillRect(fb, x, y, COLUMN_W - 2, 3, RETRO_COLUMNS[c]?.note ?? NOTE_GREEN);
+    fillRect(fb, x + 2, y + 1, COLUMN_W - 6, 1, NOTE_INK);
+  });
+  if (none) drawTiny(fb, "NONE", left + 1 + 2 * (COLUMN_W + 1) + 0, top + 11, NONE_GREY);
+}

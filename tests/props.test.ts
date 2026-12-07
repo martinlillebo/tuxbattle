@@ -12,6 +12,7 @@ import {
   COMMIT,
   CRON_LINE,
   CRON_SIZE,
+  CTO_SIZE,
   commitRow,
   DOT,
   drawCalendarPage,
@@ -21,6 +22,7 @@ import {
   drawCommits,
   drawCronStrip,
   drawCrosshair,
+  drawCtoBadge,
   drawDiffHunk,
   drawEnvelope,
   drawFishingLine,
@@ -29,7 +31,6 @@ import {
   drawOrgChart,
   drawPriorityCard,
   drawPushArrow,
-  drawReplyAll,
   drawServiceCard,
   drawSignalBolt,
   drawTicketCard,
@@ -46,7 +47,6 @@ import {
   PAGE_HEIGHT,
   PAGE_SIZE,
   PRIORITY_SIZE,
-  REPLY_SIZE,
   SERVICE_SIZE,
   stampSize,
   TICK,
@@ -435,7 +435,8 @@ test("the Reprioritise and Escalate props stay in their boxes", () => {
     for (const marker of [null, 0, 1.5, 2])
       for (const lit of [false, true])
         check((fb) => drawOrgChart(fb, 20, 20, shown, marker, lit), ORG_SIZE.width + 8, ORG_SIZE.height + 8, 5);
-  check((fb) => drawReplyAll(fb, 20, 20), REPLY_SIZE.width, REPLY_SIZE.height);
+  for (const ghost of [false, true])
+    check((fb) => drawCtoBadge(fb, 20, 24, ghost), CTO_SIZE.width, CTO_SIZE.height + 4);
 });
 
 test("Reprioritise and Escalate show a prop during the Move and leave none after", async () => {

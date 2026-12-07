@@ -3,11 +3,15 @@ import { CHOOSER_OPPONENTS, type OpponentId } from "../src/content";
 import { Framebuffer } from "../src/framebuffer";
 import { ITEM_ANIMATIONS } from "../src/item-animations";
 import {
+  drawPizzaBox,
   drawRecap,
+  drawRetro,
   drawRevert,
   drawRewindStrip,
   drawViewfinder,
+  PIZZA_SIZE,
   RECAP_SIZE,
+  RETRO_SIZE,
   REVERT_SIZE,
   REWIND_SIZE,
 } from "../src/item-props";
@@ -44,6 +48,25 @@ test("each prop draws, and only inside its box", () => {
   const row = draw((fb) => drawRevert(fb, 90, 44, 4, 0));
   expect(within(row, 90, 44, REVERT_SIZE.width, REVERT_SIZE.height)).toBe(true);
 
+  for (const [lid, eaten] of [
+    [0, 0],
+    [1, 0],
+    [2, 0],
+    [2, 7],
+  ] as const) {
+    const box = draw((fb) => drawPizzaBox(fb, 90, 44, lid, eaten, 1));
+    expect(painted(box)).toBeGreaterThan(0);
+    expect(within(box, 90, 44, PIZZA_SIZE.width, PIZZA_SIZE.height)).toBe(true);
+  }
+  for (const [notes, none] of [
+    [0, false],
+    [5, false],
+    [5, true],
+  ] as const) {
+    const card = draw((fb) => drawRetro(fb, 90, 44, notes, none));
+    expect(within(card, 90, 44, RETRO_SIZE.width, RETRO_SIZE.height)).toBe(true);
+  }
+
   const finder = draw((fb) => drawViewfinder(fb, 30, 50, 40, 40));
   expect(painted(finder)).toBe(4 * 9);
   expect(within(finder, 30, 50, 40, 40)).toBe(true);
@@ -62,7 +85,19 @@ test("etckeeper's HEAD steps back and the drift fades away", () => {
   expect(at(2, 0.5)).not.toEqual(at(2, 1));
 });
 
-type Who = "tux" | "sysadmin";
+test("the pizza loses slices one by one, and the retro fills up", () => {
+  const eaten = [0, 1, 2, 7].map((n) => draw((fb) => drawPizzaBox(fb, 90, 44, 2, n, 0)).pixels);
+  for (let i = 1; i < eaten.length; i++) expect(eaten[i]).not.toEqual(eaten[i - 1]);
+  expect(painted(draw((fb) => drawPizzaBox(fb, 90, 44, 2, 7, 0)))).toBeGreaterThan(0);
+  const lids = [0, 1, 2].map((n) => draw((fb) => drawPizzaBox(fb, 90, 44, n, 0, 0)).pixels);
+  expect(lids[0]).not.toEqual(lids[1]);
+  expect(lids[1]).not.toEqual(lids[2]);
+  const notes = [0, 1, 2, 5].map((n) => draw((fb) => drawRetro(fb, 90, 44, n, false)).pixels);
+  for (let i = 1; i < notes.length; i++) expect(notes[i]).not.toEqual(notes[i - 1]);
+  expect(notes[3]).not.toEqual(draw((fb) => drawRetro(fb, 90, 44, 5, true)).pixels);
+});
+
+type Who = "tux" | "sysadmin" | "product_owner";
 
 async function useItem(who: Who, pick: "pick1" | "pick2", instant = false, opponent: OpponentId = "bug") {
   const game = await headlessGame({ rng: new SeededRandom(1), opponent, responder: who, instant });
@@ -100,6 +135,8 @@ test("VM Snapshot, Playbook and etckeeper show props during the Item and leave n
     ["tux", "pick1"],
     ["tux", "pick2"],
     ["sysadmin", "pick2"],
+    ["product_owner", "pick1"],
+    ["product_owner", "pick2"],
   ] as const) {
     const { s, seen } = await useItem(who, pick);
     expect(Math.max(...seen)).toBeGreaterThan(0);
@@ -123,8 +160,15 @@ test("instant mode finishes such a Turn at once, leaving no prop", async () => {
   }
 });
 
-test("only the three Items and the Coffee have an entry; others hop", () => {
-  expect(Object.keys(ITEM_ANIMATIONS).sort()).toEqual(["coffee", "etckeeper", "playbook", "vm_snapshot"]);
+test("only the Items with their own animation have an entry; others hop", () => {
+  expect(Object.keys(ITEM_ANIMATIONS).sort()).toEqual([
+    "coffee",
+    "etckeeper",
+    "playbook",
+    "retro",
+    "team_pizza",
+    "vm_snapshot",
+  ]);
 });
 
 test("no Item prop comes within 3 px of any Opponent", async () => {
@@ -133,6 +177,8 @@ test("no Item prop comes within 3 px of any Opponent", async () => {
       ["tux", "pick1"],
       ["tux", "pick2"],
       ["sysadmin", "pick2"],
+      ["product_owner", "pick1"],
+      ["product_owner", "pick2"],
     ] as const) {
       const { s, reach } = await useItem(who, pick, false, opponent);
       expect(reach).toBeGreaterThan(0);

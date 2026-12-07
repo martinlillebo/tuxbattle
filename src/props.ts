@@ -607,24 +607,25 @@ function gold(lit: boolean, shown: number): boolean {
   return lit && shown >= 3;
 }
 
-const REPLY_RED = hex("#d82828");
-const REPLY_DARK = hex("#8a1018");
-export const REPLY_SIZE = { width: 24, height: 16 };
+export const CTO_SIZE = { width: tinyWidth("CTO") * 2 + 6, height: 5 * 2 + 6 };
 
-/** A big red reply-all envelope with a white `!`, its top left at (x, y); `ghost` draws it faded. */
-export function drawReplyAll(fb: Framebuffer, x: number, y: number, ghost = false): void {
-  const { width, height } = REPLY_SIZE;
-  const body = ghost ? mix(REPLY_RED, PAGE, 0.35) : REPLY_RED;
-  const edge = ghost ? REPLY_RED : REPLY_DARK;
-  fillRect(fb, x, y, width, height, body);
-  strokeRect(fb, x, y, width, height, edge);
-  const mid = Math.floor(width / 2);
-  for (let i = 1; i < mid; i++) {
-    const row = Math.min(7, Math.round((i * 7) / mid));
-    fb.set(x + i, y + row, edge);
-    fb.set(x + width - 1 - i, y + row, edge);
+/** The lit CTO box at double size, its top left at (x, y), with a crown on top (drawn above y); `ghost` draws it faded, without text. */
+export function drawCtoBadge(fb: Framebuffer, x: number, y: number, ghost = false): void {
+  const { width, height } = CTO_SIZE;
+  const face = ghost ? mix(GOLD, PAGE, 0.5) : GOLD;
+  fillRect(fb, x, y, width, height, face);
+  strokeRect(fb, x, y, width, height, ghost ? GOLD : PUSH_EDGE);
+  for (let k = 0; k < 5; k++) {
+    const cx = x + 4 + k * Math.floor((width - 9) / 4);
+    if (k % 2 === 0) fillRect(fb, cx, y - 4, 2, 3, face);
   }
+  fillRect(fb, x + 4, y - 2, width - 7, 2, face);
   if (ghost) return;
-  fillRect(fb, x + mid - 1, y + 7, 2, 4, PAGE_HEADER_TEXT);
-  fillRect(fb, x + mid - 1, y + 12, 2, 2, PAGE_HEADER_TEXT);
+  const probe = new Framebuffer();
+  drawTiny(probe, "CTO", 0, 0, ORG_BOX);
+  for (let py = 0; py < 5; py++) {
+    for (let px = 0; px < tinyWidth("CTO"); px++) {
+      if (probe.get(px, py) === ORG_BOX) fillRect(fb, x + 3 + px * 2, y + 3 + py * 2, 2, 2, ORG_BOX);
+    }
+  }
 }

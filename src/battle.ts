@@ -92,7 +92,7 @@ export class Battle {
 
   /** The line the player sends the Responder out with. */
   get sendOut(): string {
-    return this.say(COMBATANTS[this.responder.id]?.intro || "Go! {responder}!");
+    return this.say(COMBATANTS[this.responder.id]?.intro ?? "");
   }
 
   /** Content text with the Opponent's and the Responder's names filled in. */

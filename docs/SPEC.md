@@ -1,6 +1,6 @@
 # Tuxbattle: spec and status
 
-A retro handheld-style battle in the browser. The player sends out a Responder (for now Tux, the Linux penguin) against trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert or DNS. A hobby project, shared with friends as a link (later on a homepage).
+A retro handheld-style battle in the browser. The player sends out a Responder (Tux, the Linux penguin; the SysAdmin; or the Product Owner) against trouble in production: a Bug, a Heisenbug, a Fork Bomb, an Expired Cert or DNS. A hobby project, shared with friends as a link (later on a homepage).
 
 Tuxbattle is a rebuild of a terminal game, **the reference**: `~/repos/pokemon`, frozen at commit `95582d5`. The rebuild carries over the *idea* of the game, not its code. Domain terms are defined in [`GLOSSARY.md`](../GLOSSARY.md); decisions that would surprise a newcomer are in [`docs/adr/`](adr/).
 
@@ -39,13 +39,13 @@ To see the reference, run it in a terminal (`uv run tuxbattle`) or screenshot it
 
 1. **Title screen**, at the start of a visit and after the goodbye card: Tux, the TUXBATTLE logo and a blinking PRESS START. Any key, click or tap starts audio (browsers allow sound only after one) and opens the Chooser.
 2. **Chooser**, before every Battle, in two steps over the current Arena:
-   - "WHO'S ON CALL?": the Responder: TUX or SYSADMIN; more roles, such as a Tech Lead, will join the list.
+   - "WHO'S ON CALL?": the Responder: TUX, SYSADMIN or PRODUCT OWNER; more roles, such as a Tech Lead, will join the list.
    - "WHAT BROKE?": the Opponent: RANDOM, then the five Opponents, the boss last. The chosen Responder stands on its platform; the highlighted Opponent idles on its own (RANDOM: a black silhouette cycling through them).
    - A lavender list box on the right; the teal info box shows the highlighted entry's Level and HP, and its blurb. Back from the second step returns to the first. The picks are remembered for the visit (first time, the cursor rests on RANDOM).
    - A pill button right of the step's header confirms the highlighted entry: NEXT on the first step, FIGHT! on the second. It works for every pointer.
    - Picking on touch takes two taps (session 12, after the user's phone playtest), so the player can read an entry first: a tap highlights an entry, and a tap on the highlighted entry or on the button chooses it. A mouse click on an entry chooses at once (hovering already highlights), as do Enter and `1`–`4`.
    - `?responder=ID` and `?opponent=ID` fix a pick and skip its step.
-3. **Intro**, Gen 3 style: black blinds open on the Arena, and both platforms slide in from opposite sides, the Opponent riding its own as a black silhouette. The Opponent fills in with colour with its own line (the Bug's: "A wild BUG appeared in production!") and its status box slides in. Then the Responder pops out in a white flash ("Go! TUX!") and its box slides in.
+3. **Intro**, Gen 3 style: black blinds open on the Arena, and both platforms slide in from opposite sides, the Opponent riding its own as a black silhouette. The Opponent fills in with colour with its own line (the Bug's: "A wild BUG appeared in production!") and its status box slides in. Then the Responder pops out in a white flash with its own line ("Go! TUX!"; the Product Owner's "Go! PRODUCT OWNER! (joined 4 min late)", the `intro` of each Responder in `src/content.ts`) and its box slides in.
 4. Each Turn, the opening menu asks "What will TUX do?" (the Responder's name) with four Actions:
    - **FIGHT**: choose one of the Responder's Moves (Tux has four).
    - **BAG**: choose an Item. An Item that would have no effect is refused, and no Turn passes.
@@ -63,12 +63,13 @@ Battle text types out letter by letter. Once a message has finished typing, a re
 
 - Turn order: Items go first. Otherwise the faster Combatant acts first (Tux is faster than every Opponent but the Fork Bomb).
 - Damage = `power × effective_attack / effective_defense × 0.5 × random(0.85–1.0)`, ×1.5 on a critical hit.
-- Stages: Attack, Defense and Evasion each have one, from -6 to +6, at ±25% each. Negative stages divide the stat. Moves can raise Attack, Defense or Evasion (the user's own) and lower Attack or Defense (the target's).
+- Stages: Attack, Defense and Evasion each have one, from -6 to +6, at ±25% each. Negative stages divide the stat. Moves can raise Attack, Defense or Evasion (the user's own) and lower Attack or Defense (the target's), by one stage or by two ("harshly fell", "sharply rose"; `stages` on a Move: the Product Owner's Set up a meeting and Reprioritise).
+- Out of scope (the Product Owner's): the next Move the other side aims at him (damage, confusion or lowering his stages) is turned down after its "used" line, before its accuracy roll ("PRODUCT OWNER declared it out of scope!"), and the status is used up. The other side's Moves on itself, and hitting himself while confused, don't use it up. Using it while it's set says "It's already out of scope!" and spends the Turn and PP.
 - Accuracy: a Move aimed at a target hits with `accuracy / evasion factor`, so a raised Evasion makes every Move miss more often, git bisect included.
 - Confused: 2–4 Turns; each Turn there's a 1/3 chance of hitting itself (power 30).
 - Catch chance: `0.08 + 0.85 × (1 − hp/max_hp)`, rolled as three wobbles.
 - Opponent AI: random choice among its Moves. It skips confusing Tux while he's confused, and any Move that would push a stage beyond ±2 (raising its own Attack at +2, lowering Tux's Defense at -2, and so on).
-- Each Battle is against the Opponent the player chose; RANDOM picks one, all equally likely, with the Battle's random number generator. The URL parameter `?opponent=ID` (a content id: `bug`, `heisenbug`, `fork_bomb`, `expired_cert`, `dns`) picks one for every Battle, and `?responder=ID` (`tux`) the Responder.
+- Each Battle is against the Opponent the player chose; RANDOM picks one, all equally likely, with the Battle's random number generator. The URL parameter `?opponent=ID` (a content id: `bug`, `heisenbug`, `fork_bomb`, `expired_cert`, `dns`) picks one for every Battle, and `?responder=ID` (`tux`, `sysadmin`, `product_owner`) the Responder.
 - All randomness goes through one seedable random number generator that tests can replace (the reference's tests use `FixedRandom` and `AlwaysLow`).
 
 Details not listed here (PP, ticket numbers, message choice, the exact Event sequence) follow the reference's `battle.py`.
@@ -108,9 +109,28 @@ The player picks one in the Chooser. Each Responder has its own Moves and its ow
 - Idle (no bob: life comes from the steam and the typing): the steam rises in three phases, 0.4 s each, all the time; at irregular gaps of 4–7 s (a fixed repeating list, `TYPING_GAPS` in `src/field.ts`) he types a 1 s burst, the right elbow, shoulder and hand alternating every 0.12 s and the screen's last line changing. Worried: the screen turns red (alerts), shoulders raised, head lower and forward toward it, a sweat drop; steam and typing go on. Frames (`art/sysadmin.ts`): `rest`, `steam1`, `steam2`, `type1`, `type2` and their combinations (`type2-steam1`), and `sip1`, `sip2` (Coffee), each also `worried-`. Earlier looks (sessions 15–16): standing with a coffee mug he sipped from.
 - Sounds (reused): kill -9 `outage`, systemctl restart `restore`, Ad-hoc fix `glitch`, Automate `fork`, Coffee `schwoom`, etckeeper `converge`. Move animations for all four (session 16, accepted by the user in session 19), see *Animation and effects*. The Title screen keeps showing only Tux (the user's call, session 19).
 
+**Product Owner** (session 24; designed with the user in the same session, built as a v1 while he was away, so not yet seen or played by him). He never fixes anything himself: he books meetings, reprioritises and pushes back, and wins by wearing the Opponent's numbers down, then escalating. Slow and fairly sturdy.
+
+- Level `MVP` (minimum viable product). Blurb: "Never touches prod. Books a meeting about it." Sent out with "Go! PRODUCT OWNER! (joined 4 min late)".
+- Stats (session 24, see *The Product Owner's balance*): HP 130, Attack 50, Defense 60, Speed 40 (slower than every Opponent but the Expired Cert).
+- Moves (the user's four, session 24):
+
+| Move | Effect | Flavour line |
+|---|---|---|
+| Set up a meeting | the Opponent's Attack −2 (harshly), never misses (ignores Evasion), PP 5 | Hey can you drop what you're doing and pop in for a sec? Or 3600 sec? |
+| Reprioritise | the Opponent's Defense −2 (harshly), accuracy 95, PP 5 | Bumped to P0. Everyone's on it now. |
+| Escalate | damage, power 60, accuracy 90: his only hit | Looping in the CTO. |
+| Out of scope | sets **Out of scope** on himself (see *Rules*), PP 5 | Not this sprint. |
+
+- The user asked for Set up a meeting to lower the Opponent's Attack, and Reprioritise had been suggested with the same effect; so Reprioritise lowers Defense instead (a ticket bumped to P0 gets everyone on it). Both change two stages because one-stage versions lost to spamming Escalate (see the balance section).
+- Bag: **Team pizza** ×1 (restores 40% HP; "Morale is up. Scope is too."), **Retro** ×2 (reconverges; "What went well? What didn't? Action items: none."), **Bug Tracker** ×5 (he lives in the ticket system).
+- Look (drawn in session 24 from a brief; `art/product_owner.ts`): from behind, standing at a Kanban board on wheels whose face we see, in a navy blazer over a grey hoodie with a lanyard. Idle: every 13.5 s cycle he moves a sticky note one column on, twice (`rest`, `move1`, `rest2`, `move2`, `rest3`), and a new one appears in the first column; a 1 px bob. Worried: the stickies turn red, one falls off, shoulders up, a sweat drop.
+- Sounds (reused): Set up a meeting `chime`, Reprioritise `drift`, Escalate `outage`, Out of scope `shield`, Team pizza `schwoom`, Retro `converge`; a Move turned down `denied`.
+- Move animations: see *Animation and effects*. Reprioritise and Escalate use the defaults (a lunge).
+
 ### Content
 
-All Combatants, Moves, Items and battle messages live in `src/content.ts`, a typed module the compiler checks, carried over from the reference's `content.toml`. Every Combatant is either a **Responder** (one the player can send out: Tux or the SysAdmin) or an Opponent, each with a one-line blurb for the Chooser. Text names the Opponent as `{opponent}` and the Responder as `{responder}`; hard-coded battle text uses the Responder's name, never "Tux". The UI shows Combatant names in capitals. Rules live in code; each Combatant's looks live in its sprite sheet.
+All Combatants, Moves, Items and battle messages live in `src/content.ts`, a typed module the compiler checks, carried over from the reference's `content.toml`. Every Combatant is either a **Responder** (one the player can send out: Tux, the SysAdmin or the Product Owner) or an Opponent, each with a one-line blurb for the Chooser. Text names the Opponent as `{opponent}` and the Responder as `{responder}`; hard-coded battle text uses the Responder's name, never "Tux". The UI shows Combatant names in capitals. Rules live in code; each Combatant's looks live in its sprite sheet.
 
 ### Balance targets
 
@@ -150,6 +170,22 @@ The SysAdmin has **matchups** (the user's call, session 15): stat tuning can't p
 
 Measured (seeds 0–2999): Bug 39.3 / 45.7 / 71.7 / 89.5, DNS 47.9 / 48.2 / 80.5 / 86.0, Expired Cert 34.3 / 46.1 / 100 / 99.0, Fork Bomb 74.3 / 64.2 / 97.9 / 99.8, Heisenbug 69.3 / 42.7 / 95.4 / 97.9. More PP or Coffee changes nothing: Battles last about 6–8 Turns.
 
+### The Product Owner's balance
+
+Strategies: **spam Escalate**; **careful:** Set up a meeting until the Opponent's Attack is −2 or lower, Out of scope when below 50% HP and not already set, Reprioritise until its Defense is −2 or lower, otherwise Escalate; **careful + Items:** the same, plus a Bug Tracker below 25%, a Retro on a lowered stage or confusion, and Team pizza below 40% HP.
+
+Like the SysAdmin he has matchups: his Moves undo the Expired Cert's Defense wall (Reprioritise) and the Fork Bomb's Attack climb (Set up a meeting), so those two are easy for him. With one-stage meetings and P0s (the first try), careful play lost to spamming Escalate everywhere (Bug 19% careful against 29% spam), so they change two stages. Five Bug Trackers make catching his usual way to win with Items.
+
+| Opponent | Spam Escalate | Careful | Careful + Items |
+|---|---|---|---|
+| Bug | 30–45% | 60–75% | 85–95% |
+| DNS | 35–50% | 60–75% | 85–95% |
+| Heisenbug | 30–45% | 58–72% | 85–95% |
+| Expired Cert | 35–50% | 92–100% | 95–100% |
+| Fork Bomb | 62–80% | 95–100% | 95–100% |
+
+Measured (seeds 0–2999): Bug 35.8 / 66.3 / 90.9, DNS 42.3 / 65.4 / 91.9, Heisenbug 35.0 / 65.1 / 89.1, Expired Cert 40.7 / 97.6 / 99.6, Fork Bomb 71.2 / 99.3 / 100.
+
 ## Presentation
 
 ### Screen
@@ -183,7 +219,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 
 ### Battlefield
 
-- **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name (words 4 pixels apart, tighter than monogram's space, so EXPIRED CERT clears its Level), the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage, Confused and Automation tags (`ATK+1 DEF-2 CONF CRON`, or `A+1 D-2 ? *` where that doesn't fit). Tux's box has a decorative UPTIME bar (always 90% full).
+- **Status boxes** (Gen 3 style): rounded corners and a pointed tail towards the box's Combatant. Each shows the name (words 4 pixels apart, tighter than monogram's space, so EXPIRED CERT clears its Level), the Level (`v6.12` for Tux, a severity such as `SEV1` for an Opponent), a bevelled HP bar that drains smoothly, the HP numbers, and stage, Confused, Automation and Out of scope tags (`ATK+1 DEF-2 CONF CRON OOS`, or `A+1 D-2 ? * X` where that doesn't fit). Tux's box has a decorative UPTIME bar (always 90% full).
 - **Arenas** (cycled from the Menu or `b`: RANDOM, Server room, NOC, 3 AM, Route 404, The Cloud, then RANDOM again; a Toast names the new one, with its Weather if that's on). RANDOM, the default since session 12, picks one of the five for each Battle when the Chooser opens (or when the Battle starts, if the URL skips the Chooser), all equally likely; the Battle keeps the Arena the Chooser showed. Switching to RANDOM picks a new one at once, different from the one showing. Its Toast reads "Random Arena: NOC" (the longest, "Random Arena: The Cloud · outage storms", just fits), and the Menu shows "Now: random (NOC)". The pick uses a random number generator of its own, so it never changes a Battle's rolls.
   - Server room: racks with blinking LEDs.
   - NOC: a wall of monitors graphing prod; every hit spikes the graphs red and drops the SLA panel from 99.9% to 97.3% for a moment.
@@ -210,10 +246,11 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
   - Defense lowered: the lower half's edges sag below the sprite in grey-purple, deeper down to -3.
   - Evasion raised: every 1.6 s it shimmers for 0.3 s, drawn as a checkerboard with the Arena showing through.
   - Automation: a small outlined cyan gear low beside it, on the side facing the other Combatant, ticking round every 0.5 s.
+  - Out of scope: a small outlined yellow sticky note with a red ✕, at mid-height beside it on the side facing the other Combatant, lifting a pixel for 0.25 s every 2.2 s (`scopeNote()` in `src/marks.ts`).
 
 ### Animation and effects
 
-- **Event animations:** every Event has one: lunge, hit flash and shake, dodge, coloured pulses, drift, wobble, throw and catch, faint (sinking), flee. Stages: Attack up pulses orange with rising sparks, Attack down greys and sags, Defense up pulses blue with a shield ring, Defense down drifts, Evasion up blinks in and out beside itself.
+- **Event animations:** every Event has one: lunge, hit flash and shake, dodge, coloured pulses, drift, wobble, throw and catch, faint (sinking), flee. Stages: Attack up pulses orange with rising sparks, Attack down greys and sags, Defense up pulses blue with a shield ring, Defense down drifts, Evasion up blinks in and out beside itself. Out of scope set: yellow sparkles, a yellow pulse and a hop. A Move turned down: `WONTFIX` floats up in yellow, the Product Owner pulses yellow and wobbles, and the `denied` sound plays (a projectile waiting for the hit flies past, as on a miss).
 - **Bug Tracker** (as in the reference): thrown from Tux's head in a high arc to the Opponent's middle, in front of everything on the field; the Opponent whitens and vanishes into it; the ticket drops to the platform and bounces twice. Each wobble rocks it left, then right, then pauses. On a catch it bursts into stars; if the Opponent breaks free, it pops out in white.
 - **Hit-stop:** every hit lands with the target flashing white and the whole scene freezing for 100 ms (150 ms on big hits, 200 ms on critical hits, which also flash the screen white first) before the sparks fly.
 - **Effects:** HP changes float beside the target ("-27", "+42", critical hits "-41!" in yellow); misses float "MISS". Hits throw sparks; big hits (critical, or power ≥ 80) shake the screen. Healing, hardening and reconverging sparkle, and raising Defense adds a shield ring. A catch bursts into stars; fainting or fleeing raises dust. 0-day exploit glitches the Bug's sprite before it lunges. Effects draw their randomness from a generator of their own, so they never change a Battle's rolls.
@@ -227,6 +264,9 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
     - systemctl restart: a dark status card, a dot and `PROD` (`prod.service` doesn't fit), steps from red `FAILED` to yellow `ACTIVATING` to green `ACTIVE` while he hops, then drops away before the heal sparkle.
     - Ad-hoc fix: a small vi pane fills with blue `~` rows and types `:wq!` on its bottom line while he leaps, glitches and vanishes; then he lunges.
     - Automate: a strip types the crontab schedule `*/5 * * * *`; a gear (the Automation mark's `gear()`) pops out of it and arcs over to where that mark sits beside the Opponent, and the real mark takes over.
+  - The Product Owner's two (session 24, built from a brief, judged from renders only; `setUpMeeting()` and `outOfScope()` in `src/move-animations.ts`, props in `src/props.ts`):
+    - Set up a meeting: he hops; a white calendar invite card (a blue `SYNC` header, `14:00-15:00`, an `ACCEPT` row) pops up left of the Opponent, below its status box; ACCEPT turns green with a ✔, a small clock in the card's corner spins its hand once round (an hour passing), and the card drops away, about 1.2 s. The Attack-down Event that follows greys the Opponent.
+    - Out of scope: a cream ticket card (`P2` and grey bars) appears right of him; he hops and a red `WONTFIX` rubber stamp slams onto it in two shrinking frames (scale 2, then 1; at scale 2 it overhangs the card for a moment), then the card drops away, about 0.9 s.
   - Phishing (the Bug's; session 21): the Bug hops and casts a fishing line from its front; a cream envelope marked `URGENT` in red drops, then swings over, landing in front of the Responder at face height (clear of both status boxes) in time with the `phish` sound's plip, and bobs there. It waits for the hit: the envelope swings into the Responder's face and the line jerks up and away; on a miss it swings past, behind the Responder, and dangles for a beat.
   - The other Opponents' signatures (session 23, built from the concepts sketched in session 21; not yet seen by the user; props in `src/opponent-props.ts`, placed from the status boxes' layout):
     - Fork: while the Fork Bomb hops, mini Fork Bombs (a cool rim, angry eyes, a flickering fuse) burst out of it in three beats, 2, then 4, then 8, fanning out on two arcs on its side facing the Responder, clear of both status boxes; then they all zip back into it before the Attack-up pulse.
@@ -329,7 +369,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 
 ## Status
 
-Updated with every change. Last updated 2026-12-07, in session 23. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
+Updated with every change. Last updated 2026-12-07, in session 24. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
 
 | Area | Status |
 |---|---|
@@ -350,6 +390,7 @@ Updated with every change. Last updated 2026-12-07, in session 23. What earlier 
 | A light `cling` for presses that set off no other sound | Done (session 22), not yet heard by the user: `cling` in `src/audio/sfx.ts`, `Game.click()` in `src/game.ts`, called from the scenes |
 | Link previews: description, Open Graph tags with a screenshot, a favicon of Tux's face | Done (session 23), checked by the smoke test; not yet seen in a real chat preview: `index.html`, `public/`, `tools/link-preview.ts` |
 | Move animations for Fork, Observer effect, Midnight UTC and It's always DNS; `$`, `*`, `~` and `'` in the tiny font | Done (session 23), judged from renders only; not yet seen by the user: `src/move-animations.ts`, `src/opponent-props.ts` |
+| Product Owner, the third Responder (v1): content, Out of scope and two-stage Moves, sent-out lines per Responder, the `OOS` tag and sticky-note mark, balance, a sprite at a Kanban board, animations for Set up a meeting and Out of scope | Done as a v1 (session 24), built while the user was away: judged from renders and the balance tool only, not yet played or seen by the user. `src/content.ts`, `src/battle.ts`, `src/model.ts`, `art/product_owner.ts`, `src/move-animations.ts`, `src/props.ts`, `tools/balance.ts` |
 
 ### Next up
 
@@ -362,6 +403,14 @@ Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`
    - Playtest the live site on iOS Safari and Chrome for Android (audio resume is untested there; music is on by default since session 21, so it matters more).
 2. Play session 21's and session 23's animations in a real Battle (Phishing against the Bug, and each other Opponent's signature: Fork, Observer effect, Midnight UTC, It's always DNS; the VM Snapshot and Playbook as Tux; etckeeper as the SysAdmin) and note anything off. Open points from session 23's renders: the eight Fork copies crowd each other a little; the DNS haiku card covers the Responder's body (not checked over the SysAdmin). Listen to session 22's `cling` too: its loudness and pitch are untested by ear (it peaks at 0.25, about a third of `hit`).
 3. The **Backlog** (below).
+
+**Next up 0, before the above: the user reviews the Product Owner v1** (session 24, built while he was away). Play him against each Opponent (`?responder=product_owner`). Things for him to judge:
+- **Reprioritise** lowers Defense, not Attack (it had the same effect as Set up a meeting).
+- Both stage Moves change **two stages**, and Set up a meeting ignores Evasion.
+- The **sprite** (from a brief; about 23 colours, the board seen flat-on, worried frames seen only on the frames sheet).
+- The two **Move animations** and the `WONTFIX` float.
+- Five Bug Trackers make catching his usual win.
+- **Not built:** the Outlook-reminder Lost Finale ("Postmortem, 09:00. Organiser: you."), offered in session 24. The other session 24 suggestions (Assign to team, Not a bug, Pivot, Stakeholder sync, Per my last email) were dropped by the user's pick of four Moves.
 
 Accepted as they are (the user's call, session 19; don't raise them again): the SysAdmin's faint steam on light skies, his palette of about 21 colours (over the art direction's 16), Confused marks over him unchecked in a render, and a Coffee's espresso sparkles that barely show on dark Arenas.
 
@@ -399,7 +448,8 @@ Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin
 
 ### Backlog
 
-- More Responders (the user's plan): roles such as SysAdmin and Tech Lead. Earlier ideas: Ferris (Rust), Go Gopher, Puffy (OpenBSD), Beastie (BSD), Moby Dock (Docker), Phippy (Kubernetes).
+- More Responders (the user's plan): roles such as SysAdmin and Tech Lead. Suggested in session 24 (not chosen yet): a **Vibe Coder** (Level `10x`; fast and fragile; Ask the agent, a random outcome: a big hit, a heal, confusing himself or nothing; Accept all, `git commit -n` (Attack up, Defense down), `git reset --hard` (heal); Bag: Fresh chat, Touch grass, Bug Tracker; from behind on a beanbag with headphones). The Chooser has six rows and doesn't scroll: four Responders fit, but `1`–`4` reach only the first four. Earlier ideas: Ferris (Rust), Go Gopher, Puffy (OpenBSD), Beastie (BSD), Moby Dock (Docker), Phippy (Kubernetes).
+- An **Unpatched Server** Opponent (suggested in session 24): slow and tanky, SEV1; Heartbleed, Shellshock, Cryptominer (a lasting drain on the Responder, the Automation turned around, cured by reconverging), Do not reboot (Defense up). Its name must fit the status box: "EOL Server" or "CentOS 6". The Chooser's six Opponent rows are full (RANDOM and five), so a sixth Opponent needs scrolling first.
 - A Tux back sprite (Gen 3 convention; the user's call, since Tux's face is his charm). (Every Item has its own animation since session 21.)
 - More Opponents: Race Condition, Zombie Process, Technical Debt, each with a signature Move animation (every Opponent has one since session 23).
 - A smarter Opponent AI; types and effectiveness; a meaningful Speed stat.

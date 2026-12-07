@@ -4,9 +4,11 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **Player**: The human at the keyboard or screen. Commands the Responder during a Battle. In-game text addresses the player as "you" ("You used a Coffee!").
 
-**Responder**: The Combatant the player sends out: the one on call for the incident. The player chooses one before each Battle: Tux or the SysAdmin; more roles, such as a Tech Lead, are planned.
+**Responder**: The Combatant the player sends out: the one on call for the incident. The player chooses one before each Battle: Tux, the SysAdmin or the Product Owner; more roles, such as a Tech Lead, are planned.
 
 **Tux**: The Linux penguin, the first Responder, and the face of Tuxbattle (the Title screen shows him whichever Responder the player picks).
+
+**Product Owner**: The third Responder: he doesn't fix things, he books meetings, reprioritises, escalates and declares things out of scope.
 
 **Opponent**: The Combatant the Responder faces in a Battle: trouble in production. The player chooses one (or RANDOM) before each Battle. Always computer-controlled. Every Combatant is either a Responder or an Opponent.
 
@@ -32,7 +34,7 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **PP**: The number of uses left for a limited Move. Only Patch and CIS Hardening have PP.
 
-**Item**: A consumable in the player's Bag. Tux's: VM Snapshot (restores HP), Playbook (reconverges the Responder: cures Confused and undoes any lowered stage) and Bug Tracker (tries to Catch the Opponent). The SysAdmin's: Coffee (restores HP), etckeeper (reconverges) and Bug Tracker. An Item that would have no effect is refused, and no Turn passes.
+**Item**: A consumable in the player's Bag. Tux's: VM Snapshot (restores HP), Playbook (reconverges the Responder: cures Confused and undoes any lowered stage) and Bug Tracker (tries to Catch the Opponent). The SysAdmin's: Coffee (restores HP), etckeeper (reconverges) and Bug Tracker. The Product Owner's: Team pizza (restores HP), Retro (reconverges) and Bug Tracker. An Item that would have no effect is refused, and no Turn passes.
 
 **Bag**: The Responder's Items and how many of each are left. Each Responder has its own; every Battle starts with a fresh copy.
 
@@ -66,7 +68,7 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **Prop**: Something a Move or Item animation draws on the field for a moment: git bisect's row of commits, Friday hotfix's calendar page and its flaming arrow, Patch's diff hunk, CIS Hardening's checklist card, Phishing's envelope on a line, the Playbook's recap card. Purely cosmetic; gone by the end of the Turn.
 
-**Stage**: A modifier from -6 to +6 on Attack, Defense or Evasion, at 25% a step (an Attack stage, a Defense stage, an Evasion stage). CIS Hardening raises Tux's Defense stage; Configuration drift lowers it.
+**Stage**: A modifier from -6 to +6 on Attack, Defense or Evasion, at 25% a step (an Attack stage, a Defense stage, an Evasion stage). CIS Hardening raises Tux's Defense stage; Configuration drift lowers it. Most Moves change a stage by one; a few by two ("harshly fell"), such as the Product Owner's Set up a meeting.
 
 **Evasion**: How hard a Combatant is to hit. Only its stage exists: each stage up shrinks the accuracy of Moves aimed at it.
 
@@ -74,10 +76,12 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **Automation**: A lasting effect the SysAdmin's Automate sets up on the Opponent: at the end of every later Turn it costs the Opponent a share of its max HP, until the Battle ends. A Combatant has at most one.
 
+**Out of scope**: A status the Product Owner sets on himself with the Move of the same name: the next Move the other side aims at him is turned down, and the status is used up. Shown as an `OOS` tag and a sticky-note Status mark.
+
 **Critical hit**: A hit that deals 1.5× damage. 0-day exploit is much more likely to land one.
 
 **Level**: The tag in a status box where Gen 3 shows the level: a Responder's version (Tux's kernel, `v6.12`) and an Opponent's severity (such as `SEV1`). Purely cosmetic; the rules have no levels.
 
 **UPTIME bar**: The thin bar in the Responder's status box where Gen 3 shows EXP. Purely decorative: it never moves.
 
-_Avoid_: "stage" for backdrops (use Arena; a stage modifies a stat), the franchise's word for its creatures (use Combatant; the menu label is PARTY), "player" or "hero" for the Combatant the player sends out (use Responder; the player is the human), "attack" for non-damaging actions (use Move), "Ability" (no passive traits exist), "Potion" and other game item names (use the Item's own name), "Expired Certificate" (the Opponent is the Expired Cert; the full name doesn't fit a status box), "tuxbattle" in lower case (the game is Tuxbattle), "START menu" (the Menu's old name; PRESS START on the Title screen stays), "LOPS" (the player's old name, dropped in session 17).
+_Avoid_: "stage" for backdrops (use Arena; a stage modifies a stat), the franchise's word for its creatures (use Combatant; the menu label is PARTY), "player" or "hero" for the Combatant the player sends out (use Responder; the player is the human), "attack" for non-damaging actions (use Move), "Ability" (no passive traits exist), "Potion" and other game item names (use the Item's own name), "Expired Certificate" (the Opponent is the Expired Cert; the full name doesn't fit a status box), "tuxbattle" in lower case (the game is Tuxbattle), "START menu" (the Menu's old name; PRESS START on the Title screen stays), "LOPS" (the player's old name, dropped in session 17), "Product Manager" (the Responder is the Product Owner, a Scrum role; PRODUCT MANAGER wouldn't fit beside its Level).

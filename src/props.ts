@@ -1,7 +1,7 @@
 /** Props: what a Move animation draws on the field for a moment: git bisect's commits, a calendar page, an arrow. */
 
-import { drawTiny, fillRect, hex, mix, tinyWidth } from "./draw";
-import type { Color, Framebuffer } from "./framebuffer";
+import { drawTiny, fillEllipse, fillRect, hex, mix, strokeRect, tinyWidth } from "./draw";
+import { type Color, Framebuffer } from "./framebuffer";
 import { GOLD, TEXT } from "./palette";
 
 /** Something drawn over the Combatants and under the effects. */
@@ -370,4 +370,100 @@ export function drawEnvelope(fb: Framebuffer, x: number, y: number): void {
     fb.set(x + width - 1 - i, y + row, ENVELOPE_EDGE);
   }
   drawTiny(fb, URGENT, x + 2, y + 7, URGENT_RED);
+}
+
+const INVITE_BLUE = hex("#2a64d0");
+const INVITE_TEXT = hex("#202028");
+const INVITE_EDGE = hex("#8898b0");
+const INVITE_GREEN = hex("#1fae3a");
+export const INVITE_TIME = "14:00-15:00";
+export const INVITE_SIZE = { width: tinyWidth(INVITE_TIME) + 4, header: 7, row: 8, button: 9 };
+export const INVITE_HEIGHT = INVITE_SIZE.header + INVITE_SIZE.row + INVITE_SIZE.button + 1;
+
+/** A calendar invite: a blue `SYNC` header, the time, and an `ACCEPT` button that fills green and gets a tick once `accepted`. */
+export function drawInviteCard(fb: Framebuffer, left: number, top: number, accepted: boolean): void {
+  const { width, header, row, button } = INVITE_SIZE;
+  fillRect(fb, left, top, width, INVITE_HEIGHT, PAGE);
+  strokeRect(fb, left, top, width, INVITE_HEIGHT, INVITE_EDGE);
+  fillRect(fb, left + 1, top + 1, width - 2, header - 1, INVITE_BLUE);
+  drawTiny(fb, "SYNC", left + 3, top + 1, PAGE_HEADER_TEXT);
+  drawTiny(fb, INVITE_TIME, left + 2, top + header + 1, INVITE_TEXT);
+  const by = top + header + row;
+  const bw = tinyWidth("ACCEPT") + 4;
+  const bx = left + 2;
+  fillRect(fb, bx, by, bw, button - 1, accepted ? INVITE_GREEN : mix(INVITE_BLUE, PAGE, 0.6));
+  drawTiny(fb, "ACCEPT", bx + 2, by + 1, accepted ? PAGE_HEADER_TEXT : INVITE_TEXT);
+  if (!accepted) return;
+  const tx = bx + bw + 3;
+  const ty = by + 3;
+  for (const [dx, dy] of [
+    [0, 0],
+    [1, 1],
+    [2, 2],
+    [3, 1],
+    [4, 0],
+    [5, -1],
+    [6, -2],
+  ] as const) {
+    fb.set(tx + dx, ty + dy, INVITE_GREEN);
+    fb.set(tx + dx, ty + dy + 1, INVITE_GREEN);
+  }
+}
+
+export const CLOCK_FACE = 11;
+
+/** A small round clock face, its top left at (x, y), the hand `turn` full turns from twelve o'clock. */
+export function drawClockFace(fb: Framebuffer, x: number, y: number, turn: number): void {
+  const r = CLOCK_FACE / 2;
+  const [cx, cy] = [x + r, y + r];
+  fillEllipse(fb, cx, cy, r, r, INVITE_TEXT);
+  fillEllipse(fb, cx, cy, r - 1, r - 1, PAGE);
+  const a = turn * Math.PI * 2;
+  for (let i = 0; i <= 3; i++) {
+    fb.set(Math.floor(cx + Math.sin(a) * i), Math.floor(cy - Math.cos(a) * i), PAGE_HEADER);
+  }
+  fb.set(Math.floor(cx), Math.floor(cy), INVITE_TEXT);
+}
+
+const TICKET_PAPER = hex("#f6eed8");
+const TICKET_EDGE = hex("#b8a888");
+const TICKET_TEXT = hex("#8a7e68");
+const STAMP_INK = hex("#e8202c");
+export const TICKET_CARD = { width: 48, height: 24 };
+
+/** A cream ticket: `P2` and a few grey bars. */
+export function drawTicketCard(fb: Framebuffer, left: number, top: number): void {
+  const { width, height } = TICKET_CARD;
+  fillRect(fb, left, top, width, height, TICKET_PAPER);
+  strokeRect(fb, left, top, width, height, TICKET_EDGE);
+  drawTiny(fb, "P2", left + 3, top + 3, TICKET_TEXT);
+  fillRect(fb, left + 3, top + 10, width - 12, 1, TICKET_EDGE);
+  fillRect(fb, left + 3, top + 13, width - 18, 1, TICKET_EDGE);
+}
+
+export const WONTFIX = "WONTFIX";
+/** Stamp scales: a slam in the tiny font is 1 or 2; the box is `stampSize(scale)`. */
+export function stampSize(scale: number): { width: number; height: number } {
+  return { width: tinyWidth(WONTFIX) * scale + 6, height: 5 * scale + 6 };
+}
+
+/** The red WONTFIX stamp, centred on (cx, cy): a doubled box and the word, scaled up by `scale` pixels per dot. */
+export function drawWontfixStamp(fb: Framebuffer, cx: number, cy: number, scale: number): void {
+  const { width, height } = stampSize(scale);
+  const x = Math.round(cx - width / 2);
+  const y = Math.round(cy - height / 2);
+  strokeRect(fb, x, y, width, height, STAMP_INK);
+  strokeRect(fb, x + 1, y + 1, width - 2, height - 2, STAMP_INK);
+  if (scale === 1) {
+    drawTiny(fb, WONTFIX, x + 3, y + 3, STAMP_INK);
+    return;
+  }
+  const probe = new Framebuffer();
+  drawTiny(probe, WONTFIX, 0, 0, STAMP_INK);
+  for (let py = 0; py < 5; py++) {
+    for (let px = 0; px < tinyWidth(WONTFIX); px++) {
+      if (probe.get(px, py) === STAMP_INK)
+        fillRect(fb, x + 3 + px * scale, y + 3 + py * scale, scale, scale, STAMP_INK);
+    }
+  }
 }

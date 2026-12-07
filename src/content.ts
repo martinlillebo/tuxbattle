@@ -33,7 +33,7 @@ const MOVE_DATA = {
   adhoc_fix: { name: "Ad-hoc fix", effect: "damage", power: 85, accuracy: 60, critChance: 0.25, flavor: "vi on prod, no ticket. It's config drift, but yours.", sound: "glitch" },
   automate: { name: "Automate", effect: "automate", amount: 0.06, flavor: "spent all week on it. Saves 2 min a day.", sound: "fork" },
   // the Product Owner's Moves
-  set_up_meeting: { name: "Set up a meeting", effect: "attack_down", stages: 2, pp: 5, flavor: "Hey can you drop what you're doing and pop in for a sec? Or 3600 sec?", sound: "chime" },
+  set_up_meeting: { name: "Set up a meeting", effect: "attack_down", stages: 2, ignoresEvasion: true, pp: 5, flavor: "Hey can you drop what you're doing and pop in for a sec? Or 3600 sec?", sound: "chime" },
   reprioritise: { name: "Reprioritise", effect: "defense_down", stages: 2, accuracy: 95, pp: 5, flavor: "Bumped to P0. Everyone's on it now.", sound: "drift" },
   escalate: { name: "Escalate", effect: "damage", power: 60, accuracy: 90, flavor: "Looping in the CTO.", sound: "outage" },
   out_of_scope: { name: "Out of scope", effect: "descope", pp: 5, flavor: "Not this sprint.", sound: "shield" },

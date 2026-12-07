@@ -25,6 +25,7 @@ import { GOLD } from "./palette";
 import {
   BOLT_SIZE,
   CARD_SIZE,
+  CLOCK_FACE,
   COMMIT,
   COMMIT_BAD,
   COMMIT_GOOD,
@@ -35,6 +36,7 @@ import {
   DOT,
   drawCalendarPage,
   drawChecklist,
+  drawClockFace,
   drawCommit,
   drawCommits,
   drawCronStrip,
@@ -42,14 +44,18 @@ import {
   drawDiffHunk,
   drawEnvelope,
   drawFishingLine,
+  drawInviteCard,
   drawKillStrip,
   drawPushArrow,
   drawServiceCard,
   drawSignalBolt,
+  drawTicketCard,
   drawViPane,
+  drawWontfixStamp,
   ENVELOPE_SIZE,
   FIRST_BAD,
   HUNK_SIZE,
+  INVITE_SIZE,
   KILL_CHARS,
   KILL_SIZE,
   LINE_COLOR,
@@ -59,6 +65,7 @@ import {
   PROBE,
   PUSH_EDGE,
   SERVICE_SIZE,
+  TICKET_CARD,
   VI_COMMAND,
   VI_HEIGHT,
   VI_SIZE,
@@ -621,6 +628,77 @@ function* alwaysDns(ctx: AnimationContext, user: Side, move: Move): Script {
   yield* playDefault(ctx, user, move);
 }
 
+/** Set up a meeting: an invite card pops up by the target, gets accepted, a clock spins an hour past, and the card drops away. */
+function* setUpMeeting(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const foe: Side = user === "RESPONDER" ? "OPPONENT" : "RESPONDER";
+  const { left, top } = termSpot(ctx, foe, INVITE_SIZE.width, 43);
+  let shown = 0;
+  let accepted = false;
+  let turn = -1;
+  let drop = 0;
+  f.props = [
+    (fb) => {
+      if (shown === 0) return;
+      const y = top + drop;
+      drawInviteCard(fb, left, y, accepted);
+      if (turn >= 0) drawClockFace(fb, left + INVITE_SIZE.width - CLOCK_FACE - 2, y + 1, turn);
+    },
+  ];
+  yield* all(
+    hop(f.actors[user], 0.4),
+    (function* (): Script {
+      yield* sleep(0.15);
+      shown = 1;
+      yield* sleep(0.3);
+      accepted = true;
+      yield* sleep(0.2);
+      yield* tween(0.4, (p) => {
+        turn = p;
+      });
+    })(),
+  );
+  yield* tween(0.15, (p) => {
+    drop = Math.round(40 * easeIn(p));
+  });
+  f.props = [];
+}
+
+/** Out of scope: a ticket appears by the user, a red WONTFIX stamp slams onto it, and the ticket drops away. */
+function* outOfScope(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const { left, top } = termSpot(ctx, user, TICKET_CARD.width, 44);
+  let shown = false;
+  let scale = 0;
+  let drop = 0;
+  f.props = [
+    (fb) => {
+      if (!shown) return;
+      drawTicketCard(fb, left, top + drop);
+      if (scale > 0) drawWontfixStamp(fb, left + TICKET_CARD.width / 2, top + drop + 16, scale);
+    },
+  ];
+  const a = f.actors[user];
+  yield* all(
+    hop(a, 0.4),
+    (function* (): Script {
+      yield* sleep(0.1);
+      shown = true;
+      yield* sleep(0.25);
+      for (const s of [2, 1]) {
+        scale = s;
+        yield* sleep(0.12);
+      }
+      yield* sleep(0.3);
+    })(),
+  );
+  a.dy = 0;
+  yield* tween(0.12, (p) => {
+    drop = Math.round(40 * easeIn(p));
+  });
+  f.props = [];
+}
+
 export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   zero_day: {
     *play(ctx, user, move) {
@@ -640,6 +718,8 @@ export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   observer_effect: { play: (ctx, user, move) => observerEffect(ctx, user, move) },
   midnight_utc: { play: (ctx, user, move) => midnightUtc(ctx, user, move) },
   always_dns: { play: (ctx, user, move) => alwaysDns(ctx, user, move) },
+  set_up_meeting: { play: (ctx, user) => setUpMeeting(ctx, user) },
+  out_of_scope: { play: (ctx, user) => outOfScope(ctx, user) },
   automate: { play: (ctx, user) => automate(ctx, user) },
   friday_hotfix: { play: (ctx, user, move) => fridayHotfix(ctx, user, move.sound), cuesOwnSound: true },
 };

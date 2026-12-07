@@ -505,6 +505,32 @@ describe("the Product Owner's Moves", () => {
     expect(kinds(b.act(b.opponent, b.responder, phishing)).at(-1)).toBe("damaged");
   });
 
+  test("Set up a meeting never misses, even an evasive Opponent", () => {
+    const b = po();
+    b.opponent.stages.evasion = MAX_STAGE;
+    b.rng.int = () => 99;
+    expect(kinds(b.act(b.responder, b.opponent, set_up_meeting)).at(-1)).toBe("stat_fell");
+  });
+
+  test("in a Turn, the Opponent's hit on an out-of-scope Product Owner is turned down", () => {
+    const b = po();
+    b.responder.outOfScope = true;
+    b.chooseOpponentMove = () => phishing;
+    b.rng.int = (low) => low;
+    const events = b.playTurn(set_up_meeting);
+    expect(events.filter((e) => e.kind === "blocked")).toHaveLength(1);
+    expect(b.responder.hp).toBe(b.responder.maxHp);
+    expect(b.responder.outOfScope).toBe(false);
+  });
+
+  test("hitting itself while confused leaves Out of scope set", () => {
+    const b = po(new FixedRandom(0));
+    b.responder.outOfScope = true;
+    b.responder.confusedTurns = 3;
+    expect(kinds(b.act(b.responder, b.opponent, MOVES.escalate)).at(-1)).toBe("self_hit");
+    expect(b.responder.outOfScope).toBe(true);
+  });
+
   test("Out of scope also turns down Moves that change a stage or confuse", () => {
     for (const move of [untrusted, config_drift, prompt_injection]) {
       const b = po();

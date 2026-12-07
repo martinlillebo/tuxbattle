@@ -7,6 +7,7 @@ import {
   BOLT_SIZE,
   CARD_HEIGHT,
   CARD_SIZE,
+  CLOCK_FACE,
   COMMIT,
   CRON_LINE,
   CRON_SIZE,
@@ -14,6 +15,7 @@ import {
   DOT,
   drawCalendarPage,
   drawChecklist,
+  drawClockFace,
   drawCommit,
   drawCommits,
   drawCronStrip,
@@ -21,20 +23,27 @@ import {
   drawDiffHunk,
   drawEnvelope,
   drawFishingLine,
+  drawInviteCard,
   drawKillStrip,
   drawPushArrow,
   drawServiceCard,
   drawSignalBolt,
+  drawTicketCard,
   drawViPane,
+  drawWontfixStamp,
   ENVELOPE_SIZE,
   HUNK_HEIGHT,
   HUNK_SIZE,
+  INVITE_HEIGHT,
+  INVITE_SIZE,
   KILL_CHARS,
   KILL_SIZE,
   PAGE_HEIGHT,
   PAGE_SIZE,
   SERVICE_SIZE,
+  stampSize,
   TICK,
+  TICKET_CARD,
   VI_HEIGHT,
   VI_SIZE,
 } from "../src/props";
@@ -359,5 +368,45 @@ test("Phishing's strike plays on a hit and on a miss, and leaves no prop either 
     expect(strike.done).toBe(true);
     expect(max).toBeGreaterThan(0);
     expect(s.field.props).toHaveLength(0);
+  }
+});
+
+test("the Product Owner's props stay in their boxes", () => {
+  const draw = (f: (fb: Framebuffer) => void) => {
+    const fb = new Framebuffer();
+    f(fb);
+    return fb;
+  };
+  const inside = (fb: Framebuffer, w: number, h: number) => {
+    for (let y = 0; y < 160; y++) {
+      for (let x = 0; x < 240; x++) {
+        if (fb.get(x, y) !== 0) expect(x >= 20 && x < 20 + w && y >= 20 && y < 20 + h).toBe(true);
+      }
+    }
+  };
+  const a = draw((fb) => drawInviteCard(fb, 20, 20, false));
+  const b = draw((fb) => drawInviteCard(fb, 20, 20, true));
+  expect(a.pixels).not.toEqual(b.pixels);
+  inside(b, INVITE_SIZE.width, INVITE_HEIGHT);
+  inside(
+    draw((fb) => drawClockFace(fb, 20, 20, 0.3)),
+    CLOCK_FACE,
+    CLOCK_FACE,
+  );
+  inside(
+    draw((fb) => drawTicketCard(fb, 20, 20)),
+    TICKET_CARD.width,
+    TICKET_CARD.height,
+  );
+  for (const scale of [1, 2]) {
+    const { width, height } = stampSize(scale);
+    const fb = draw((f) => drawWontfixStamp(f, 60, 40, scale));
+    const x0 = Math.round(60 - width / 2);
+    const y0 = Math.round(40 - height / 2);
+    for (let y = 0; y < 160; y++) {
+      for (let x = 0; x < 240; x++) {
+        if (fb.get(x, y) !== 0) expect(x >= x0 && x < x0 + width && y >= y0 && y < y0 + height).toBe(true);
+      }
+    }
   }
 });

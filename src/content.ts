@@ -93,7 +93,7 @@ export type Bag = Partial<Record<ItemId, number>>;
 const RESPONDER_DATA = {
   tux: { name: "Tux", level: "v6.12", blurb: "The Linux penguin. Patches, hardens, and pushes on Fridays.", hp: 120, attack: 55, defense: 50, speed: 60, moves: ["patch", "cis_hardening", "friday_hotfix", "git_bisect"], bag: { vm_snapshot: 1, playbook: 2, bug_tracker: 3 } },
   sysadmin: { name: "SysAdmin", level: "root", blurb: "Has root. Kills what hangs, and automates the rest.", hp: 120, attack: 45, defense: 75, speed: 45, moves: ["kill_9", "systemctl_restart", "adhoc_fix", "automate"], bag: { coffee: 2, etckeeper: 2, bug_tracker: 3 } },
-  product_owner: { name: "Product Owner", level: "MVP", blurb: "Never touches prod. Books a meeting about it.", intro: "Go! {responder}! (joined 4 min late)", hp: 130, attack: 50, defense: 60, speed: 40, moves: ["set_up_meeting", "reprioritise", "escalate", "out_of_scope"], bag: { team_pizza: 1, retro: 2, bug_tracker: 5 } },
+  product_owner: { name: "Product Owner", level: "MVP", blurb: "Wears trouble down in meetings, then loops in the CTO.", intro: "Go! {responder}! (joined 4 min late)", hp: 130, attack: 50, defense: 60, speed: 40, moves: ["set_up_meeting", "reprioritise", "escalate", "out_of_scope"], bag: { team_pizza: 1, retro: 2, bug_tracker: 5 } },
 } satisfies Record<string, CombatantData & { bag: Bag }>;
 
 // biome-ignore format: one line per entry reads like a table

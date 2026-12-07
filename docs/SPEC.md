@@ -111,7 +111,7 @@ The player picks one in the Chooser. Each Responder has its own Moves and its ow
 
 **Product Owner** (session 24; designed with the user in the same session, built as a v1 while he was away, so not yet seen or played by him). He never fixes anything himself: he books meetings, reprioritises and pushes back, and wins by wearing the Opponent's numbers down, then escalating. Slow and fairly sturdy.
 
-- Level `MVP` (minimum viable product). Blurb: "Never touches prod. Books a meeting about it." Sent out with "Go! PRODUCT OWNER! (joined 4 min late)".
+- Level `MVP` (minimum viable product). Blurb (the user's pick of five, session 25): "Wears trouble down in meetings, then loops in the CTO." (was "Never touches prod. Books a meeting about it.") Sent out with "Go! PRODUCT OWNER! (joined 4 min late)".
 - Stats (session 24, see *The Product Owner's balance*): HP 130, Attack 50, Defense 60, Speed 40 (slower than every Opponent but the Expired Cert).
 - Moves (the user's four, session 24):
 

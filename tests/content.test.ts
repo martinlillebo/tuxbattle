@@ -12,8 +12,8 @@ import {
   RUN_MESSAGES,
   SHAKE_MESSAGES,
 } from "../src/content";
-import { nameWidth, textWidth, tinyWidth } from "../src/draw";
-import { LIST_CHARS } from "../src/menu";
+import { CHAR_WIDTH, nameWidth, textWidth, tinyWidth, wrap } from "../src/draw";
+import { ENTRY_LINE, LIST_CHARS } from "../src/menu";
 import { CHOOSER_ROWS } from "../src/scenes/chooser";
 
 /** What fits beside the name in the smallest status box. */
@@ -39,13 +39,16 @@ test("every Combatant is a Responder or an Opponent; each Opponent has an intro"
   for (const c of Object.values(COMBATANTS)) expect(c.blurb.length).toBeGreaterThan(0);
 });
 
-test("every Opponent's name fits a Chooser row, in monogram or the 3×5 font", () => {
+test("every Opponent's name fits its Chooser row in monogram, on two lines in the tall last row", () => {
   // from the name's left edge to the list box's inner border (drawEntryList)
   const room = (CHOOSER_ROWS[0]?.w ?? 0) - 8;
-  for (const id of CHOOSER_OPPONENTS) {
+  CHOOSER_OPPONENTS.forEach((id, i) => {
     const name = COMBATANTS[id].name.toUpperCase();
-    expect(Math.min(nameWidth(name), tinyWidth(name))).toBeLessThanOrEqual(room);
-  }
+    const tall = (CHOOSER_ROWS[i + 1]?.h ?? 0) >= 2 * ENTRY_LINE;
+    const lines = tall ? wrap(name, Math.floor(room / CHAR_WIDTH)) : [name];
+    expect(lines.length).toBeLessThanOrEqual(2);
+    for (const line of lines) expect(textWidth(line)).toBeLessThanOrEqual(room);
+  });
 });
 
 test("DNS is retired: kept in the content, but out of the Chooser, RANDOM and the URL", () => {

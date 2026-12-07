@@ -18,6 +18,7 @@ import {
   drawEntryList,
   drawInfoPanel,
   drawPill,
+  ENTRY_LINE,
   type Entry,
   NUDGE_AT,
   NUDGE_PERIOD,
@@ -38,11 +39,12 @@ const LIST_W = 8 + 10 + textWidth("EXPIRED CERT") + 4;
 const LIST_Y = 68;
 const LIST_BOX: Rect = { x: WIDTH - LIST_W, y: LIST_Y, w: LIST_W, h: HEIGHT - LIST_Y };
 const INFO_BOX: Rect = { x: 0, y: PANEL_Y, w: WIDTH - LIST_W, h: PANEL_HEIGHT };
+/** Six rows; the last, where the boss sits, is tall enough for a name on two lines (UNPATCHED / SERVER). */
 export const CHOOSER_ROWS: Rect[] = [0, 1, 2, 3, 4, 5].map((i) => ({
   x: LIST_BOX.x + 4,
   y: LIST_Y + 4 + i * ROW,
   w: LIST_W - 8,
-  h: ROW,
+  h: i === 5 ? ROW + ENTRY_LINE : ROW,
 }));
 const HEADERS: Record<Step, string> = { responder: "WHO'S ON CALL?", opponent: "WHAT BROKE?" };
 

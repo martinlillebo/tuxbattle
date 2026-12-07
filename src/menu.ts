@@ -312,9 +312,19 @@ export function drawEntryList(
     const y = r.y + 2;
     if (i === cursor) drawText(fb, "▶", r.x + 2 + (nudged ? 1 : 0), y, DARK_TEXT, DARK_SHADOW);
     const room = box.x + box.w - 2 - (r.x + 10);
-    drawName(fb, e.label, r.x + 10, y, room, e.enabled ? DARK_TEXT : DISABLED, e.enabled ? DARK_SHADOW : undefined);
+    const [color, shadow] = e.enabled ? [DARK_TEXT, DARK_SHADOW] : [DISABLED, undefined];
+    // a label too wide for its row wraps onto a second line if the row is tall enough, else it shrinks
+    const lines = r.h >= 2 * ENTRY_LINE ? wrap(e.label, Math.floor(room / CHAR_WIDTH)) : [e.label];
+    if (lines.length === 2) {
+      lines.forEach((line, n) => {
+        drawText(fb, line, r.x + 10, y + n * ENTRY_LINE, color, shadow);
+      });
+    } else drawName(fb, e.label, r.x + 10, y, room, color, shadow);
   });
 }
+
+/** The height of a line in an entry list. */
+export const ENTRY_LINE = 10;
 
 const PANEL_BACKGROUND = hex("#101418");
 

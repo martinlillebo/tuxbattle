@@ -2,8 +2,26 @@
 
 import { type AnimationContext, hop, leap, lunge } from "./animations";
 import type { MoveId } from "./content";
+import { BOXES } from "./field";
 import { gear } from "./marks";
 import { isTargeted, type Move, type Side } from "./model";
+import {
+  CLOCK_DIM,
+  CLOCK_GREEN,
+  CLOCK_RED,
+  CLOCK_SIZE,
+  CLOCK_TIMES,
+  drawClockStrip,
+  drawHaikuCard,
+  drawMagnifier,
+  drawMiniBomb,
+  drawPadlock,
+  forkSlots,
+  HAIKU_CHARS,
+  HAIKU_SIZE,
+  PADLOCK_SIZE,
+} from "./opponent-props";
+import { GOLD } from "./palette";
 import {
   BOLT_SIZE,
   CARD_SIZE,
@@ -468,6 +486,141 @@ function* reel(
   f.props = [];
 }
 
+/** Fork: copies of the user burst out in three beats, 2, 4, then 8, fanning out; then they all zip back in while it hops. */
+function* fork(ctx: AnimationContext, user: Side): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const me = f.bounds(user);
+  const [cx, cy] = [me.x + me.w / 2, me.y + me.h / 2];
+  const slots = forkSlots(me);
+  let bombs: { x: number; y: number }[] = [];
+  f.props = [
+    (fb) => {
+      const flicker = Math.floor(ctx.clock / 0.06) % 2 === 0;
+      for (const b of bombs) drawMiniBomb(fb, b.x, b.y, flicker);
+    },
+  ];
+  const burst = function* (): Script {
+    for (let n = 2; n <= 8; n *= 2) {
+      const old = bombs.length;
+      const start = slots.slice(0, n).map((_, i) => bombs[i - old < 0 ? i : i - n / 2] ?? { x: cx, y: cy });
+      yield* tween(0.18, (p) => {
+        const e = easeOut(p);
+        bombs = slots.slice(0, n).map((end, i) => {
+          const s0 = i < old ? end : (start[i] ?? { x: cx, y: cy });
+          return { x: s0.x + (end.x - s0.x) * e, y: s0.y + (end.y - s0.y) * e };
+        });
+      });
+      yield* sleep(0.04);
+    }
+    yield* sleep(0.1);
+    const out = bombs;
+    yield* tween(0.2, (p) => {
+      const e = easeIn(p);
+      bombs = out.map((b) => ({ x: b.x + (cx - b.x) * e, y: b.y + (cy - b.y) * e }));
+    });
+    bombs = [];
+  };
+  yield* all(hop(a, 0.9), burst());
+  a.dy = 0;
+  f.props = [];
+}
+
+/** Observer effect: a magnifying glass slides in and centres on the user, who blinks away to the side just then; the lens shows nothing, drops away, and the user lunges. */
+function* observerEffect(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const me = f.bounds(user);
+  const toward = user === "RESPONDER" ? 1 : -1;
+  const [cx, cy] = [me.x + me.w / 2, me.y + me.h / 2];
+  // in from the Responder's side, low, through the gap between the status boxes
+  const lens = { x: cx + toward * 60, y: cy + 14 };
+  f.props = [(fb) => drawMagnifier(fb, lens.x, lens.y)];
+  yield* tween(0.35, (p) => {
+    const e = easeOut(p);
+    lens.x = cx + toward * 60 * (1 - e);
+    lens.y = cy + 14 * (1 - e);
+  });
+  a.visible = false;
+  yield* sleep(0.12);
+  const side = toward * 24;
+  a.dx = side;
+  a.visible = true;
+  yield* tween(0.3, (p) => {
+    lens.x = cx - side / 6 + 3 * Math.sin(p * 4 * Math.PI);
+    lens.y = cy + 2 * Math.cos(p * 4 * Math.PI) - 2;
+  });
+  yield* tween(0.15, (p) => {
+    lens.y = cy + 70 * easeIn(p);
+  });
+  f.props = [];
+  if (isTargeted(move.effect)) {
+    yield* tween(0.12, (p) => {
+      a.dx = side + toward * 12 * easeOut(p);
+      a.dy = -toward * 4 * easeOut(p);
+    });
+    yield* tween(0.18, (p) => {
+      a.dx = side + toward * 12 * (1 - p);
+      a.dy = -toward * 4 * (1 - p);
+    });
+  } else yield* hop(a);
+  yield* tween(0.15, (p) => {
+    a.dx = side * (1 - easeOut(p));
+  });
+  a.dx = 0;
+}
+
+/** Midnight UTC: a clock strip ticks 23:59:58, 23:59:59, 00:00:00 (red, blinking) beside the user and a padlock snaps open; both drop away, then the user lunges. */
+function* midnightUtc(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const gap = 3;
+  const { left, top } = termSpot(ctx, user, CLOCK_SIZE.width + gap + PADLOCK_SIZE.width, 46);
+  let time = 0;
+  let open = 0;
+  let drop = 0;
+  f.props = [
+    (fb) => {
+      const blink = Math.floor(ctx.clock / 0.1) % 2 === 0;
+      const color = time < 2 ? CLOCK_GREEN : blink ? CLOCK_RED : CLOCK_DIM;
+      drawClockStrip(fb, left, top + drop, CLOCK_TIMES[time] ?? "", color);
+      drawPadlock(fb, left + CLOCK_SIZE.width + gap, top - 2 + drop, open);
+    },
+  ];
+  for (time = 0; time < 3; time++) {
+    if (time === 2) {
+      open = 1;
+      f.effects.sparks(left + CLOCK_SIZE.width + gap + PADLOCK_SIZE.width / 2, top + 2, GOLD, 10, 60);
+    }
+    yield* sleep(time === 2 ? 0.45 : 0.25);
+  }
+  time = 2;
+  yield* tween(0.12, (p) => {
+    drop = Math.round(30 * easeIn(p));
+  });
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
+/** It's always DNS: the haiku is typed on a dark card, the last line red; it holds a beat, drops away, and the user lunges. */
+function* alwaysDns(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const box = BOXES.RESPONDER;
+  const left = box.x - 3 - HAIKU_SIZE.width;
+  const top = box.y;
+  let typed = 0;
+  let drop = 0;
+  f.props = [(fb) => drawHaikuCard(fb, left, top + drop, typed)];
+  yield* tween(0.75, (p) => {
+    typed = Math.ceil(p * HAIKU_CHARS);
+  });
+  yield* sleep(0.25);
+  yield* tween(0.12, (p) => {
+    drop = Math.round(30 * easeIn(p));
+  });
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
 export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   zero_day: {
     *play(ctx, user, move) {
@@ -483,6 +636,10 @@ export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   systemctl_restart: { play: (ctx, user) => restart(ctx, user) },
   adhoc_fix: { play: (ctx, user, move) => adhocFix(ctx, user, move) },
   phishing: { play: (ctx, user) => phishing(ctx, user) },
+  fork: { play: (ctx, user) => fork(ctx, user) },
+  observer_effect: { play: (ctx, user, move) => observerEffect(ctx, user, move) },
+  midnight_utc: { play: (ctx, user, move) => midnightUtc(ctx, user, move) },
+  always_dns: { play: (ctx, user, move) => alwaysDns(ctx, user, move) },
   automate: { play: (ctx, user) => automate(ctx, user) },
   friday_hotfix: { play: (ctx, user, move) => fridayHotfix(ctx, user, move.sound), cuesOwnSound: true },
 };

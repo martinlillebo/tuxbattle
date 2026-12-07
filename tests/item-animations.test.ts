@@ -72,6 +72,7 @@ async function useItem(who: Who, pick: "pick1" | "pick2", instant = false, oppon
   s.battle.responder.confusedTurns = 3;
   const seen: number[] = [];
   let reach = -1;
+  let opponentActed = false;
   for (const command of ["pick2", pick] as const) {
     game.input({ command });
     if (instant) continue;
@@ -81,6 +82,9 @@ async function useItem(who: Who, pick: "pick1" | "pick2", instant = false, oppon
   for (let i = 0; i < 3000 && s.screen === "busy" && !instant; i++) {
     advance(game, FRAME);
     if (s.menu.waiting && !s.menu.typing) game.input({ command: "confirm" });
+    const page = (s.menu as unknown as { page: { text: string }[] }).page;
+    if (page.some((line) => line.text.startsWith(`${s.battle.opponent.name.toUpperCase()} used`))) opponentActed = true;
+    if (opponentActed) continue;
     seen.push(s.field.props.length);
     const fb = new Framebuffer();
     for (const prop of s.field.props) prop(fb);

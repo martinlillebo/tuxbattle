@@ -228,6 +228,11 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
     - Ad-hoc fix: a small vi pane fills with blue `~` rows and types `:wq!` on its bottom line while he leaps, glitches and vanishes; then he lunges.
     - Automate: a strip types the crontab schedule `*/5 * * * *`; a gear (the Automation mark's `gear()`) pops out of it and arcs over to where that mark sits beside the Opponent, and the real mark takes over.
   - Phishing (the Bug's; session 21): the Bug hops and casts a fishing line from its front; a cream envelope marked `URGENT` in red drops, then swings over, landing in front of the Responder at face height (clear of both status boxes) in time with the `phish` sound's plip, and bobs there. It waits for the hit: the envelope swings into the Responder's face and the line jerks up and away; on a miss it swings past, behind the Responder, and dangles for a beat.
+  - The other Opponents' signatures (session 23, built from the concepts sketched in session 21; not yet seen by the user; props in `src/opponent-props.ts`, placed from the status boxes' layout):
+    - Fork: while the Fork Bomb hops, mini Fork Bombs (a cool rim, angry eyes, a flickering fuse) burst out of it in three beats, 2, then 4, then 8, fanning out on two arcs on its side facing the Responder, clear of both status boxes; then they all zip back into it before the Attack-up pulse.
+    - Observer effect: a magnifying glass with translucent glass slides in from the Responder's side and closes on the Heisenbug; it vanishes for 0.12 s and reappears 24 pixels towards the Responder, so the lens shows empty floor; the lens wobbles, searching, and drops away; the Heisenbug lunges from its new spot and slides back.
+    - Midnight UTC: a clock strip beside the Expired Cert ticks green `23:59:58`, `23:59:59`, then `00:00:00` blinking red; a gold padlock next to it snaps open with gold sparks; both drop away, then it lunges.
+    - It's always DNS: the haiku types out on a dark card, `IT'S NOT DNS` / `THERE'S NO WAY IT'S DNS` / `IT WAS DNS` (the last line red), placed left of the Responder's status box at its top, over the Responder's body: the only place it fits without covering either face. It holds, drops away, then DNS lunges. The tiny font got `'` for it.
   - Item animations (session 21; a table by Item id in `src/item-animations.ts`, props in `src/item-props.ts`; props stay clear of the Opponent and both status boxes; Items without an entry hop):
     - VM Snapshot: four white viewfinder brackets close in on the Responder and the shutter fires (a white flash, the brackets blink); a dark `◀◀ 03:00` rewind strip appears beside it while the Responder flickers between cyan and magenta ghost frames (`ActorView.ghosts`), then the strip drops away before the heal sparkle.
     - Playbook: a dark `PLAY RECAP` card prints `OK=12` (green), `CHANGED=3` (yellow) and `FAILED=0` (grey) one by one while the Responder hops, then drops away before the reconverge sparkle.
@@ -310,11 +315,12 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 - GitHub Pages serves the build at https://martinlillebo.github.io/tuxbattle/, a project site beside the user's blog (`martinlillebo/blogg`, at `/blogg/`). The blog links to the game or embeds it in an iframe; it never carries a copy of the build.
 - `.github/workflows/pages.yml` runs on every push to `main`: Bun (pinned to the local version), `bun install --frozen-lockfile`, `bun run check`, then deploys `dist/`. A red check deploys nothing, so the live site stays on the last green push.
 - The Pages source in the repo's settings is "GitHub Actions".
+- **Link previews** (session 23): `index.html` carries a description, Open Graph tags and `twitter:card` (`summary_large_image`), and a favicon: Tux's face, 32×32 pixels of his `rest` frame at 2× (`public/favicon.png`, bundled with a hashed name). The preview image is a Battle screenshot at 5× (1200×800: Tux against DNS after git bisect, `public/og.png`), copied unhashed into `dist/` by the build, since Open Graph wants an absolute URL: `og:url` and `og:image` name `https://martinlillebo.github.io/tuxbattle/`, so a move to another domain must change them (the rest of the build stays relative). `bun tools/link-preview.ts` regenerates both images.
 
 ## Quality
 
 - `bun run check` is the single check: Biome (lint and format), `tsc` (strict), `bun test`, and the build (into a cleared `dist/`). A git pre-commit hook (`.githooks/`, via `core.hooksPath`) runs it on every commit, and GitHub Actions runs it again on every push to `main` before deploying (see *Hosting*).
-- `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error, and saves screenshots of the Title screen and (as `OUT-battle.png`) of the screen after Enter. Run `bun run build` first.
+- `bun run smoke [OUT.png]`: serves `dist/` under a sub-path, opens it in the installed Chromium, fails on any page error or failed request (the favicon and `og.png` are fetched explicitly), and saves screenshots of the Title screen and (as `OUT-battle.png`) of the screen after Enter. Run `bun run build` first.
 - `bun tools/balance.ts [battles] [responder-id or opponent-id …]`: win rates per Responder, Opponent and strategy, for the balance targets.
 - `bun tools/sprites.ts`: regenerates every sprite sheet in `src/sprites/` and `sheets.json` from the grids in `art/` (listed in `art/index.ts`). A test fails if they're out of date.
 - `bun tools/frames.ts NAME OUT.png [--zoom N] [--only a,b]`: renders a sheet's frames from `art/` side by side on a dark and a light background, for judging art.
@@ -323,7 +329,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 
 ## Status
 
-Updated with every change. Last updated 2026-12-07, in session 22. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
+Updated with every change. Last updated 2026-12-07, in session 23. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
 
 | Area | Status |
 |---|---|
@@ -342,6 +348,8 @@ Updated with every change. Last updated 2026-12-07, in session 22. What earlier 
 | Music on by default, at a quieter quiet (levels 10/20/40%, were 25/50/100%) | Done (session 21) |
 | Move animation for Phishing; Item animations for VM Snapshot, Playbook and etckeeper | Done (session 21), accepted by the user from renders and deployed; not yet seen in play: `src/move-animations.ts`, `src/item-animations.ts`, `src/item-props.ts` |
 | A light `cling` for presses that set off no other sound | Done (session 22), not yet heard by the user: `cling` in `src/audio/sfx.ts`, `Game.click()` in `src/game.ts`, called from the scenes |
+| Link previews: description, Open Graph tags with a screenshot, a favicon of Tux's face | Done (session 23), checked by the smoke test; not yet seen in a real chat preview: `index.html`, `public/`, `tools/link-preview.ts` |
+| Move animations for Fork, Observer effect, Midnight UTC and It's always DNS; `$`, `*`, `~` and `'` in the tiny font | Done (session 23), judged from renders only; not yet seen by the user: `src/move-animations.ts`, `src/opponent-props.ts` |
 
 ### Next up
 
@@ -349,15 +357,15 @@ Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`
 
 1. **After Hosting** (see *Hosting*):
    - Link the game from the blog: a Play button (a Hugo shortcode, since Markdown blocks raw HTML) and maybe an iframe, sized in multiples of 240×160. That work belongs in a session in `~/repos/blogg`, whose owner commits himself. A root-relative `/tuxbattle/` link works there today, since both sites share `martinlillebo.github.io`.
-   - The planned domain `martinlillebo.no`: if it goes on a user site (`blogg` renamed to `martinlillebo.github.io`), this game appears at `martinlillebo.no/tuxbattle/` with no change here. A subdomain would need a `CNAME` in `dist/` instead.
-   - Polish, offered in session 20 but not built: link-preview tags (description, Open Graph with a rendered screenshot as an absolute URL) and a favicon (today `data:,`, which the smoke test relies on).
+   - The planned domain `martinlillebo.no`: if it goes on a user site (`blogg` renamed to `martinlillebo.github.io`), this game appears at `martinlillebo.no/tuxbattle/`; only the link-preview tags' absolute URLs in `index.html` change (see *Hosting*). A subdomain would need a `CNAME` in `dist/` too.
+   - Check the link preview once deployed: paste the URL into a chat (Signal, Slack, Discord) or an Open Graph debugger.
    - Playtest the live site on iOS Safari and Chrome for Android (audio resume is untested there; music is on by default since session 21, so it matters more).
-2. Play session 21's animations in a real Battle (Phishing against the Bug; the VM Snapshot and Playbook as Tux; etckeeper as the SysAdmin) and note anything off. Listen to session 22's `cling` too: its loudness and pitch are untested by ear (it peaks at 0.25, about a third of `hit`).
+2. Play session 21's and session 23's animations in a real Battle (Phishing against the Bug, and each other Opponent's signature: Fork, Observer effect, Midnight UTC, It's always DNS; the VM Snapshot and Playbook as Tux; etckeeper as the SysAdmin) and note anything off. Open points from session 23's renders: the eight Fork copies crowd each other a little; the DNS haiku card covers the Responder's body (not checked over the SysAdmin). Listen to session 22's `cling` too: its loudness and pitch are untested by ear (it peaks at 0.25, about a third of `hit`).
 3. The **Backlog** (below).
 
 Accepted as they are (the user's call, session 19; don't raise them again): the SysAdmin's faint steam on light skies, his palette of about 21 colours (over the art direction's 16), Confused marks over him unchecked in a render, and a Coffee's espresso sparkles that barely show on dark Arenas.
 
-**Known rough edges:** Move animations assume the side that uses them today: the Responder's on the Opponent side, or Phishing on the Responder side, would misplace their props: a missed bolt (kill -9, git bisect) would stop short instead of flying past, and the terminal props' fixed tops aren't checked against the boxes. Balance was tuned by changing `COMBATANTS.sysadmin`, `MOVES` and `BAGS` in memory from a scratch script around `simulate()` in `tools/balance.ts` (not kept); re-tune the same way. Not done in session 14, on purpose: inlining the sprites into the bundle (Bun 1.4.5's `dataurl` and `base64` loaders emit empty strings, and it would save only one parallel round trip) and packing monogram (it saves under 0.5 KB after compression).
+**Known rough edges:** Move animations assume the side that uses them today: the Responder's on the Opponent side, or Phishing and the session 23 Opponent animations on the Responder side, would misplace their props: a missed bolt (kill -9, git bisect) would stop short instead of flying past, and the terminal props' fixed tops aren't checked against the boxes. Balance was tuned by changing `COMBATANTS.sysadmin`, `MOVES` and `BAGS` in memory from a scratch script around `simulate()` in `tools/balance.ts` (not kept); re-tune the same way. Not done in session 14, on purpose: inlining the sprites into the bundle (Bun 1.4.5's `dataurl` and `base64` loaders emit empty strings, and it would save only one parallel round trip) and packing monogram (it saves under 0.5 KB after compression).
 
 Where things live for the Arenas: one file per Arena in `src/arenas/`, the shared interface and helpers in `src/arenas/common.ts`, the cycle order in `src/arenas/index.ts`. An Arena draws its backdrop and moving details (`draw`), its platforms (`platform`, per side), optional Weather in front of the Combatants (`front`), and can cue a sound (`cue`, The Cloud's thunder), which the scenes play. To preview one, cycle with `b` and toggle Weather with `w`, then wait out the Toast: `bun tools/preview.ts OUT.png --keys "b b b w @2.1"`.
 
@@ -393,7 +401,7 @@ Monogram is in `src/fonts/` (the bitmap JSON from <https://gitlab.com/datagoblin
 
 - More Responders (the user's plan): roles such as SysAdmin and Tech Lead. Earlier ideas: Ferris (Rust), Go Gopher, Puffy (OpenBSD), Beastie (BSD), Moby Dock (Docker), Phippy (Kubernetes).
 - A Tux back sprite (Gen 3 convention; the user's call, since Tux's face is his charm). (Every Item has its own animation since session 21.)
-- More Opponents: Race Condition, Zombie Process, Technical Debt. Move animations for the Opponents' signature Moves (Phishing has one, session 21; concepts offered and not picked: the Heisenbug's Observer effect, a magnifier it blinks away from; the Fork Bomb's Fork, copies fanning out 2, 4, 8; the Expired Cert's Midnight UTC, a clock ticking to a red 00:00:00 and a padlock snapping open; DNS's It's always DNS, the three-line haiku).
+- More Opponents: Race Condition, Zombie Process, Technical Debt, each with a signature Move animation (every Opponent has one since session 23).
 - A smarter Opponent AI; types and effectiveness; a meaningful Speed stat.
 - An "on-call shift" campaign of several Battles.
 - Desktop builds (Tauri), if a link isn't enough.

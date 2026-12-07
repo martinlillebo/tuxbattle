@@ -82,6 +82,34 @@ test("battle text waits for the player, and a press while typing shows the whole
   expect(s.menu.waiting).toBe(false);
 });
 
+test("a press clings unless it sets off a sound of its own; cursor moves are silent", async () => {
+  const game = await headlessGame({ rng: new SeededRandom(1), arenaRng: new FixedRandom(), opponent: "bug" });
+  const heard = (...commands: Command[]) => {
+    const from = game.audio.played.length;
+    for (const command of commands) {
+      game.input({ command });
+      advance(game, FRAME);
+    }
+    return game.audio.played.slice(from);
+  };
+  const untilWaiting = () => {
+    while (!scene(game).menu.waiting) advance(game, FRAME);
+  };
+  untilWaiting();
+  expect(heard("confirm")).toEqual(["pop"]);
+  untilWaiting();
+  expect(heard("confirm")).toEqual(["cling"]);
+  expect(heard("down", "up")).toEqual([]);
+  expect(heard("pick1")).toEqual(["cling"]);
+  advance(game, 0.2);
+  expect(heard("back")).toEqual(["cling"]);
+  expect(heard("pick1")).toEqual(["cling"]);
+  advance(game, 0.2);
+  expect(heard("pick4")).toEqual(["bisect"]);
+  expect(heard("confirm")).toEqual(["cling"]);
+  expect(heard("music", "sound", "sound")).toEqual(["cling", "cling"]);
+});
+
 test("a fight Turn drains the Bug's HP bar and returns to the Actions", async () => {
   const game = await battle();
   press(game, "pick1", "pick4");

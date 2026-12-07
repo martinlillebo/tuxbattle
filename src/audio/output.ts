@@ -6,6 +6,8 @@ export interface AudioOutput {
   effectsOn: boolean;
   /** Start a sound effect by name (nothing while effects are off). */
   effect(name: string): void;
+  /** How many effects have been asked for, on or off, so a press can tell whether it set one off. */
+  readonly effectCount: number;
   /** Set the music volume (0 stops it), keeping the music's place. */
   music(volume: number): void;
   /** Start the Track from its intro (on a new Battle). */
@@ -19,10 +21,12 @@ export class SilentAudio implements AudioOutput {
   effectsOn = true;
   /** How often the Track was restarted from its intro. */
   restarts = 0;
+  effectCount = 0;
 
   unlock(): void {}
 
   effect(name: string): void {
+    this.effectCount++;
     if (this.effectsOn) this.played.push(name);
   }
 

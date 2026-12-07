@@ -74,6 +74,8 @@ export class Game {
   arenaShowing = 0;
   private readonly storage: SettingsStorage | undefined;
   private readonly arenaRng: Random;
+  /** A press waiting to cling: the effect count when it came, or undefined. */
+  private clickedAt: number | undefined;
 
   constructor(options: GameOptions) {
     this.sheets = options.sheets;
@@ -116,22 +118,26 @@ export class Game {
   }
 
   newBattle(): void {
+    this.click();
     this.scene = this.nextScene();
     if (this.scene instanceof BattleScene) this.audio.restartMusic();
   }
 
   /** NO to "play again": the goodbye card, in silence. */
   goodbye(responder: CombatantId): void {
+    this.click();
     this.audio.music(0);
     this.scene = new GoodbyeScene(this, responder);
   }
 
   toTitle(): void {
+    this.click();
     this.scene = new TitleScene(this);
   }
 
   /** The Chooser is done: fight. An undefined Opponent is picked at random. */
   startBattle(responder: ResponderId, opponent: OpponentId | undefined): void {
+    this.click();
     this.scene = this.battleScene(responder, opponent);
     this.audio.restartMusic();
   }
@@ -144,16 +150,19 @@ export class Game {
   }
 
   cycleMusic(): void {
+    this.click();
     this.settings.musicLevel = (this.settings.musicLevel + 1) % MUSIC_VOLUMES.length;
     this.applySound();
   }
 
   toggleSound(): void {
+    this.click();
     this.settings.sound = !this.settings.sound;
     this.applySound();
   }
 
   nextArena(): void {
+    this.click();
     const next = this.settings.arena + 1;
     this.settings.arena = next >= ARENAS.length ? RANDOM_ARENA : next;
     this.arenaShowing = this.pickArena(this.arenaShowing);
@@ -165,6 +174,7 @@ export class Game {
   }
 
   toggleWeather(): void {
+    this.click();
     this.settings.weather = !this.settings.weather;
     this.applySettings();
     const arena = ARENAS[this.arenaShowing];
@@ -190,6 +200,13 @@ export class Game {
 
   update(dt: number): void {
     this.scene.update(dt);
+    if (this.clickedAt !== undefined && this.audio.effectCount === this.clickedAt) this.audio.effect("cling");
+    this.clickedAt = undefined;
+  }
+
+  /** A press that did something: it clings, unless it sets off another sound by the end of the next frame. */
+  click(): void {
+    this.clickedAt ??= this.audio.effectCount;
   }
 
   draw(fb: Framebuffer): void {

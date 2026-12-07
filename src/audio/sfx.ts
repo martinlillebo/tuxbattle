@@ -333,6 +333,15 @@ const cron: Recipe = () => {
   return mixdown([ratchet, 0.35], [zap, 0.2], [crackle, 0.15]);
 };
 
+/** A press that sets off no other sound: a light, bright cling. */
+const cling: Recipe = () => {
+  const [tick, bell] = [silence(0.18), silence(0.18)];
+  noise(tick, 0, 0.015, 16000, decay(0.6, 120), true);
+  tone(bell, 0, 0.16, note("E7"), { volume: decay(1, 28), duty: 0.125 });
+  tone(bell, 0.025, 0.14, note("B7"), { volume: decay(0.6, 32), duty: 0.125 });
+  return mixdown([tick, 0.1], [bell, 0.14]);
+};
+
 export const EFFECTS: Readonly<Record<string, Recipe>> = {
   schwoom,
   shield,
@@ -365,4 +374,5 @@ export const EFFECTS: Readonly<Record<string, Recipe>> = {
   ping,
   outage,
   cron,
+  cling,
 };

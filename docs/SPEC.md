@@ -254,7 +254,8 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
 Synthesised in the browser and played through Web Audio; no audio files ([ADR 0003](adr/0003-sound-synthesised-in-the-browser.md)). Each effect renders the first time it plays (milliseconds). The Track renders when the music is first switched on: the intro at once, the loop (about 0.3 s of work) in slices of at most about 8 ms with a timer between them, starting just after the intro starts, so the game never freezes. The synthesiser, effects and Track live in `src/audio/` and are pure, so tests render them without a browser; `src/audio/webaudio.ts` plays them.
 
 - **Music:** one Track, Battle in Production (A minor, 152 BPM): a 6.3 s intro played once as the Battle opens, then a 1:54 loop of sections (A, the original 16-bar theme; B; A with an echoing second voice; an 8-bar breakdown; B again), each backed differently, with crashes and drum fills between sections. On by default, at quiet. The ♪ icon or `m` cycles off → quiet (10%) → medium (20%) → loud (40%) → off; changing level keeps the music's place. (Until session 21 the levels were 25/50/100% and the default off; the user found the quietest too loud.)
-- **Effects:** one per Move and Item (named in the content; some Opponents' Moves share one), plus hit, critical and miss sounds, a ratchet and zap when an Automation ticks (`cron`, the rebuild's own, so there are 31), a fanfare on a catch, "doom, dooom, doooooom" when somebody faints or the player runs, and thunder with lightning. On by default; toggled with the speaker icon or `s`.
+- **Effects:** one per Move and Item (named in the content; some Opponents' Moves share one), plus hit, critical and miss sounds, a ratchet and zap when an Automation ticks (`cron`, the rebuild's own), a light `cling` for a press that sets off no other sound (the rebuild's own, session 22; so there are 32), a fanfare on a catch, "doom, dooom, doooooom" when somebody faints or the player runs, and thunder with lightning. On by default; toggled with the speaker icon or `s`.
+- **The cling** (session 22, the user's request): a press that does something clings: an Action button, choosing a Move or Item (or one refused), PARTY's SHIFT, back from a list, letting a message go or finishing its typing, the Chooser's picks and back, YES/NO, the Menu and Help opening and closing, the Settings (keys, icons, the Menu) and leaving the Title screen or the goodbye card. It stays silent if the press sets off another sound by the end of the next frame (`Game.click()` compares `AudioOutput.effectCount`), so choosing git bisect plays only `bisect`, and letting "A wild BUG appeared" go plays only the `pop`. Cursor moves, hovering and a touch's first tap (which only highlights) don't cling, nor does a press on a greyed-out entry.
 - Most sounds start with their Event. A few are cued at the exact frame: hit and critical sounds on impact (the hit-stop), Friday hotfix's explosion when the push goes off (also on a miss), the miss sound after a git bisect commit or a push has flown past, and thunder when a bolt strikes.
 - Nothing plays before the Title screen is dismissed. Leaving it creates the audio; a touch counts as a user gesture only when it ends, so audio a tap couldn't start resumes when the finger lifts (`pointerup`, `touchend`).
 
@@ -322,7 +323,7 @@ framebuffer.ts · draw.ts (shapes, blits, fonts) · palette.ts · sprites.ts (sh
 
 ## Status
 
-Updated with every change. Last updated 2026-12-06, in session 21. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
+Updated with every change. Last updated 2026-12-07, in session 22. What earlier sessions did and settled is in [HISTORY.md](HISTORY.md).
 
 | Area | Status |
 |---|---|
@@ -340,6 +341,7 @@ Updated with every change. Last updated 2026-12-06, in session 21. What earlier 
 | Hosting | Done (session 20): public repo `martinlillebo/tuxbattle` (GPL-3.0-or-later), deployed by `.github/workflows/pages.yml` to https://martinlillebo.github.io/tuxbattle/, checked live in Chromium. Not yet linked from the blog |
 | Music on by default, at a quieter quiet (levels 10/20/40%, were 25/50/100%) | Done (session 21) |
 | Move animation for Phishing; Item animations for VM Snapshot, Playbook and etckeeper | Done (session 21), accepted by the user from renders and deployed; not yet seen in play: `src/move-animations.ts`, `src/item-animations.ts`, `src/item-props.ts` |
+| A light `cling` for presses that set off no other sound | Done (session 22), not yet heard by the user: `cling` in `src/audio/sfx.ts`, `Game.click()` in `src/game.ts`, called from the scenes |
 
 ### Next up
 
@@ -350,7 +352,7 @@ Run `bun run dev` and open the printed URL, or `bun run build` and serve `dist/`
    - The planned domain `martinlillebo.no`: if it goes on a user site (`blogg` renamed to `martinlillebo.github.io`), this game appears at `martinlillebo.no/tuxbattle/` with no change here. A subdomain would need a `CNAME` in `dist/` instead.
    - Polish, offered in session 20 but not built: link-preview tags (description, Open Graph with a rendered screenshot as an absolute URL) and a favicon (today `data:,`, which the smoke test relies on).
    - Playtest the live site on iOS Safari and Chrome for Android (audio resume is untested there; music is on by default since session 21, so it matters more).
-2. Play session 21's animations in a real Battle (Phishing against the Bug; the VM Snapshot and Playbook as Tux; etckeeper as the SysAdmin) and note anything off.
+2. Play session 21's animations in a real Battle (Phishing against the Bug; the VM Snapshot and Playbook as Tux; etckeeper as the SysAdmin) and note anything off. Listen to session 22's `cling` too: its loudness and pitch are untested by ear (it peaks at 0.25, about a third of `hit`).
 3. The **Backlog** (below).
 
 Accepted as they are (the user's call, session 19; don't raise them again): the SysAdmin's faint steam on light skies, his palette of about 21 colours (over the art direction's 16), Confused marks over him unchecked in a render, and a Coffee's espresso sparkles that barely show on dark Arenas.

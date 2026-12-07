@@ -55,8 +55,8 @@ test("chord tones stack upwards", () => {
   expect(chordMidis("E7", 2)).toEqual([40, 44, 47, 50]);
 });
 
-test("all 31 effects render audible sound", () => {
-  expect(Object.keys(EFFECTS).length).toBe(31);
+test("all 32 effects render audible sound", () => {
+  expect(Object.keys(EFFECTS).length).toBe(32);
   for (const [name, recipe] of Object.entries(EFFECTS)) {
     const samples = recipe();
     expect(samples.length, name).toBeGreaterThan(0);
@@ -68,7 +68,7 @@ test("every sound the game asks for exists", () => {
   const asked = [
     ...Object.values(MOVES).map((m) => m.sound),
     ...Object.values(ITEMS).map((i) => i.sound),
-    ...["hit", "critical", "whiff", "wobble", "gotcha", "pop", "doom", "fled", "cron"],
+    ...["hit", "critical", "whiff", "wobble", "gotcha", "pop", "doom", "fled", "cron", "cling"],
   ];
   for (const name of asked) expect(Object.keys(EFFECTS)).toContain(name);
 });

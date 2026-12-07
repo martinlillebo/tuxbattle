@@ -213,6 +213,7 @@ export class ChooserScene implements Scene {
     if (index >= this.entries.length) return;
     this.cursor = index;
     if (this.step === "responder" && !this.game.opponent) {
+      this.game.click();
       this.step = "opponent";
       this.cursorAt = this.clock;
       return;
@@ -223,6 +224,7 @@ export class ChooserScene implements Scene {
 
   private back(): void {
     if (this.step === "opponent" && !this.game.responder) {
+      this.game.click();
       this.step = "responder";
       this.cursorAt = this.clock;
     }

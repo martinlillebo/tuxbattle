@@ -15,6 +15,7 @@ export class WebAudio implements AudioOutput {
   private loop: Promise<AudioBuffer> | undefined;
   private playing: AudioBufferSourceNode[] = [];
   effectsOn = true;
+  effectCount = 0;
   private volume = 0;
 
   unlock(): void {
@@ -42,6 +43,7 @@ export class WebAudio implements AudioOutput {
   }
 
   effect(name: string): void {
+    this.effectCount++;
     const context = this.context;
     const recipe = EFFECTS[name];
     if (!context || !this.effectsOn || !recipe || !this.effectsGain) return;

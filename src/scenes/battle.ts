@@ -228,7 +228,7 @@ export class BattleScene implements Scene {
       return;
     }
     if (c === "help") {
-      this.gameMenu.showHelp();
+      this.showHelp();
       return;
     }
     if (this.gameMenu.open) {
@@ -265,7 +265,7 @@ export class BattleScene implements Scene {
 
   private againInput(c: Command): void {
     if (this.menu.typing) {
-      this.menu.finishTyping();
+      this.finishTyping();
       return;
     }
     if (c === "up") this.moveAgain(true);
@@ -287,7 +287,7 @@ export class BattleScene implements Scene {
 
   private againPointer({ kind, x, y, touch }: Pointer): void {
     if (this.menu.typing) {
-      if (kind !== "hover") this.menu.finishTyping();
+      if (kind !== "hover") this.finishTyping();
       return;
     }
     if (kind === "secondary") {
@@ -302,16 +302,24 @@ export class BattleScene implements Scene {
   }
 
   private openMenu(): void {
+    this.game.click();
     this.gameMenu.show();
     this.field.menuLit = true;
   }
 
   private closeMenu(): void {
+    this.game.click();
     this.gameMenu.close();
     this.field.menuLit = false;
   }
 
+  private showHelp(): void {
+    this.game.click();
+    this.gameMenu.showHelp();
+  }
+
   private closeHelp(): void {
+    this.game.click();
     this.gameMenu.closeHelp();
     if (!this.gameMenu.helpReturnsToMenu) this.closeMenu();
   }
@@ -347,7 +355,7 @@ export class BattleScene implements Scene {
         this.game.newBattle();
         break;
       case "help":
-        this.gameMenu.showHelp();
+        this.showHelp();
         break;
       case "exit":
         this.closeMenu();
@@ -414,9 +422,19 @@ export class BattleScene implements Scene {
 
   /** Enter or a tap on battle text: finish the line being typed, or let a finished one go. */
   private acknowledge(): void {
-    if (this.menu.typing) this.menu.finishTyping();
-    else if (this.screen === "over") this.ask();
-    else if (this.menu.waiting) this.acked = true;
+    if (this.menu.typing) this.finishTyping();
+    else if (this.screen === "over") {
+      this.game.click();
+      this.ask();
+    } else if (this.menu.waiting) {
+      this.game.click();
+      this.acked = true;
+    }
+  }
+
+  private finishTyping(): void {
+    this.game.click();
+    this.menu.finishTyping();
   }
 
   private ask(): void {
@@ -429,7 +447,9 @@ export class BattleScene implements Scene {
 
   private back(): void {
     const action = SCREEN_ACTION[this.screen];
-    if (action !== undefined) this.showActions(action);
+    if (action === undefined) return;
+    this.game.click();
+    this.showActions(action);
   }
 
   // ---- choosing ----
@@ -472,22 +492,27 @@ export class BattleScene implements Scene {
     const b = this.battle;
     switch (this.screen) {
       case "actions":
+        this.game.click();
         this.screen = "busy";
         this.runner.start(this.press(index));
         return;
       case "fight": {
         const move = b.responder.moves[index];
-        if (move && b.responder.canUse(move)) this.play(b.playTurn(move));
+        if (!move || !b.responder.canUse(move)) return;
+        this.game.click();
+        this.play(b.playTurn(move));
         return;
       }
       case "bag": {
         const item = b.items[index];
         if (!item || b.left(item) <= 0) return;
+        this.game.click();
         if (!b.itemHasEffect(item)) this.menu.note = "It won't have any effect.";
         else this.play(b.useItem(item));
         return;
       }
       case "party":
+        this.game.click();
         this.menu.note = `${b.responder.name.toUpperCase()} is already in battle!`;
         return;
     }

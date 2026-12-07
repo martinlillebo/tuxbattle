@@ -311,7 +311,8 @@ export function drawEntryList(
     const r = rects[i] as Rect;
     const y = r.y + 2;
     if (i === cursor) drawText(fb, "▶", r.x + 2 + (nudged ? 1 : 0), y, DARK_TEXT, DARK_SHADOW);
-    drawName(fb, e.label, r.x + 10, y, r.w - 10, e.enabled ? DARK_TEXT : DISABLED, e.enabled ? DARK_SHADOW : undefined);
+    const room = box.x + box.w - 2 - (r.x + 10);
+    drawName(fb, e.label, r.x + 10, y, room, e.enabled ? DARK_TEXT : DISABLED, e.enabled ? DARK_SHADOW : undefined);
   });
 }
 

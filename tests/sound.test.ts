@@ -55,8 +55,8 @@ test("chord tones stack upwards", () => {
   expect(chordMidis("E7", 2)).toEqual([40, 44, 47, 50]);
 });
 
-test("all 32 effects render audible sound", () => {
-  expect(Object.keys(EFFECTS).length).toBe(32);
+test("all 33 effects render audible sound", () => {
+  expect(Object.keys(EFFECTS).length).toBe(33);
   for (const [name, recipe] of Object.entries(EFFECTS)) {
     const samples = recipe();
     expect(samples.length, name).toBeGreaterThan(0);

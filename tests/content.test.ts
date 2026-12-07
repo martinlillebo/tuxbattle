@@ -40,7 +40,8 @@ test("every Combatant is a Responder or an Opponent; each Opponent has an intro"
 });
 
 test("every Opponent's name fits a Chooser row, in monogram or the 3×5 font", () => {
-  const room = (CHOOSER_ROWS[0]?.w ?? 0) - 10;
+  // from the name's left edge to the list box's inner border (drawEntryList)
+  const room = (CHOOSER_ROWS[0]?.w ?? 0) - 8;
   for (const id of CHOOSER_OPPONENTS) {
     const name = COMBATANTS[id].name.toUpperCase();
     expect(Math.min(nameWidth(name), tinyWidth(name))).toBeLessThanOrEqual(room);

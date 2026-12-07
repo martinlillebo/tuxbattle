@@ -63,10 +63,10 @@ const MOVE_DATA = {
   propagation_delay: { name: "Propagation delay", effect: "damage", power: 60, accuracy: 85, flavor: "changes can take up to 48 hours", sound: "ping" },
   always_dns: { name: "It's always DNS", effect: "damage", power: 80, accuracy: 70, critChance: 0.15, flavor: "the TTL was 86400", sound: "outage" },
   // the Unpatched Server's Moves
-  invoice_exe: { name: "Invoice.pdf.exe", effect: "damage", power: 80, accuracy: 70, critChance: 0.15, flavor: "Accounting opened it. Everything is .locked now.", sound: "outage" },
+  invoice_exe: { name: "Invoice.pdf.exe", effect: "damage", power: 80, accuracy: 70, critChance: 0.15, flavor: "Everything is .locked now.", sound: "outage" },
   cryptominer: { name: "Cryptominer", effect: "mine", amount: 0.04, accuracy: 90, flavor: "Why is the CPU fan always so noisy?", sound: "overload" },
   skip_reboot: { name: "Skip reboot", effect: "defense_up", flavor: "Some say half the data is stored in RAM-only", sound: "shield" },
-  port_scan: { name: "Port scan", effect: "damage", power: 50, accuracy: 95, flavor: "Knock knock!", sound: "ping" },
+  port_scan: { name: "Port scan", effect: "damage", power: 50, accuracy: 95, flavor: "Knock knock!", sound: "knock" },
 } satisfies Record<string, MoveData>;
 
 export type MoveId = keyof typeof MOVE_DATA;

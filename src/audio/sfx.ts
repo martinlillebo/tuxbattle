@@ -333,6 +333,17 @@ const cron: Recipe = () => {
   return mixdown([ratchet, 0.35], [zap, 0.2], [crackle, 0.15]);
 };
 
+/** Port scan: knock knock, two hard raps on a door, each a woody crack over a buzzing low thud. */
+const knock: Recipe = () => {
+  const [crack, thud] = [silence(0.45), silence(0.45)];
+  for (const start of [0, 0.17]) {
+    noise(crack, start, 0.05, 6000, decay(1, 60));
+    tone(thud, start, 0.09, sweep(220, 90, 0.08), { volume: decay(1, 30), duty: 0.25 });
+    tone(thud, start, 0.09, sweep(233, 95, 0.08), { volume: decay(0.7, 30), duty: 0.125 });
+  }
+  return mixdown([crack, 0.45], [thud, 0.4]);
+};
+
 /** A press that sets off no other sound: a light, bright cling. */
 const cling: Recipe = () => {
   const [tick, bell] = [silence(0.18), silence(0.18)];
@@ -375,4 +386,5 @@ export const EFFECTS: Readonly<Record<string, Recipe>> = {
   outage,
   cron,
   cling,
+  knock,
 };

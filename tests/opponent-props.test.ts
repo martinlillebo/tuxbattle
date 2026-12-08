@@ -6,17 +6,35 @@ import { Framebuffer } from "../src/framebuffer";
 import { moveAnimation } from "../src/move-animations";
 import {
   BOMB_RADIUS,
+  CI_SIZE,
   CLOCK_GREEN,
   CLOCK_SIZE,
+  drawCiStrip,
   drawClockStrip,
+  drawCrackedLock,
   drawHaikuCard,
+  drawHand,
+  drawInjectionCard,
+  drawLaptop,
+  drawLoopArrow,
   drawMagnifier,
   drawMiniBomb,
   drawPadlock,
+  drawSelfSigned,
+  drawSshdConfig,
+  drawWarningCard,
   forkSlots,
   HAIKU_CHARS,
   HAIKU_SIZE,
+  HAND_SIZE,
+  INJECT_SIZE,
+  LAPTOP_SIZE,
+  LOCK_SIZE,
+  LOOP_WIDTH,
   PADLOCK_SIZE,
+  SELF_SIGNED_SIZE,
+  SSHD_SIZE,
+  WARNING_SIZE,
 } from "../src/opponent-props";
 import { SeededRandom } from "../src/rng";
 import type { BattleScene } from "../src/scenes/battle";
@@ -54,6 +72,38 @@ test("the props draw inside their sizes", () => {
   }
   const card = inked((fb) => drawHaikuCard(fb, 20, 20, HAIKU_CHARS));
   expect(card).toEqual({ x0: 20, x1: 20 + HAIKU_SIZE.width - 1, y0: 20, y1: 20 + HAIKU_SIZE.height - 1 });
+  const injection = inked((fb) => drawInjectionCard(fb, 20, 20, 1, 15, 1, 3));
+  expect(injection).toEqual({ x0: 20, x1: 20 + INJECT_SIZE.width - 1, y0: 20, y1: 20 + INJECT_SIZE.height - 1 });
+  const sshd = inked((fb) => drawSshdConfig(fb, 20, 20, 2, 1, 0));
+  expect(sshd).toEqual({ x0: 20, x1: 20 + SSHD_SIZE.width - 1, y0: 20, y1: 20 + SSHD_SIZE.height - 1 });
+  const drifted = inked((fb) => drawSshdConfig(fb, 40, 20, 2, null, 1));
+  expect(drifted.x0).toBeGreaterThanOrEqual(40 - 18);
+  expect(drifted.x1).toBeLessThan(40 + SSHD_SIZE.width);
+  const cracked = inked((fb) => drawCrackedLock(fb, 20, 20, 1));
+  expect(cracked.x0).toBeGreaterThanOrEqual(20 - 3);
+  expect(cracked.x1).toBeLessThan(20 + LOCK_SIZE.width + 3);
+  expect(cracked.y1).toBe(20 + LOCK_SIZE.height - 1);
+  const arrow = inked((fb) => drawLoopArrow(fb, 20, 20, 1));
+  expect(arrow.x0).toBe(20);
+  expect(arrow.x1).toBe(20 + LOOP_WIDTH - 1);
+  for (const screen of ["bug", "blank", "ok"] as const) {
+    const laptop = inked((fb) => drawLaptop(fb, 20, 20, screen));
+    expect(laptop).toEqual({ x0: 20, x1: 20 + LAPTOP_SIZE.width - 1, y0: 20, y1: 20 + LAPTOP_SIZE.height - 1 });
+  }
+  const warn = inked((fb) => drawWarningCard(fb, 20, 20, null, true));
+  expect(warn).toEqual({ x0: 20, x1: 20 + WARNING_SIZE.width - 1, y0: 20, y1: 20 + WARNING_SIZE.height - 1 });
+  const cert = inked((fb) => drawSelfSigned(fb, 20, 20, true, 1));
+  expect(cert.x0).toBe(20);
+  expect(cert.x1).toBe(20 + SELF_SIGNED_SIZE.width - 1);
+  expect(cert.y0).toBe(20);
+  expect(cert.y1).toBeLessThanOrEqual(20 + SELF_SIGNED_SIZE.height);
+  for (const flip of [false, true]) {
+    const hand = inked((fb) => drawHand(fb, 20, 20, flip, flip));
+    expect(hand.x1 - hand.x0 + 1).toBeLessThanOrEqual(HAND_SIZE.width);
+    expect(hand.y1 - hand.y0 + 1).toBe(HAND_SIZE.height);
+  }
+  const ci = inked((fb) => drawCiStrip(fb, 20, 20, { seed: 1, settled: true, retry: true, merged: true }));
+  expect(ci).toEqual({ x0: 20, x1: 20 + CI_SIZE.width - 1, y0: 20, y1: 20 + CI_SIZE.height - 1 });
   expect(inked((fb) => drawMiniBomb(fb, 50, 50, true)).x1).toBeLessThan(62);
   expect(inked((fb) => drawMagnifier(fb, 50, 50)).x0).toBeGreaterThan(25);
 });
@@ -90,6 +140,14 @@ for (const [id, opponent] of [
   ["cryptominer", "unpatched_server"],
   ["skip_reboot", "unpatched_server"],
   ["port_scan", "unpatched_server"],
+  ["prompt_injection", "bug"],
+  ["config_drift", "bug"],
+  ["cannot_reproduce", "heisenbug"],
+  ["race_condition", "heisenbug"],
+  ["flaky_test", "heisenbug"],
+  ["untrusted", "expired_cert"],
+  ["self_signed", "expired_cert"],
+  ["handshake_failure", "expired_cert"],
 ] as const) {
   test(`${id} shows props during its Move animation and leaves none`, async () => {
     const game = await headlessGame({ rng: new SeededRandom(1), opponent });

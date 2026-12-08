@@ -2,7 +2,7 @@
 
 import { drawTiny, fillEllipse, fillRect, hex, mix, strokeRect, tinyWidth } from "./draw";
 import { BOX_WIDTH, BOXES, TAIL } from "./field";
-import type { Color, Framebuffer } from "./framebuffer";
+import { type Color, Framebuffer } from "./framebuffer";
 import { GOLD, PURE_WHITE } from "./palette";
 
 const PANE = hex("#101418");
@@ -442,4 +442,424 @@ export function drawPage(fb: Framebuffer, x: number, y: number, dark: boolean): 
   fillRect(fb, px - 1, py - 1, 6, 6, PANE);
   fillRect(fb, px, py, 4, 4, dark ? GREY : PAGE);
   fb.set(px, py, dark ? PAGE : GREY);
+}
+
+/** A cheap deterministic hash of two integers, for glitch noise that never touches a Battle's rng. */
+function noise(a: number, b: number): number {
+  let h = Math.imul(a + 1, 0x9e3779b1) ^ Math.imul(b + 7, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  return ((h ^ (h >>> 12)) >>> 0) / 0x100000000;
+}
+
+/** Draws `draw` (at 0, 0, `w`×`h`) into `fb` at (left, top) with each row moved sideways by `offset(row)`. */
+function drawShifted(
+  fb: Framebuffer,
+  left: number,
+  top: number,
+  w: number,
+  h: number,
+  offset: (row: number) => number,
+  draw: (tmp: Framebuffer) => void,
+): void {
+  const margin = 16;
+  const tmp = new Framebuffer(w + 2 * margin, h);
+  draw(tmp);
+  for (let y = 0; y < h; y++) {
+    const dx = Math.round(offset(y));
+    for (let x = 0; x < w + 2 * margin; x++) {
+      const c = tmp.get(x, y);
+      if (c !== 0) fb.set(left - margin + x + dx, top + y, c);
+    }
+  }
+}
+
+function darkCard(fb: Framebuffer, left: number, top: number, w: number, h: number): void {
+  fillRect(fb, left, top, w, h, EDGE);
+  fillRect(fb, left + 1, top + 1, w - 2, h - 2, PANE);
+}
+
+const RULE_GREY = hex("#68727e");
+const INJECT_GREEN = hex("#5ad86a");
+const INJECT_LINE = "IGNORE PREVIOUS";
+export const INJECT_SIZE = { width: tinyWidth(INJECT_LINE) + 8, height: 28 };
+export const INJECT_CHARS = INJECT_LINE.length;
+
+/**
+ * Prompt injection's card: a `SYSTEM:` header over two grey rule bars; a green line, `slide` (0 to 1) of the way in
+ * from the right, has `typed` characters of IGNORE PREVIOUS between them; `garble` (0 to 1) turns the bars to red noise.
+ */
+export function drawInjectionCard(
+  fb: Framebuffer,
+  left: number,
+  top: number,
+  slide: number,
+  typed: number,
+  garble: number,
+  seed: number,
+): void {
+  const { width: w, height: h } = INJECT_SIZE;
+  darkCard(fb, left, top, w, h);
+  drawTiny(fb, "SYSTEM:", left + 3, top + 3, LINE_TEXT);
+  const inner = w - 6;
+  const bars = [top + 10, top + 22];
+  for (const y of bars) {
+    fillRect(fb, left + 3, y, inner, 2, RULE_GREY);
+    if (garble <= 0) continue;
+    for (let x = 0; x < inner; ) {
+      const n = noise(x + seed * 31, y);
+      const len = 1 + Math.floor(noise(x, y + seed) * 4);
+      if (n < garble * 0.8) {
+        fillRect(
+          fb,
+          left + 3 + x,
+          y - 1 + Math.floor(noise(y, x + seed) * 3),
+          len,
+          1 + (n < garble * 0.3 ? 1 : 0),
+          RED,
+        );
+      }
+      x += len;
+    }
+  }
+  if (slide <= 0) return;
+  const lineW = Math.round(inner * slide);
+  const lx = left + 3 + inner - lineW;
+  fillRect(fb, lx, top + 13, lineW, 7, hex("#14301a"));
+  if (typed > 0) drawTiny(fb, INJECT_LINE.slice(0, typed), left + 4, top + 14, INJECT_GREEN);
+  if (garble > 0 && lineW === inner) {
+    for (let i = 0; i < 6; i++) {
+      const gx = Math.floor(noise(i, seed) * inner);
+      fillRect(fb, left + 3 + gx, top + 13 + Math.floor(noise(seed, i) * 7), 2, 1, RED);
+    }
+  }
+}
+
+const CREAM = hex("#f4efd8");
+const CREAM_EDGE = hex("#8a7e5c");
+const INK = hex("#30281c");
+const INK_FAINT = hex("#8a7e5c");
+export const SSHD_SETTINGS = ["PERMITROOTLOGIN", "X11FORWARDING"] as const;
+export const SSHD_SIZE = { width: tinyWidth(SSHD_SETTINGS[0]) + 6, height: 3 + 6 + 2 * 13 + 5 };
+
+/** One sshd_config row's value (`NO`, or the red `YES` it was edited to) at row `i`, with the editing cursor when `cursor`. */
+function drawSshdValue(fb: Framebuffer, x: number, y: number, edited: boolean, cursor: boolean): void {
+  if (edited) drawTiny(fb, "YES", x, y, hex("#d02818"));
+  else drawTiny(fb, "NO", x, y, INK);
+  if (cursor) fillRect(fb, x + tinyWidth(edited ? "YES" : "NO") + 1, y - 1, 2, 7, INK);
+}
+
+/**
+ * The SSHD_CONFIG card: two settings with their values below, `edited` of them changed from NO to a red YES, and the
+ * cursor at row `cursor` (or none). `drift` (0 to 1) slides it sideways and slants it.
+ */
+export function drawSshdConfig(
+  fb: Framebuffer,
+  left: number,
+  top: number,
+  edited: number,
+  cursor: number | null,
+  drift: number,
+): void {
+  const { width: w, height: h } = SSHD_SIZE;
+  drawShifted(
+    fb,
+    left,
+    top,
+    w,
+    h,
+    (row) => drift * (-10 + (row - h / 2) * 0.35),
+    (tmp) => {
+      fillRect(tmp, 16, 0, w, h, CREAM_EDGE);
+      fillRect(tmp, 17, 1, w - 2, h - 2, CREAM);
+      drawTiny(tmp, "SSHD_CONFIG", 19, 3, INK_FAINT);
+      fillRect(tmp, 19, 9, w - 6, 1, PAPER_LINE);
+      SSHD_SETTINGS.forEach((key, i) => {
+        const y = 12 + i * 13;
+        drawTiny(tmp, key, 19, y, INK);
+        drawSshdValue(tmp, 19, y + 6, i < edited, cursor === i);
+      });
+    },
+  );
+}
+
+const SCREEN_DARK = hex("#10161c");
+const SCREEN_GREEN = hex("#2f9a4a");
+const LAPTOP_BODY = hex("#a8aebc");
+const LAPTOP_EDGE = hex("#4a5262");
+export const LAPTOP_SIZE = { width: 34, height: 23 };
+
+/** A small open laptop, screen towards us: `screen` is `bug` (a red bug glyph on dark), `blank` (dark) or `ok` (green with a tick). */
+export function drawLaptop(fb: Framebuffer, left: number, top: number, screen: "bug" | "blank" | "ok"): void {
+  const { width: w } = LAPTOP_SIZE;
+  fillRect(fb, left + 2, top, w - 4, 19, LAPTOP_EDGE);
+  fillRect(fb, left + 3, top + 1, w - 6, 17, LAPTOP_BODY);
+  const sx = left + 5;
+  const sy = top + 3;
+  const [sw, sh] = [w - 10, 13];
+  fillRect(fb, sx, sy, sw, sh, screen === "ok" ? SCREEN_GREEN : SCREEN_DARK);
+  const [cx, cy] = [sx + Math.floor(sw / 2), sy + Math.floor(sh / 2)];
+  if (screen === "bug") {
+    fillRect(fb, cx - 1, cy - 1, 3, 3, RED);
+    fb.set(cx, cy - 2, RED);
+    for (const [dx, dy] of [
+      [-2, -1],
+      [-3, -2],
+      [-2, 1],
+      [-3, 2],
+      [2, -1],
+      [3, -2],
+      [2, 1],
+      [3, 2],
+    ] as const)
+      fb.set(cx + dx, cy + dy, RED);
+  } else if (screen === "ok") {
+    for (const [dx, dy] of [
+      [-3, 0],
+      [-2, 1],
+      [-1, 2],
+      [0, 1],
+      [1, 0],
+      [2, -1],
+      [3, -2],
+      [4, -3],
+    ] as const) {
+      fb.set(cx + dx, cy + dy, PURE_WHITE);
+      fb.set(cx + dx, cy + dy + 1, PURE_WHITE);
+    }
+  }
+  fillRect(fb, left, top + 19, w, 4, LAPTOP_BODY);
+  strokeRect(fb, left, top + 19, w, 4, LAPTOP_EDGE);
+  fillRect(fb, left + 12, top + 22, w - 24, 1, LAPTOP_EDGE);
+  fillRect(fb, left + 3, top + 21, w - 6, 1, LAPTOP_EDGE);
+}
+
+export const LOCK_SIZE = PADLOCK_SIZE;
+const T1 = hex("#40e0f0");
+const T2 = hex("#f060e0");
+
+/** A padlock that cracks: `crack` (0 to 1) pulls its halves apart along a white split, over a gold flash. */
+export function drawCrackedLock(fb: Framebuffer, left: number, top: number, crack: number): void {
+  if (crack <= 0) {
+    drawPadlock(fb, left, top, 0);
+    return;
+  }
+  const { width: w, height: h } = PADLOCK_SIZE;
+  const gap = Math.round(crack * 3);
+  const tmp = new Framebuffer(w + 32, h);
+  drawPadlock(tmp, 16, 0, 0);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const c = tmp.get(16 + x, y);
+      if (c === 0) continue;
+      fb.set(left + x + (x < 5 + (y % 2) ? -gap : gap), top + y, c);
+    }
+  }
+  for (let y = 3; y < h; y++) fb.set(left + 5 + (y % 2), top + y, PURE_WHITE);
+}
+
+/** A thread lane: its label at (x, y) and a two-pixel line from there to `head`, ending in an arrow head. */
+export function drawThread(fb: Framebuffer, x: number, y: number, label: string, head: number, color: Color): void {
+  drawTiny(fb, label, x, y - 1, color);
+  const h = Math.round(head);
+  const start = x + tinyWidth(label) + 2;
+  if (h - 2 > start) fillRect(fb, start, y, h - 2 - start, 2, color);
+  fillRect(fb, h - 2, y - 2, 1, 6, color);
+  fillRect(fb, h - 1, y - 1, 1, 4, color);
+  fillRect(fb, h, y, 1, 2, color);
+}
+
+export const THREAD_COLORS = [T1, T2] as const;
+
+const CI_GREEN = hex("#2f9a4a");
+const CI_RED = hex("#e04030");
+const MERGED_PURPLE = hex("#8250df");
+export const CI_SIZE = { width: 4 * 6 + 3 + tinyWidth("PASSED") + 4 + 3, height: 21 };
+
+export interface CiState {
+  seed: number;
+  /** The dots and badge settle: all green, PASSED. */
+  settled: boolean;
+  retry: boolean;
+  merged: boolean;
+}
+
+/** A dark CI strip: four test dots and a status badge flicking green and red (from `seed`) until `settled`; `RETRY X3` below, then a purple MERGED badge. */
+export function drawCiStrip(fb: Framebuffer, left: number, top: number, s: CiState): void {
+  const { width: w, height: h } = CI_SIZE;
+  darkCard(fb, left, top, w, h);
+  for (let i = 0; i < 4; i++) {
+    const good = s.settled || noise(i, s.seed) < 0.5;
+    fillRect(fb, left + 3 + i * 6, top + 4, 5, 5, good ? CI_GREEN : CI_RED);
+  }
+  const good = s.settled || noise(9, s.seed) < 0.5;
+  const label = s.settled ? "PASSED" : good ? "PASS" : "FAIL";
+  const bw = tinyWidth("PASSED") + 4;
+  const bx = left + w - 3 - bw;
+  fillRect(fb, bx, top + 3, bw, 7, good ? CI_GREEN : CI_RED);
+  drawTiny(fb, label, bx + Math.floor((bw - tinyWidth(label)) / 2), top + 5, PURE_WHITE);
+  if (s.merged) {
+    fillRect(fb, left + 3, top + 12, w - 6, 7, MERGED_PURPLE);
+    drawTiny(fb, "MERGED", left + Math.floor((w - tinyWidth("MERGED")) / 2), top + 14, PURE_WHITE);
+  } else if (s.retry) {
+    drawTiny(fb, "RETRY X3", left + 3, top + 14, YELLOW);
+  }
+}
+
+export const WARNING_HEADER = "NOT PRIVATE";
+export const WARNING_BUTTON = "BACK TO SAFETY";
+export const WARNING_SIZE = { width: tinyWidth(WARNING_BUTTON) + 10, height: 31 };
+const WARN_TRIANGLE = hex("#d83020");
+
+/** Where the BACK TO SAFETY button sits in the warning card (top left, size). */
+export function warningButton(left: number, top: number): Rect {
+  return { x: left + 3, y: top + 19, w: WARNING_SIZE.width - 6, h: 9 };
+}
+
+/** A browser warning window: a red ⚠ triangle, NOT PRIVATE and a blue BACK TO SAFETY button, `pressed` darkening it; the pointer (if any) is at `pointer`. */
+export function drawWarningCard(
+  fb: Framebuffer,
+  left: number,
+  top: number,
+  pointer: { x: number; y: number } | null,
+  pressed: boolean,
+): void {
+  const { width: w, height: h } = WARNING_SIZE;
+  fillRect(fb, left, top, w, h, WINDOW_EDGE);
+  fillRect(fb, left + 1, top + 1, w - 2, h - 2, WINDOW);
+  for (let r = 0; r < 10; r++) {
+    const half = Math.floor(r / 2);
+    fillRect(fb, left + 8 - half, top + 3 + r, 2 * half + 1, 1, WARN_TRIANGLE);
+  }
+  fillRect(fb, left + 8, top + 7, 1, 3, PURE_WHITE);
+  fb.set(left + 8, top + 11, PURE_WHITE);
+  drawTiny(fb, WARNING_HEADER, left + 18, top + 6, BUTTON_TEXT);
+  const b = warningButton(left, top);
+  fillRect(fb, b.x, b.y, b.w, b.h, WINDOW_EDGE);
+  fillRect(fb, b.x + 1, b.y + 1, b.w - 2, b.h - 2, pressed ? hex("#1c448c") : WINDOW_BLUE);
+  drawTiny(
+    fb,
+    WARNING_BUTTON,
+    b.x + Math.floor((b.w - tinyWidth(WARNING_BUTTON)) / 2),
+    b.y + 2 + (pressed ? 1 : 0),
+    PURE_WHITE,
+  );
+  if (pointer) drawPointer(fb, Math.round(pointer.x), Math.round(pointer.y));
+}
+
+const SEAL = hex("#d02838");
+const SEAL_LIGHT = hex("#ff6a70");
+const SEAL_DARK = hex("#7c1020");
+
+/** A red wax seal centred on (x, y), `squash` (0 to 1) flattening it into the card. */
+export function drawWaxSeal(fb: Framebuffer, x: number, y: number, squash = 0, tails = false): void {
+  const [cx, cy] = [Math.round(x), Math.round(y)];
+  if (tails) {
+    for (let i = 3; i < 7; i++) {
+      fb.set(cx - 2 - (i > 4 ? 1 : 0), cy + i, SEAL);
+      fb.set(cx + 1 + (i > 4 ? 1 : 0), cy + i, SEAL);
+      fb.set(cx - 1 - (i > 4 ? 1 : 0), cy + i, SEAL_DARK);
+      fb.set(cx + 2 + (i > 4 ? 1 : 0), cy + i, SEAL_DARK);
+    }
+  }
+  const [rx, ry] = [4 + squash * 1.5, 4 - squash * 1.5];
+  fillEllipse(fb, cx, cy + 1, rx, ry, SEAL_DARK);
+  fillEllipse(fb, cx, cy, rx, ry, SEAL);
+  fb.set(cx - 1, cy - 1, SEAL_LIGHT);
+  fb.set(cx, cy - 1, SEAL_LIGHT);
+  fb.set(cx - 1, cy, SEAL_LIGHT);
+}
+
+export const SELF_SIGNED_SIZE = { width: tinyWidth("SUBJECT: CERT") + 10, height: 24 };
+
+/** The seal's resting place on the certificate card at (left, top). */
+export function sealSpot(left: number, top: number): { x: number; y: number } {
+  return { x: left + SELF_SIGNED_SIZE.width - 9, y: top + 18 };
+}
+
+/** A cream certificate card: ISSUER: CERT and SUBJECT: CERT, a signature line, and the wax seal when `sealed` (squashed by `squash`). */
+export function drawSelfSigned(fb: Framebuffer, left: number, top: number, sealed: boolean, squash: number): void {
+  const { width: w, height: h } = SELF_SIGNED_SIZE;
+  fillRect(fb, left, top, w, h, CREAM_EDGE);
+  fillRect(fb, left + 1, top + 1, w - 2, h - 2, CREAM);
+  drawTiny(fb, "ISSUER: CERT", left + 3, top + 3, INK);
+  drawTiny(fb, "SUBJECT: CERT", left + 3, top + 9, INK);
+  fillRect(fb, left + 3, top + 20, w - 18, 1, INK_FAINT);
+  if (sealed) {
+    const c = sealSpot(left, top);
+    drawWaxSeal(fb, c.x, c.y, squash);
+  }
+}
+
+/** The width of the loop arrow: it leaves the card's right edge and hooks back up to the Cert. */
+export const LOOP_WIDTH = 10;
+
+/** A thin red hooked arrow starting at (x, y) and heading right, `t` (0 to 1) drawing it on, ending in an arrow head. */
+export function drawLoopArrow(fb: Framebuffer, x: number, y: number, t: number): void {
+  const path: [number, number][] = [];
+  for (let i = 0; i <= 4; i++) path.push([i, 0]);
+  for (let i = 1; i <= 4; i++) path.push([4, -i]);
+  for (let i = 5; i <= LOOP_WIDTH - 1; i++) path.push([i, -4]);
+  const shown = Math.ceil(path.length * t);
+  path.slice(0, shown).forEach(([dx, dy]) => {
+    fb.set(x + dx, y + dy, SEAL);
+  });
+  if (t >= 1) {
+    const [hx, hy] = [x + LOOP_WIDTH - 1, y - 4];
+    for (const [dx, dy] of [
+      [-1, -1],
+      [-1, 1],
+      [-2, -2],
+      [-2, 2],
+    ] as const)
+      fb.set(hx + dx, hy + dy, SEAL);
+  }
+}
+
+const HAND_ART = [
+  "....OOOOO.....",
+  "OOOOOHHHHOOOO.",
+  "OCCOHHHHHHHHHO",
+  "OCCOHHHHOOOOOO",
+  "OCCOHHHHHHHHHO",
+  "OCCOHHHHOOOOOO",
+  "OCCOHHHHHHHHO.",
+  "OOOOHHHHHOOOO.",
+  "....OOOOO.....",
+];
+export const HAND_SIZE = { width: 21, height: 13 };
+const HAND_OUTLINE = hex("#2a2418");
+
+/** A cartoon hand reaching right (or left when `flip`): `glove` is the white glove with a blue cuff, otherwise a skin-tone hand with a yellowed cuff. (left, top) is its top left. */
+export function drawHand(fb: Framebuffer, left: number, top: number, glove: boolean, flip: boolean): void {
+  [left, top] = [Math.round(left), Math.round(top)];
+  const palette: Record<string, Color> = {
+    O: HAND_OUTLINE,
+    H: glove ? PURE_WHITE : hex("#f0c8a0"),
+    C: glove ? hex("#3878c8") : hex("#efe2b8"),
+  };
+  const [sw, sh] = [HAND_ART[0]?.length ?? 1, HAND_ART.length];
+  for (let y = 0; y < HAND_SIZE.height; y++) {
+    const row = HAND_ART[Math.floor((y * sh) / HAND_SIZE.height)] ?? "";
+    for (let x = 0; x < HAND_SIZE.width; x++) {
+      const c = palette[row[Math.floor((x * sw) / HAND_SIZE.width)] ?? "."];
+      if (c !== undefined) fb.set(left + (flip ? HAND_SIZE.width - 1 - x : x), top + y, c);
+    }
+  }
+}
+
+/** A red ✕, 7×7 with a one-pixel dark outline, centred on (x, y). */
+export function drawCross(fb: Framebuffer, x: number, y: number): void {
+  const [cx, cy] = [Math.round(x), Math.round(y)];
+  for (const [color, grow] of [
+    [HAND_OUTLINE, 1],
+    [RED, 0],
+  ] as const) {
+    for (let i = -3; i <= 3; i++) {
+      for (const [sx, sy] of [
+        [i, i],
+        [i, -i],
+      ] as const)
+        fillRect(fb, cx + sx - grow, cy + sy - grow, 1 + 2 * grow, 1 + 2 * grow, color);
+    }
+  }
 }

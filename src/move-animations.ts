@@ -3,11 +3,12 @@
 import { type AnimationContext, hop, leap, lunge } from "./animations";
 import type { MoveId } from "./content";
 import { hex } from "./draw";
-import { BOXES } from "./field";
+import { type ActorGhost, BOXES, TAIL } from "./field";
 import { coin, gear } from "./marks";
 import { isTargeted, type Move, type Side } from "./model";
 import {
   ATTACHMENT_SIZE,
+  CI_SIZE,
   CLOCK_DIM,
   CLOCK_GREEN,
   CLOCK_RED,
@@ -15,10 +16,17 @@ import {
   CLOCK_TIMES,
   CLOUD_SIZE,
   drawAttachment,
+  drawCiStrip,
   drawClockStrip,
+  drawCrackedLock,
+  drawCross,
   drawHaikuCard,
+  drawHand,
+  drawInjectionCard,
+  drawLaptop,
   drawLoadStrip,
   drawLockedPadlock,
+  drawLoopArrow,
   drawMagnifier,
   drawMinerTerm,
   drawMiniBomb,
@@ -26,12 +34,23 @@ import {
   drawPage,
   drawPortScan,
   drawProcTable,
+  drawSelfSigned,
+  drawSshdConfig,
   drawStormCloud,
+  drawThread,
   drawUpdateCard,
+  drawWarningCard,
+  drawWaxSeal,
   forkSlots,
   HAIKU_CHARS,
   HAIKU_SIZE,
+  HAND_SIZE,
+  INJECT_CHARS,
+  INJECT_SIZE,
+  LAPTOP_SIZE,
   LOAD_SIZE,
+  LOCK_SIZE,
+  LOOP_WIDTH,
   MINER_TERM_SIZE,
   MINER_TEXT,
   OPEN_PORT,
@@ -41,8 +60,14 @@ import {
   PROC_COLS,
   PROC_ROWS,
   procSlot,
+  SELF_SIGNED_SIZE,
+  SSHD_SIZE,
+  sealSpot,
+  THREAD_COLORS,
   UPDATE_SIZE,
   updateButtons,
+  WARNING_SIZE,
+  warningButton,
 } from "./opponent-props";
 import { GOLD } from "./palette";
 import {
@@ -1168,6 +1193,336 @@ function* portScan(ctx: AnimationContext, user: Side, move: Move): Script {
   yield* playDefault(ctx, user, move);
 }
 
+/** Where a card beside the Responder goes: left of its status box, level with it (Port scan's spot). */
+function responderSpot(width: number): { left: number; top: number } {
+  return { left: BOXES.RESPONDER.x - TAIL - 1 - width, top: BOXES.RESPONDER.y };
+}
+
+/** Drops a card `dy` pixels (for a fall) over `seconds`. */
+function* fall(seconds: number, set: (dy: number) => void): Script {
+  yield* tween(seconds, (p) => set(Math.round(40 * easeIn(p))));
+}
+
+/** Prompt injection: a SYSTEM card beside the target gets a green IGNORE PREVIOUS line slid in between its rules; the rules garble into red noise, the card glitches out and drops, and the user hops (the confusion follows). */
+function* promptInjection(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const { left, top } = responderSpot(INJECT_SIZE.width);
+  let shown = false;
+  let slide = 0;
+  let typed = 0;
+  let garble = 0;
+  let seed = 0;
+  let drop = 0;
+  f.props = [
+    (fb) => {
+      if (shown) drawInjectionCard(fb, left, top + drop, slide, typed, garble, seed);
+    },
+  ];
+  yield* all(
+    hop(a, 0.35),
+    (function* (): Script {
+      yield* sleep(0.05);
+      shown = true;
+      yield* sleep(0.1);
+      yield* tween(0.2, (p) => {
+        slide = easeOut(p);
+      });
+      yield* tween(0.3, (p) => {
+        typed = Math.ceil(p * INJECT_CHARS);
+      });
+    })(),
+  );
+  a.dy = 0;
+  yield* sleep(0.05);
+  f.effects.glitch({ x: left, y: top, w: INJECT_SIZE.width, h: INJECT_SIZE.height }, 0.3);
+  yield* tween(0.3, (p) => {
+    garble = Math.min(1, p * 2);
+    seed = Math.floor(p * 12);
+  });
+  yield* fall(0.12, (dy) => (drop = dy));
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
+/** Configuration drift: an SSHD_CONFIG card beside the target has a cursor edit each NO to a red YES; the card drifts sideways, slanting, and drops away before the sag. */
+function* configDrift(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const { left, top } = responderSpot(SSHD_SIZE.width);
+  let edited = 0;
+  let cursor: number | null = null;
+  let drift = 0;
+  let drop = 0;
+  f.props = [
+    (fb) => {
+      const blink = Math.floor(ctx.clock / 0.07) % 2 === 0;
+      drawSshdConfig(fb, left, top + drop, edited, blink ? cursor : null, drift);
+    },
+  ];
+  yield* hop(f.actors[user], 0.3);
+  for (let i = 0; i < 2; i++) {
+    cursor = i;
+    yield* sleep(0.2);
+    edited = i + 1;
+    yield* sleep(0.12);
+  }
+  cursor = null;
+  yield* tween(0.3, (p) => {
+    drift = easeIn(p);
+  });
+  yield* fall(0.12, (dy) => (drop = dy));
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
+/** Cannot reproduce: a laptop pops up beside the user showing a red bug that flickers out and a green tick; it drops away and the user blinks (Evasion up). */
+function* cannotReproduce(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const { left, top } = termSpot(ctx, user, LAPTOP_SIZE.width, 44);
+  let screen: "bug" | "blank" | "ok" = "bug";
+  let pop = -8;
+  let drop = 0;
+  f.props = [(fb) => drawLaptop(fb, left, top + pop + drop, screen)];
+  yield* all(
+    hop(f.actors[user], 0.3),
+    tween(0.1, (p) => {
+      pop = Math.round(-8 * (1 - easeOut(p)));
+    }),
+  );
+  pop = 0;
+  yield* sleep(0.2);
+  for (const s of ["blank", "bug", "blank", "bug", "blank"] as const) {
+    screen = s;
+    yield* sleep(0.07);
+  }
+  screen = "ok";
+  yield* sleep(0.4);
+  yield* fall(0.12, (dy) => (drop = dy));
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
+/** Race condition: two thread lanes run at one padlock slipping out of step, reach it together, and it cracks; then the user's dithered copy lunges a beat ahead of the user. */
+function* raceCondition(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const a = f.actors[user];
+  const me = f.bounds(user);
+  const toward = user === "RESPONDER" ? 1 : -1;
+  const lockX = Math.round(toward < 0 ? me.x - 4 - LOCK_SIZE.width : me.x + me.w + 4);
+  const lockY = 46;
+  const reach = 40;
+  const labels = ["T1", "T2"] as const;
+  const ys = [lockY + 3, lockY + 10] as const;
+  let t = 0;
+  let crack = 0;
+  let drop = 0;
+  const head = (lane: number) => {
+    const lead = 0.1 * Math.sin(4 * Math.PI * t) * (lane === 0 ? 1 : -1);
+    const p = Math.min(1, Math.max(0, t + lead));
+    return lockX - 2 - reach * (1 - p);
+  };
+  f.props = [
+    (fb) => {
+      drawCrackedLock(fb, lockX, lockY + drop, crack);
+      if (drop > 0) return;
+      labels.forEach((label, i) => {
+        drawThread(fb, lockX - 2 - reach - 10, ys[i] ?? 0, label, head(i), THREAD_COLORS[i] ?? 0);
+      });
+    },
+  ];
+  yield* tween(0.6, (p) => {
+    t = p;
+  });
+  t = 1;
+  crack = 1;
+  f.effects.sparks(lockX + LOCK_SIZE.width / 2, lockY + 9, GOLD, 10, 60);
+  yield* sleep(0.25);
+  yield* fall(0.12, (dy) => (drop = dy));
+  f.props = [];
+  const copy = { x: toward * 4, y: 0 };
+  const ghost: ActorGhost = { dx: copy.x, dy: 0, tint: hex("#a0c8ff"), tintAmount: 0.5, checker: true };
+  a.ghosts = [ghost];
+  const lungeCopy = function* (): Script {
+    yield* tween(0.12, (p) => {
+      ghost.dx = copy.x + toward * 12 * easeOut(p) - a.dx;
+      ghost.dy = -toward * 4 * easeOut(p) - a.dy;
+    });
+    yield* tween(0.18, (p) => {
+      ghost.dx = copy.x + toward * 12 * (1 - p) - a.dx;
+      ghost.dy = -toward * 4 * (1 - p) - a.dy;
+    });
+  };
+  yield* all(
+    lungeCopy(),
+    (function* (): Script {
+      yield* sleep(0.1);
+      yield* playDefault(ctx, user, move);
+    })(),
+  );
+  a.ghosts = [];
+}
+
+/** Flaky test: a CI strip beside the target flips its test dots and PASS/FAIL badge at random, retries, settles on a green PASSED and a purple MERGED, then drops away before the confusion. */
+function* flakyTest(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const { left, top } = responderSpot(CI_SIZE.width);
+  const state = { seed: 0, settled: false, retry: false, merged: false };
+  let drop = 0;
+  f.props = [(fb) => drawCiStrip(fb, left, top + drop, state)];
+  yield* all(
+    hop(f.actors[user], 0.3),
+    (function* (): Script {
+      for (let i = 0; i < 6; i++) {
+        state.seed = i + 1;
+        yield* sleep(0.07);
+      }
+    })(),
+  );
+  state.retry = true;
+  for (let i = 0; i < 4; i++) {
+    state.seed = i + 11;
+    yield* sleep(0.08);
+  }
+  state.settled = true;
+  yield* sleep(0.2);
+  state.merged = true;
+  yield* sleep(0.25);
+  yield* fall(0.12, (dy) => (drop = dy));
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
+/** Untrusted: a NOT PRIVATE warning card by the target, a pointer moves onto BACK TO SAFETY and presses it; the card drops away and the user lunges (the Attack-down grey follows). */
+function* untrusted(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const { left, top } = responderSpot(WARNING_SIZE.width);
+  const button = warningButton(left, top);
+  const start = { x: left + WARNING_SIZE.width - 14, y: top + 10 };
+  const end = { x: button.x + button.w / 2 - 1, y: button.y + 3 };
+  let shown = false;
+  let pop = -8;
+  let drop = 0;
+  let move_ = 0;
+  let pressed = false;
+  f.props = [
+    (fb) => {
+      if (!shown) return;
+      const x = start.x + (end.x - start.x) * move_;
+      const y = start.y + (end.y - start.y) * move_;
+      drawWarningCard(fb, left, top + pop + drop, pop === -8 ? null : { x, y: y + pop + drop }, pressed);
+    },
+  ];
+  yield* all(
+    hop(f.actors[user], 0.3),
+    (function* (): Script {
+      yield* sleep(0.05);
+      shown = true;
+      yield* tween(0.1, (p) => {
+        pop = Math.round(-8 * (1 - easeOut(p)));
+      });
+      yield* sleep(0.1);
+    })(),
+  );
+  pop = 0;
+  yield* tween(0.35, (p) => {
+    move_ = easeOut(p);
+  });
+  yield* sleep(0.1);
+  pressed = true;
+  yield* sleep(0.15);
+  yield* fall(0.12, (dy) => (drop = dy));
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
+/** Self-signed: a certificate card beside the user, ISSUER: CERT and SUBJECT: CERT; its wax seal arcs onto the card and squashes, a loop arrow back to the user flashes, and the card drops away. */
+function* selfSigned(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const me = f.bounds(user);
+  const spot = termSpot(ctx, user, SELF_SIGNED_SIZE.width + LOOP_WIDTH, 44);
+  const left = Math.max(80, spot.left);
+  const top = 43;
+  const land = sealSpot(left, top);
+  const from = { x: me.x + me.w * 0.1, y: me.y + me.h * 0.74 };
+  let flying = 0;
+  let sealed = false;
+  let squash = 0;
+  let loop = 0;
+  let drop = 0;
+  const seal = { x: from.x, y: from.y };
+  f.props = [
+    (fb) => {
+      drawSelfSigned(fb, left, top + drop, sealed, squash);
+      if (flying > 0 && !sealed) drawWaxSeal(fb, seal.x, seal.y, 0, true);
+      if (loop > 0) drawLoopArrow(fb, left + SELF_SIGNED_SIZE.width, top + drop + 17, loop);
+    },
+  ];
+  yield* sleep(0.25);
+  yield* tween(0.3, (p) => {
+    flying = 1;
+    seal.x = from.x + (land.x - from.x) * p;
+    seal.y = from.y + (land.y - from.y) * p - 16 * 4 * p * (1 - p);
+  });
+  sealed = true;
+  squash = 1;
+  yield* sleep(0.08);
+  squash = 0;
+  yield* sleep(0.12);
+  yield* tween(0.2, (p) => {
+    loop = Math.max(0.01, p);
+  });
+  yield* sleep(0.15);
+  loop = 0;
+  yield* fall(0.12, (dy) => (drop = dy));
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
+/** Handshake failure: a white-gloved hand and the user's cuffed hand reach for each other and miss twice (one too high, one too low, then the other way round); a red ✕ pops up between them, both drop away, and the user lunges. */
+function* handshakeFailure(ctx: AnimationContext, user: Side, move: Move): Script {
+  const f = ctx.field;
+  const lane = [44, 59] as const;
+  const left = { x: 82, y: 70 };
+  const right = { x: 136, y: 36 };
+  let cross = false;
+  let drop = 0;
+  f.props = [
+    (fb) => {
+      drawHand(fb, left.x, left.y + drop, true, false);
+      drawHand(fb, right.x, right.y + drop, false, true);
+      if (cross) drawCross(fb, 103, 57 + drop);
+    },
+  ];
+  const reach = function* (from: number, to: number, ly: number, ry: number, seconds: number): Script {
+    left.y = ly;
+    right.y = ry;
+    yield* tween(seconds, (p) => {
+      const u = from + (to - from) * easeOut(p);
+      left.x = 82 + 15 * u;
+      right.x = 136 - 48 * u;
+    });
+  };
+  yield* all(
+    hop(f.actors[user], 0.3),
+    tween(0.2, (p) => {
+      left.y = 70 + (lane[1] - 70) * easeOut(p);
+      right.y = 36 + (lane[0] - 36) * easeOut(p);
+    }),
+  );
+  yield* reach(0, 1, lane[1], lane[0], 0.25);
+  yield* reach(1, 0.4, lane[1], lane[0], 0.1);
+  yield* tween(0.06, (p) => {
+    left.y = lane[1] + (lane[0] - lane[1]) * p;
+    right.y = lane[0] + (lane[1] - lane[0]) * p;
+  });
+  yield* reach(0.4, 1, lane[0], lane[1], 0.2);
+  cross = true;
+  yield* sleep(0.3);
+  yield* fall(0.12, (dy) => (drop = dy));
+  f.props = [];
+  yield* playDefault(ctx, user, move);
+}
+
 export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   zero_day: {
     *play(ctx, user, move) {
@@ -1199,6 +1554,14 @@ export const MOVE_ANIMATIONS: Partial<Record<MoveId, MoveAnimation>> = {
   skip_reboot: { play: (ctx, user) => skipReboot(ctx, user) },
   port_scan: { play: (ctx, user, move) => portScan(ctx, user, move) },
   invoice_exe: { play: (ctx, user) => invoice(ctx, user) },
+  prompt_injection: { play: (ctx, user, move) => promptInjection(ctx, user, move) },
+  config_drift: { play: (ctx, user, move) => configDrift(ctx, user, move) },
+  cannot_reproduce: { play: (ctx, user, move) => cannotReproduce(ctx, user, move) },
+  race_condition: { play: (ctx, user, move) => raceCondition(ctx, user, move) },
+  flaky_test: { play: (ctx, user, move) => flakyTest(ctx, user, move) },
+  untrusted: { play: (ctx, user, move) => untrusted(ctx, user, move) },
+  self_signed: { play: (ctx, user, move) => selfSigned(ctx, user, move) },
+  handshake_failure: { play: (ctx, user, move) => handshakeFailure(ctx, user, move) },
   friday_hotfix: { play: (ctx, user, move) => fridayHotfix(ctx, user, move.sound), cuesOwnSound: true },
 };
 

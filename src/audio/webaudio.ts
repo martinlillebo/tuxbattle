@@ -5,6 +5,7 @@ import { EFFECTS } from "./sfx";
 import { SAMPLE_RATE } from "./synth";
 
 const SLICE_MS = 8;
+const EFFECTS_VOLUME = 0.8;
 
 export class WebAudio implements AudioOutput {
   private context: AudioContext | undefined;
@@ -23,6 +24,7 @@ export class WebAudio implements AudioOutput {
       const context = new AudioContext();
       this.context = context;
       this.effectsGain = context.createGain();
+      this.effectsGain.gain.value = EFFECTS_VOLUME;
       this.effectsGain.connect(context.destination);
       this.musicGain = context.createGain();
       this.musicGain.connect(context.destination);

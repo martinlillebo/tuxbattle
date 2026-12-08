@@ -1,6 +1,6 @@
 /** The battlefield: Arena, platforms, Combatants, status boxes, floating text and the Outcome banner. */
 
-import { ALARM_TINT, ARENAS, type Arena, FIELD_HEIGHT, FIELD_WIDTH, type Moment } from "./arenas";
+import { ALARM_PERIOD, ALARM_TINT, ARENAS, type Arena, FIELD_HEIGHT, FIELD_WIDTH, type Moment } from "./arenas";
 import {
   drawBox,
   drawHpBar,
@@ -290,8 +290,9 @@ export class Field {
 
   /** What the Arena reacts to at idle time `t`. */
   moment(t: number): Moment {
-    const pulse = this.alarm && (this.banner !== null || t % 0.5 < 0.25);
-    return { t, alarm: pulse, spike: this.spike, weather: this.weather };
+    const pulse = this.alarm && (this.banner !== null || t % ALARM_PERIOD < ALARM_PERIOD / 2);
+    const low = hpLevel(this.boxes.RESPONDER.hp / this.shown.RESPONDER.maxHp) === "low";
+    return { t, alarm: pulse, low, spike: this.spike, weather: this.weather };
   }
 
   draw(fb: Framebuffer, t: number, frozen: boolean): void {

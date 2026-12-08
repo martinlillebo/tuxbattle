@@ -8,7 +8,7 @@ import type { BattleScene } from "../src/scenes/battle";
 import { advance, headlessGame } from "../tools/headless";
 
 const FRAME = 1 / 60;
-const at = (t: number, weather = true): Moment => ({ t, alarm: false, spike: 0, weather });
+const at = (t: number, weather = true): Moment => ({ t, alarm: false, low: false, spike: 0, weather });
 
 function strikesIn(seconds: number, weather: boolean): number[] {
   const cloud = new Cloud();

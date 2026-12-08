@@ -5,7 +5,14 @@ import { Noc } from "../src/arenas/noc";
 import { hex } from "../src/draw";
 import { Framebuffer } from "../src/framebuffer";
 
-const moment = (over: Partial<Moment>): Moment => ({ t: 0, alarm: false, spike: 0, weather: false, ...over });
+const moment = (over: Partial<Moment>): Moment => ({
+  t: 0,
+  alarm: false,
+  low: false,
+  spike: 0,
+  weather: false,
+  ...over,
+});
 const count = (fb: Framebuffer, color: number, x0: number, y0: number, x1: number, y1: number) => {
   let n = 0;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (fb.get(x, y) === color) n++;

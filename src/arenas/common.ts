@@ -12,6 +12,8 @@ export interface Moment {
   t: number;
   /** The Arena is red: prod is lost or at risk. */
   alarm: boolean;
+  /** The Responder's HP bar is red, also after the Outcome banner has stopped the alarm. */
+  low: boolean;
   /** 1 the moment a hit lands, fading to 0. */
   spike: number;
   /** The player has switched Weather on. */
@@ -34,6 +36,8 @@ export interface Arena {
 
 /** The Gen 3 low-HP pulse and the Fled alarm: the whole field washed red. */
 export const ALARM_TINT = rgb(255, 32, 32);
+/** Seconds per alarm pulse: red for the first half. */
+export const ALARM_PERIOD = 0.5;
 
 /** Pixels inside an ellipse, with their normalised squared distance from the centre (0 to 1). */
 export function* ellipse(cx: number, cy: number, rx: number, ry: number): Generator<[number, number, number]> {

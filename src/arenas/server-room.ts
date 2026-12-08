@@ -1,9 +1,18 @@
-/** The Server room: racks with blinking LEDs, which flash red in unison in an alarm. */
+/** The Server room: racks with blinking LEDs, which flash red in unison in an alarm or while the Responder is low on HP. */
 
 import { blit, hex, type Picture } from "../draw";
 import type { Color, Framebuffer } from "../framebuffer";
 import { LED_GREEN } from "../palette";
-import { type Arena, ellipse, FIELD_HEIGHT, FIELD_WIDTH, fieldPixels, type Moment, tiledRoom } from "./common";
+import {
+  ALARM_PERIOD,
+  type Arena,
+  ellipse,
+  FIELD_HEIGHT,
+  FIELD_WIDTH,
+  fieldPixels,
+  type Moment,
+  tiledRoom,
+} from "./common";
 
 const WALL: [Color, Color] = [hex("#0c121c"), hex("#1a2638")];
 const FLOOR: [Color, Color] = [hex("#2d405a"), hex("#526d8d")];
@@ -12,7 +21,8 @@ const RACK_FRAME = hex("#26354b");
 const RACK_UNIT = hex("#162131");
 const LED_COLORS = [LED_GREEN, LED_GREEN, hex("#ffb000"), hex("#4aa8ff")];
 const LED_OFF = hex("#22303f");
-const LED_ALARM = hex("#ff2a2a");
+/** The red of the SysAdmin's worried screen. */
+const LED_ALARM = hex("#d70751");
 const PAD_RIM = hex("#7593b4");
 const PAD = hex("#3a5674");
 const LED_HZ = 4;
@@ -44,6 +54,7 @@ export class ServerRoom implements Arena {
     this.backdrop ??= this.build();
     blit(fb, this.backdrop, 0, 0);
     const tick = Math.floor(moment.t * LED_HZ);
+    const red = moment.alarm || moment.low ? moment.t % ALARM_PERIOD < ALARM_PERIOD / 2 : undefined;
     this.lefts.forEach((left, i) => {
       for (let j = 0, y = this.rackTop + 4; y < this.horizon - 2; j++, y += 4) {
         const seed = (i * 7919 + j * 104729) % 9973;
@@ -55,7 +66,7 @@ export class ServerRoom implements Arena {
           spots.push([left + 4, (seed + tick) % 7 ? (LED_COLORS[Math.floor(seed / 3) % 2] ?? LED_OFF) : LED_OFF]);
         }
         for (const [x, color] of spots) {
-          const c = moment.alarm ? (tick % 2 ? LED_ALARM : LED_OFF) : color;
+          const c = red === undefined ? color : red ? LED_ALARM : LED_OFF;
           fb.set(x, y, c);
           fb.set(x + 1, y, c);
           fb.set(x, y + 1, c);

@@ -29,7 +29,7 @@ export class GoodbyeScene implements Scene {
   draw(fb: Framebuffer): void {
     const t = this.clock;
     const arena = ARENAS[this.game.arenaShowing] ?? ARENAS[0];
-    arena?.draw(fb, { t, alarm: false, spike: 0, weather: false });
+    arena?.draw(fb, { t, alarm: false, low: false, spike: 0, weather: false });
     fillRect(fb, 0, PANEL_Y, fb.width, fb.height - PANEL_Y, hex("#1a2638"));
     tintRect(fb, 0, 0, fb.width, fb.height, hex("#05070c"), 0.55);
     arena?.platform(fb, 120, 128, 50, 9, "RESPONDER");

@@ -67,7 +67,7 @@ Battle text types out letter by letter. Once a message has finished typing, a re
 - Out of scope (the Product Owner's): the next Move the other side aims at him (damage, confusion or lowering his stages) is turned down after its "used" line, before its accuracy roll ("PRODUCT OWNER declared it out of scope!"), and the status is used up. The other side's Moves on itself, and hitting himself while confused, don't use it up. Using it while it's set says "It's already out of scope!" and spends the Turn and PP.
 - Accuracy: a Move aimed at a target hits with `accuracy / evasion factor`, so a raised Evasion makes every Move miss more often, git bisect included.
 - Confused: 2–4 Turns; each Turn there's a 1/3 chance of hitting itself (power 30).
-- Cryptominer (the Unpatched Server's): aimed at the Responder (it can miss, and Out of scope turns it down). From the next Turn on, at the end of every Turn (after any Automation), it costs the Responder 4% of its max HP, ignoring stages, until a reconverging Item (Playbook, etckeeper, Retro) removes it; that Item counts as having an effect while it runs. Text: "A cryptominer now runs on TUX's CPU!", then "The cryptominer runs! TUX lost 5 HP." each Turn; "It's already mining!" if planted again. It can make the Responder faint (Lost).
+- Cryptominer (the Unpatched Server's): aimed at the Responder (it can miss, and Out of scope turns it down). From the next Turn on, at the end of every Turn (after any Automation), it costs the Responder 2% of its max HP, ignoring stages, and the Unpatched Server gains as much (up to its max HP), until a reconverging Item (Playbook, etckeeper, Retro) removes it; that Item counts as having an effect while it runs. Text: "A cryptominer now runs on TUX's CPU!", then "The cryptominer runs! TUX lost 2 HP." and, below it, "UNPATCHED SERVER gained 2 HP." each Turn (the second line left out at full HP); "It's already mining!" if planted again. It can make the Responder faint (Lost).
 - Catch chance: `0.08 + 0.85 × (1 − hp/max_hp)`, rolled as three wobbles.
 - Opponent AI: random choice among its Moves. It skips confusing Tux while he's confused, planting a second Cryptominer, and any Move that would push a stage beyond ±2 (raising its own Attack at +2, lowering Tux's Defense at -2, and so on).
 - Each Battle is against the Opponent the player chose; RANDOM picks one, all equally likely, with the Battle's random number generator. The URL parameter `?opponent=ID` (a content id: `bug`, `heisenbug`, `fork_bomb`, `expired_cert`, `unpatched_server`) picks one for every Battle, and `?responder=ID` (`tux`, `sysadmin`, `product_owner`) the Responder.
@@ -87,12 +87,12 @@ Details not listed here (PP, ticket numbers, message choice, the exact Event seq
 
 **DNS** (SEV0, the boss until session 26) is **retired**: `retired: true` in `src/content.ts` keeps its content, sheet, idle and It's always DNS animation, but it's left out of the Chooser, RANDOM and `?opponent=`. Its Moves were Cache poisoning (confuse), NXDOMAIN, Propagation delay and It's always DNS; its blurb "The boss. Big, wild hits and confusion."; its intro "It's not DNS. There's no way it's DNS. It was DNS." To bring it back, drop the flag (the Chooser has six rows: RANDOM and five Opponents, so another would have to go, or the list scroll).
 
-The **Unpatched Server** (session 26, designed with the user): HP 200, Attack 60, Defense 38, Speed 30 (slower than everyone). Blurb (the user's, in `w`'s format): "up 3141 days, 2 users, load average: 64.00, 64.00, 64.00" (two users: you and someone else; every core pegged by the miner). Intro: the default "A wild UNPATCHED SERVER appeared!". Moves, all aimed at the Responder but one, with the user's lines where noted:
+The **Unpatched Server** (session 26, designed with the user): HP 200, Attack 62, Defense 38, Speed 30 (slower than everyone). Session 27: the Cryptominer started feeding the server what it mines (the user's idea), which roughly doubled its effect (Tux careful fell from 85% to 42%), so the drain went from 4% to 2% and Attack from 60 to 62. Blurb (the user's, in `w`'s format): "up 3141 days, 2 users, load average: 64.00, 64.00, 64.00" (two users: you and someone else; every core pegged by the miner). Intro: the default "A wild UNPATCHED SERVER appeared!". Moves, all aimed at the Responder but one, with the user's lines where noted:
 
 | Move | Effect | Flavour line | Sound |
 |---|---|---|---|
 | Invoice.pdf.exe | damage, power 80, accuracy 70, critical 15% (ransomware in an email attachment) | Everything is .locked now. (shortened by the user: "Accounting opened it." made it wrap onto a second page) | `outage` |
-| Cryptominer | plants a Cryptominer (4% a Turn), accuracy 90 | Why is the CPU fan always so noisy? (the user's) | `overload` |
+| Cryptominer | plants a Cryptominer (2% a Turn, which the server gains), accuracy 90 | Why is the CPU fan always so noisy? (the user's) | `overload` |
 | Skip reboot | Defense up | Some say half the data is stored in RAM-only (the user's) | `shield` |
 | Port scan | damage, power 50, accuracy 95 | Knock knock! (the user's) | `knock` (its own, session 26: two hard raps, a noise crack over a buzzing low thud; `ping` was too soft for the line, the user said) |
 
@@ -166,7 +166,7 @@ Every Opponent must be a fight (spamming one attack wins about half the time at 
 
 The Unpatched Server took over DNS's targets (session 26). The reference measured (bisect / hotfix / careful / + Items): Bug 39 / 45 / 84 / 92, Heisenbug 37 / 44 / 84 / 93, Fork Bomb 40 / 51 / 76 / 89, Expired Cert 14 / 40 / 61 / 92, DNS 35 / 49 / 87 / 94. A different random number generator moves these by up to about ±2 points, so Bug's Friday hotfix (45%) may land just outside its range.
 
-Measured in the rebuild (seeds 0–2999, sfc32): Bug 39.1 / 46.5 / 82.6 / 91.9, Heisenbug 36.2 / 45.4 / 81.7 / 93.8, Fork Bomb 40.6 / 50.6 / 76.4 / 88.3, Expired Cert 15.0 / 40.3 / 61.3 / 92.7, DNS 34.4 / 50.4 / 86.5 / 93.9. Bug's and the Heisenbug's Friday hotfix land just above 45%: that's sampling noise around the true rates (30,000 Battles give 45.9% and 44.7%), not a rules difference, so the content stays as it is. The Unpatched Server (session 26): 36.1 / 51.2 / 85.4 / 94.6; the retired DNS's numbers stay above for the record.
+Measured in the rebuild (seeds 0–2999, sfc32): Bug 39.1 / 46.5 / 82.6 / 91.9, Heisenbug 36.2 / 45.4 / 81.7 / 93.8, Fork Bomb 40.6 / 50.6 / 76.4 / 88.3, Expired Cert 15.0 / 40.3 / 61.3 / 92.7, DNS 34.4 / 50.4 / 86.5 / 93.9. Bug's and the Heisenbug's Friday hotfix land just above 45%: that's sampling noise around the true rates (30,000 Battles give 45.9% and 44.7%), not a rules difference, so the content stays as it is. The Unpatched Server (session 27): 35.4 / 51.0 / 86.4 / 94.4 (session 26, before the miner fed it: 36.1 / 51.2 / 85.4 / 94.6); the retired DNS's numbers stay above for the record.
 
 ### The SysAdmin's balance
 
@@ -182,7 +182,7 @@ The SysAdmin has **matchups** (the user's call, session 15): stat tuning can't p
 | Fork Bomb | 65–85% | 55–75% | 92–100% | 95–100% |
 | Heisenbug | 60–80% | 35–50% | 90–100% | 95–100% |
 
-Measured (seeds 0–2999): Bug 39.3 / 45.7 / 71.7 / 89.5, Unpatched Server 60.0 / 56.4 / 99.8 / 99.0 (the retired DNS: 47.9 / 48.2 / 80.5 / 86.0), Expired Cert 34.3 / 46.1 / 100 / 99.0, Fork Bomb 74.3 / 64.2 / 97.9 / 99.8, Heisenbug 69.3 / 42.7 / 95.4 / 97.9. More PP or Coffee changes nothing: Battles last about 6–8 Turns.
+Measured (seeds 0–2999): Bug 39.3 / 45.7 / 71.7 / 89.5, Unpatched Server 60.7 / 58.1 / 99.8 / 99.0 (the retired DNS: 47.9 / 48.2 / 80.5 / 86.0), Expired Cert 34.3 / 46.1 / 100 / 99.0, Fork Bomb 74.3 / 64.2 / 97.9 / 99.8, Heisenbug 69.3 / 42.7 / 95.4 / 97.9. More PP or Coffee changes nothing: Battles last about 6–8 Turns.
 
 ### The Product Owner's balance
 
@@ -198,7 +198,7 @@ Like the SysAdmin he has matchups: his Moves undo the Expired Cert's Defense wal
 | Expired Cert | 35–50% | 92–100% | 95–100% |
 | Fork Bomb | 62–80% | 95–100% | 95–100% |
 
-Measured (seeds 0–2999): Bug 35.8 / 66.3 / 90.9, Unpatched Server 63.0 / 91.1 / 99.7 (an easy matchup, like the SysAdmin's: tuned for Tux; the retired DNS: 42.3 / 65.4 / 91.9), Heisenbug 35.0 / 65.1 / 89.1, Expired Cert 40.7 / 97.6 / 99.6, Fork Bomb 71.2 / 99.3 / 100.
+Measured (seeds 0–2999): Bug 35.8 / 66.3 / 90.9, Unpatched Server 57.0 / 93.8 / 99.5 (an easy matchup, like the SysAdmin's: tuned for Tux; the retired DNS: 42.3 / 65.4 / 91.9), Heisenbug 35.0 / 65.1 / 89.1, Expired Cert 40.7 / 97.6 / 99.6, Fork Bomb 71.2 / 99.3 / 100.
 
 ## Presentation
 
@@ -298,7 +298,7 @@ Tux, the Opponents and the Bug Tracker are palette-indexed PNG sprite sheets: on
     - The Unpatched Server's four (session 26; props in `src/opponent-props.ts`, built from the controller's concepts, judged from renders only):
       - Invoice.pdf.exe: it hops; a white document with a paperclip and a red `PDF` label pops up left of it, under the Opponent's status box; the label glitches and turns `EXE`. It waits for the hit: the card flies into the Responder with two ghosts as the hit-stop starts and a gold padlock flashes over the Responder (files locked); on a miss it flies past.
       - Cryptominer: a dark strip types `$ ./XMRIG` in green and a CPU bar under it fills from green to red while the server shudders; a gold coin then waits as the strike and, on the `mining` Event, arcs to where the Cryptominer mark appears (falling short and bouncing away on a miss). Planted: an amber sparkle and pulse.
-      - A Cryptominer tick: the coin spins up, small gold coins hop from the Responder over to the server, and the Responder flashes amber and shudders as its HP drains; no hit-stop. Sound `overload`.
+      - A Cryptominer tick: the coin spins up, small gold coins hop from the Responder over to the server, and the Responder flashes amber and shudders as its HP drains; as the first coin lands the server pulses amber, floats a green "+2" and its HP fills (`cashIn()` in `src/animations.ts`; skipped at full HP). No hit-stop. Sound `overload`.
       - Skip reboot: a `REBOOT REQUIRED` card with `NOW` and `LATER` buttons; a cursor moves onto LATER and presses it, and the card drops away before the shield ring. It overlaps the Responder's sprite a little.
       - Port scan: a dark card beside the Responder lists ports `22`, `80`, `443`, `3389`; a `>` probe steps down them, each turning grey `CLOSED` but 443, green `OPEN`; the card drops away and the server lunges.
     - It's always DNS (DNS is retired, but the animation stays): the haiku types out on a dark card, `IT'S NOT DNS` / `THERE'S NO WAY IT'S DNS` / `IT WAS DNS` (the last line red), placed left of the Responder's status box at its top, over the Responder's body: the only place it fits without covering either face. It holds, drops away, then DNS lunges. The tiny font got `'` for it.
@@ -418,6 +418,7 @@ Updated with every change. Last updated 2026-12-07, in session 26. What earlier 
 | Hosting | Done (session 20): public repo `martinlillebo/tuxbattle` (GPL-3.0-or-later), deployed by `.github/workflows/pages.yml` to https://martinlillebo.github.io/tuxbattle/, checked live in Chromium. Not yet linked from the blog |
 | Music on by default, at a quieter quiet (levels 10/20/40%, were 25/50/100%) | Done (session 21) |
 | Sound effects 20% quieter | Done (session 27), not yet heard by the user |
+| The Cryptominer feeds the Unpatched Server what it mines; drain 4% → 2%, server Attack 60 → 62 to keep the balance targets | Done (session 27), not yet seen in play |
 | Move animation for Phishing; Item animations for VM Snapshot, Playbook and etckeeper | Done (session 21), accepted by the user from renders and deployed; not yet seen in play: `src/move-animations.ts`, `src/item-animations.ts`, `src/item-props.ts` |
 | A light `cling` for presses that set off no other sound | Done (session 22), not yet heard by the user: `cling` in `src/audio/sfx.ts`, `Game.click()` in `src/game.ts`, called from the scenes |
 | Link previews: description, Open Graph tags with a screenshot, a favicon of Tux's face | Done (session 23), checked by the smoke test; not yet seen in a real chat preview: `index.html`, `public/`, `tools/link-preview.ts` |

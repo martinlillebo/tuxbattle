@@ -309,7 +309,7 @@ const MINE_COINS = 4;
 const MINE_FLIGHT = 0.45;
 const MINE_STAGGER = 0.08;
 
-/** A Cryptominer runs: its coin spins fast, tiny coins hop out of the host and arc over to the other Combatant, and the host flashes amber, shudders and loses HP. No hit-stop. */
+/** A Cryptominer runs: its coin spins fast, tiny coins hop out of the host and arc over to the other Combatant, and the host flashes amber, shudders and loses HP while the other gains it. No hit-stop. */
 export function* minerTick(ctx: AnimationContext, side: Side, event: BattleEvent): Script {
   const { field } = ctx;
   const a = field.actors[side];
@@ -346,12 +346,20 @@ export function* minerTick(ctx: AnimationContext, side: Side, event: BattleEvent
     a.tintAmount = 0.6 * Math.sin(p * Math.PI);
     a.dx = toward * Math.round(Math.sin(p * Math.PI * 6) * (1 - p) * 1.5);
   });
-  yield* all(flight, shudder, drain(ctx, side, event));
+  yield* all(flight, shudder, drain(ctx, side, event), cashIn(ctx, foe, event));
   field.props = props;
   a.tint = undefined;
   a.tintAmount = 0;
   a.dx = 0;
   a.miner = undefined;
+}
+
+/** As the first mined coin lands, the Combatant running the Cryptominer pulses amber and its HP fills. */
+function* cashIn(ctx: AnimationContext, side: Side, event: BattleEvent): Script {
+  yield* sleep(MINE_FLIGHT);
+  if ((side === "RESPONDER" ? event.responder.hp : event.opponent.hp) === ctx.field.boxes[side].hp) return;
+  floatChange(ctx, side, event);
+  yield* all(pulse(ctx.field.actors[side], TINTS.miner), drain(ctx, side, event));
 }
 
 export function* shakeScreen(ctx: AnimationContext): Script {

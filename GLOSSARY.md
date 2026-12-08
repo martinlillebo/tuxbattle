@@ -78,7 +78,7 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **Automation**: A lasting effect the SysAdmin's Automate sets up on the Opponent: at the end of every later Turn it costs the Opponent a share of its max HP, until the Battle ends. A Combatant has at most one.
 
-**Cryptominer**: A lasting effect the Unpatched Server's Move of the same name plants on the Responder: the Automation turned around. At the end of every later Turn it costs the Responder a share of its max HP, until a reconverging Item removes it. A Combatant has at most one. Shown as a `MINE` tag and a spinning gold coin.
+**Cryptominer**: A lasting effect the Unpatched Server's Move of the same name plants on the Responder: the Automation turned around. At the end of every later Turn it costs the Responder a share of its max HP, which the Combatant that planted it gains, until a reconverging Item removes it. A Combatant has at most one. Shown as a `MINE` tag and a spinning gold coin.
 
 **Out of scope**: A status the Product Owner sets on himself with the Move of the same name: the next Move the other side aims at him is turned down, and the status is used up. Shown as an `OOS` tag and a sticky-note Status mark.
 

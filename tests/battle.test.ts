@@ -601,8 +601,27 @@ describe("the Unpatched Server's Cryptominer", () => {
     const before = b.responder.hp;
     const events = b.playTurn(IDLE);
     expect(kinds(events).slice(-2)).toEqual(["automation_ran", "miner_ran"]);
-    expect(events.at(-1)).toMatchObject({ subject: "RESPONDER", text: `The cryptominer runs! Tux lost ${share} HP.` });
+    expect(events.at(-1)).toMatchObject({ subject: "RESPONDER" });
     expect(b.responder.hp).toBe(before - share);
+  });
+
+  test("the Combatant who planted it gains what it mines, up to its max HP", () => {
+    const b = server();
+    b.chooseOpponentMove = () => IDLE;
+    b.responder.miner = cryptominer.amount;
+    const share = Math.round(b.responder.maxHp * cryptominer.amount);
+    b.opponent.hp = b.opponent.maxHp - 50;
+    const events = b.playTurn(IDLE);
+    expect(events.at(-1)?.text).toBe(
+      `The cryptominer runs! Tux lost ${share} HP.\nUnpatched Server gained ${share} HP.`,
+    );
+    expect(b.opponent.hp).toBe(b.opponent.maxHp - 50 + share);
+    b.opponent.hp = b.opponent.maxHp - 1;
+    expect(b.playTurn(IDLE).at(-1)?.text).toBe(
+      `The cryptominer runs! Tux lost ${share} HP.\nUnpatched Server gained 1 HP.`,
+    );
+    expect(b.opponent.hp).toBe(b.opponent.maxHp);
+    expect(b.playTurn(IDLE).at(-1)?.text).toBe(`The cryptominer runs! Tux lost ${share} HP.`);
   });
 
   test("reconverging removes it, before it runs that Turn", () => {

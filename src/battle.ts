@@ -347,13 +347,19 @@ export class Battle {
     });
   }
 
-  /** At the end of a Turn, after the Automations, each Cryptominer planted before it costs its host a share of its max HP. */
+  /**
+   * At the end of a Turn, after the Automations, each Cryptominer planted before it costs its host a share of its max
+   * HP, and the other Combatant, who planted it, gains as much (up to its max HP).
+   */
   private runMiners(mined: Combatant[]): BattleEvent[] {
     return mined
       .filter((who) => who.miner > 0)
       .map((who) => {
         const lost = who.take(Math.max(1, Math.round(who.maxHp * who.miner)));
-        return this.event(`The cryptominer runs! ${who.name} lost ${lost} HP.`, "miner_ran", who);
+        const miner = who === this.responder ? this.opponent : this.responder;
+        const gained = miner.restore(lost);
+        const gain = gained ? `\n${miner.name} gained ${gained} HP.` : "";
+        return this.event(`The cryptominer runs! ${who.name} lost ${lost} HP.${gain}`, "miner_ran", who);
       });
   }
 

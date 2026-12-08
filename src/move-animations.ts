@@ -44,7 +44,6 @@ import {
   forkSlots,
   HAIKU_CHARS,
   HAIKU_SIZE,
-  HAND_SIZE,
   INJECT_CHARS,
   INJECT_SIZE,
   LAPTOP_SIZE,

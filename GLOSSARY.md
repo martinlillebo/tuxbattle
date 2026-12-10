@@ -66,7 +66,7 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **Menu**: The menu the player can open at any time from the MENU icon or `Esc`, styled after a handheld's START menu: Arena, Weather, music, sound effects, text speed, a new Battle and Help. In code, `GameMenu` (`Menu` is the bottom panel).
 
-**Overworld**: The experimental office the player walks around in, Gen 3 style, reached with `?overworld` after choosing the Responder, who walks around and reads desks, signs and coworkers; the Opponents stand in it, and meeting one starts its Battle, after which the player is back in the office.
+**Overworld**: The experimental office the player walks around in, Gen 3 style, reached with `?overworld` after choosing the Responder, who walks around and reads desks, signs and coworkers; the Opponents stand and wander in it and spot the player like trainers, and meeting one starts its Battle, after which the player is back in the office. A visit there is a Shift.
 
 **Shift**: A visit to the overworld's office as the on-call Responder: the HP carries from Battle to Battle, and fixing or filing all five Opponents ends it with the shift card (INCIDENT RESOLVED).
 

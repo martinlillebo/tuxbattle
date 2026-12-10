@@ -1,8 +1,11 @@
 import { expect, test } from "bun:test";
-import { CHOOSER_OPPONENTS, type OpponentId } from "../src/content";
+import type { SilentAudio } from "../src/audio/output";
+import { Battle } from "../src/battle";
+import { CHOOSER_OPPONENTS, COMBATANTS, type OpponentId } from "../src/content";
 import { ICONS } from "../src/field";
 import type { Game } from "../src/game";
 import type { Command } from "../src/input";
+import type { Outcome } from "../src/model";
 import { OBJECTS, objectAt, PLAN, placeFoes, reach, START, solid } from "../src/overworld/office";
 import { SeededRandom } from "../src/rng";
 import { BattleScene } from "../src/scenes/battle";
@@ -12,10 +15,15 @@ import {
   ENCOUNTER_SECONDS,
   FADE_IN_SECONDS,
   OverworldScene,
+  SHIFT_FADE_SECONDS,
   TURN_SECONDS,
   WALK_SECONDS,
 } from "../src/scenes/overworld";
+import { ShiftEndScene } from "../src/scenes/shift-end";
+import { TitleScene } from "../src/scenes/title";
 import { advance, FRAME, headlessGame, render } from "../tools/headless";
+
+const played = (game: Game) => (game.audio as SilentAudio).played;
 
 function office(game: Game): OverworldScene {
   if (!(game.scene instanceof OverworldScene)) throw new Error("not in the office");
@@ -259,4 +267,145 @@ test("the office plays its own Track, the Battle its own, and m and the ♪ icon
   (game.scene as BattleScene).battle.outcome = "fled";
   game.newBattle();
   expect(game.audio.current).toBe("office");
+});
+
+test("responderHp starts the Battle at that HP, clamped to 1..max", () => {
+  const start = (responderHp: number) => new Battle({ responder: "tux", responderHp }).responder;
+  const max = COMBATANTS.tux.hp;
+  expect(start(40).hp).toBe(40);
+  expect(start(9999).hp).toBe(max);
+  expect(start(0).hp).toBe(1);
+  expect(new Battle({ responder: "tux" }).responder.hp).toBe(max);
+});
+
+/** Meet an Opponent, fight it, and come back with an Outcome and the Responder's HP at the end. */
+function fight(game: Game, id: OpponentId, outcome: Outcome, hp?: number): BattleScene {
+  const o = office(game);
+  faceFoe(o, id);
+  readAll(game);
+  advance(game, ENCOUNTER_SECONDS + FRAME);
+  const scene = game.scene as BattleScene;
+  if (hp !== undefined) scene.battle.responder.hp = hp;
+  scene.battle.outcome = outcome;
+  game.newBattle();
+  return scene;
+}
+
+test("HP carries from Battle to Battle; Lost resets to full", async () => {
+  const game = await seeded(4);
+  const o = office(game);
+  const max = COMBATANTS.tux.hp;
+  expect(o.hp).toBe(max);
+  fight(game, "bug", "fled", 50);
+  expect(o.hp).toBe(50);
+  readAll(game);
+
+  faceFoe(o, "heisenbug");
+  readAll(game);
+  advance(game, ENCOUNTER_SECONDS + FRAME);
+  const scene = game.scene as BattleScene;
+  expect(scene.battle.responder.hp).toBe(50);
+  scene.battle.responder.hp = 20;
+  scene.battle.outcome = "won";
+  game.newBattle();
+  expect(o.hp).toBe(20);
+  readAll(game);
+
+  fight(game, "fork_bomb", "lost", 0);
+  expect(o.hp).toBe(max);
+});
+
+/** Stand at the coffee machine facing it. */
+function faceCoffee(o: OverworldScene): void {
+  const coffee = o.objects.find((t) => t.variant === "coffee");
+  if (!coffee) throw new Error("no coffee machine");
+  o.x = coffee.x;
+  o.y = coffee.y + 1;
+  o.facing = "up";
+}
+
+test("the coffee machine heals to full with `restore` on its third page", async () => {
+  const game = await open();
+  const o = office(game);
+  o.hp = 30;
+  faceCoffee(o);
+  game.input({ command: "confirm" });
+  expect(o.dialog?.pages.length).toBe(3);
+  expect(o.hp).toBe(30);
+  advance(game, 1);
+  game.input({ command: "confirm" });
+  game.input({ command: "confirm" });
+  advance(game, 1);
+  game.input({ command: "confirm" });
+  expect(o.dialog?.page).toBe(2);
+  expect(o.dialog?.pages[2]).toEqual(["TUX is fully caffeinated."]);
+  expect(o.hp).toBe(COMBATANTS.tux.hp);
+  expect(played(game)).toContain("restore");
+
+  // full already: the other line, no sound
+  o.dialog = null;
+  played(game).length = 0;
+  faceCoffee(o);
+  readAll(game);
+  expect(played(game)).not.toContain("restore");
+  faceCoffee(o);
+  game.input({ command: "confirm" });
+  expect(office(game).dialog?.pages[2]).toEqual(["TUX is already fully caffeinated."]);
+});
+
+test("the SysAdmin's coffee machine adds his Coffee line", async () => {
+  const game = await headlessGame({ overworld: true, responder: "sysadmin" });
+  const o = office(game);
+  faceCoffee(o);
+  game.input({ command: "confirm" });
+  expect(o.dialog?.pages.length).toBe(4);
+  expect(o.dialog?.pages[3]).toEqual(["Coffee goes in, productivity comes", "out."]);
+});
+
+test("clearing all five Opponents shows the shift card; a key goes to the Title screen", async () => {
+  const game = await seeded(5);
+  const o = office(game);
+  fight(game, "bug", "fled");
+  readAll(game);
+  fight(game, "bug", "lost");
+  readAll(game);
+  const order: [OpponentId, Outcome][] = [
+    ["bug", "won"],
+    ["heisenbug", "caught"],
+    ["fork_bomb", "won"],
+    ["expired_cert", "won"],
+    ["unpatched_server", "caught"],
+  ];
+  for (const [id, outcome] of order) {
+    expect(game.scene).toBe(o);
+    fight(game, id, outcome);
+    if (id !== "unpatched_server") readAll(game);
+  }
+  readAll(game);
+  expect(game.scene).toBe(o);
+  advance(game, SHIFT_FADE_SECONDS + FRAME);
+  const card = game.scene as ShiftEndScene;
+  expect(card).toBeInstanceOf(ShiftEndScene);
+  expect(card.lines.slice(1)).toEqual([
+    "BUG fixed",
+    "HEISENBUG filed",
+    "FORK BOMB fixed",
+    "EXPIRED CERT fixed",
+    "UNPATCHED SERVER filed",
+    "Reboots: 1  Walked away: 1",
+  ]);
+  expect(card.lines[0]).toMatch(/^Shift: \d\d:\d\d$/);
+  expect(game.audio.volume).toBe(0);
+  render(game);
+
+  game.input({ command: "confirm" });
+  expect(game.scene).toBeInstanceOf(TitleScene);
+});
+
+test("leaving the Title screen selects the battle Track again", async () => {
+  const game = await headlessGame({ overworld: true, responder: undefined });
+  game.audio.track("office");
+  game.start();
+  expect(game.scene).toBeInstanceOf(ChooserScene);
+  expect(game.audio.current).toBe("battle");
 });

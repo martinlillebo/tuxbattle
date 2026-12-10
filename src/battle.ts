@@ -54,6 +54,8 @@ export interface BattleOptions {
   responder?: Combatant | ResponderId;
   /** A Combatant, an Opponent's content id, or nothing for a random Opponent. */
   opponent?: Combatant | OpponentId;
+  /** The Responder starts with this HP (1 to its max) instead of full; nothing else carries over. */
+  responderHp?: number;
 }
 
 export class Battle {
@@ -66,12 +68,13 @@ export class Battle {
   /** How many Moves the Opponent has used (or tried to) this Battle. */
   opponentMovesUsed = 0;
 
-  constructor({ rng, responder, opponent }: BattleOptions = {}) {
+  constructor({ rng, responder, opponent, responderHp }: BattleOptions = {}) {
     this.rng = rng ?? new SeededRandom();
     this.responder =
       responder instanceof Combatant ? responder : Combatant.spawn(COMBATANTS[responder ?? DEFAULT_RESPONDER]);
     this.opponent =
       opponent instanceof Combatant ? opponent : Combatant.spawn(COMBATANTS[opponent ?? this.rng.choice(OPPONENT_IDS)]);
+    if (responderHp !== undefined) this.responder.hp = Math.max(1, Math.min(this.responder.maxHp, responderHp));
     const id = this.responder.id;
     this.bag = { ...(isResponderId(id) ? BAGS[id] : {}) };
   }

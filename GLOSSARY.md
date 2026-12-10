@@ -68,6 +68,8 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **Overworld**: The experimental office the player walks around in, Gen 3 style, reached with `?overworld` after choosing the Responder, who walks around and reads desks, signs and coworkers; the Opponents stand in it, and meeting one starts its Battle, after which the player is back in the office.
 
+**Shift**: A visit to the overworld's office as the on-call Responder: the HP carries from Battle to Battle, and fixing or filing all five Opponents ends it with the shift card (INCIDENT RESOLVED).
+
 **Help**: The screen listing the keys and pointer controls, opened from the Menu or with `?`. While it or the Menu is open, the Battle pauses.
 
 **Prop**: Something a Move or Item animation draws on the field for a moment: git bisect's row of commits, Friday hotfix's calendar page and its flaming arrow, Patch's diff hunk, CIS Hardening's checklist card, Phishing's envelope on a line, the Playbook's recap card. Purely cosmetic; gone by the end of the Turn.

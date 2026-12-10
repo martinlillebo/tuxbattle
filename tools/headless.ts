@@ -4,6 +4,7 @@ import { SilentAudio } from "../src/audio/output";
 import { DEFAULT_RESPONDER } from "../src/content";
 import { Framebuffer } from "../src/framebuffer";
 import { Game, type GameOptions } from "../src/game";
+import { SeededRandom } from "../src/rng";
 import { BattleScene } from "../src/scenes/battle";
 import { DEFAULT_SETTINGS } from "../src/settings";
 import { loadSheets, type ReadBytes } from "../src/sprites";
@@ -18,6 +19,8 @@ export async function headlessGame(options: Partial<GameOptions> = {}): Promise<
     audio: new SilentAudio(),
     title: false,
     responder: DEFAULT_RESPONDER,
+    // the office's Opponents wander, so where they stand must not change from run to run
+    officeRng: new SeededRandom(1),
     ...(options.storage ? {} : { settings: { ...DEFAULT_SETTINGS, arena: 0 } }),
     ...options,
   }) as Game & { audio: SilentAudio };

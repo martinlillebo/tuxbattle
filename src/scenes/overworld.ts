@@ -3,9 +3,20 @@
  * what's there. Tile-based steps, a following camera, and a dialog box.
  */
 
-import { drawBox, drawMusicNote, drawSpeaker, PROMPT_BOX } from "../chrome";
+import { drawBox, drawMusicNote, drawSpeaker, HP_COLORS, hpLevel, PROMPT_BOX } from "../chrome";
 import { COMBATANTS, type OpponentId, type ResponderId } from "../content";
-import { type BlitOptions, blit, CHAR_WIDTH, drawText, fillRect, hex, textWidth, tintRect, wrap } from "../draw";
+import {
+  type BlitOptions,
+  blit,
+  CHAR_WIDTH,
+  drawText,
+  drawTiny,
+  fillRect,
+  hex,
+  textWidth,
+  tintRect,
+  wrap,
+} from "../draw";
 import { ICONS } from "../field";
 import { type Framebuffer, HEIGHT, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
@@ -31,6 +42,7 @@ import { tapIcon } from "../picking";
 import type { Random } from "../rng";
 import { HOLD_PAUSE } from "../settings";
 import { frame } from "../sprites";
+import type { Shift } from "./shift-end";
 
 export type { Dir };
 
@@ -47,6 +59,8 @@ export const TURN_SECONDS = 0.1;
 export const ENCOUNTER_SECONDS = 0.7;
 /** Back from a Battle, the office fades in from black. */
 export const FADE_IN_SECONDS = 0.4;
+/** Clearing the last Opponent: the office fades to black this long, then the shift card. */
+export const SHIFT_FADE_SECONDS = 0.6;
 
 /** An Opponent sees this many tiles straight ahead, if nothing solid is in the way. */
 export const SIGHT = 4;
@@ -87,6 +101,10 @@ interface Dialog {
   finishedAt: number;
   /** The Opponent whose lines these are: the Battle starts when they close. */
   foe?: OfficeObject;
+  /** The page whose showing heals the Responder (the coffee machine). */
+  heal?: number;
+  /** The last Opponent's aftermath: the shift ends when this closes. */
+  last?: boolean;
   /** The coworker talking, and the way they turned to face the player. */
   npc?: { thing: OfficeObject; dir: Dir };
 }
@@ -154,6 +172,16 @@ export class OverworldScene implements Scene {
   target: { x: number; y: number } | null = null;
   /** When the office last came back from a Battle, for the fade in. */
   fadeInAt = Number.NEGATIVE_INFINITY;
+  /** The Responder's HP, carried from Battle to Battle. */
+  hp: number;
+  /** Seconds spent in Battles, which count towards the shift's time. */
+  battleSeconds = 0;
+  /** The Opponents cleared, in order, and how often Tux was rebooted or walked away. */
+  readonly cleared: Shift["cleared"] = [];
+  reboots = 0;
+  walkedAway = 0;
+  /** When the last Opponent's aftermath closed: the office is fading out to the shift card. */
+  leavingAt: number | null = null;
   /** The direction pressed last, which wins while several are held. */
   private lastDir: Dir | null = null;
   /** Whether a step just ended, so a new direction walks on without turning first. */
@@ -164,6 +192,7 @@ export class OverworldScene implements Scene {
     readonly responder: ResponderId,
     private readonly rng: Random,
   ) {
+    this.hp = COMBATANTS[responder].hp;
     this.objects = placeFoes(rng);
     for (const foe of this.objects) {
       if (!foe.foe) continue;
@@ -180,6 +209,18 @@ export class OverworldScene implements Scene {
   update(dt: number): void {
     this.clock += dt;
     this.copies = this.copies.filter((c) => this.clock - c.at < COPY_SECONDS);
+    if (this.leavingAt !== null) {
+      if (this.clock - this.leavingAt >= SHIFT_FADE_SECONDS) {
+        this.leavingAt = null;
+        this.game.endShift({
+          seconds: this.clock + this.battleSeconds,
+          cleared: this.cleared,
+          reboots: this.reboots,
+          walkedAway: this.walkedAway,
+        });
+      }
+      return;
+    }
     const e = this.encounter;
     if (e) {
       if (this.clock - e.at >= ENCOUNTER_SECONDS && e.foe.foe) {
@@ -306,7 +347,26 @@ export class OverworldScene implements Scene {
     if (m && (m.blink !== null || m.step)) return;
     this.game.click();
     if (thing.foe) thing.facing = OPPOSITE[this.facing];
-    this.say(thing.says, thing);
+    if (thing.kind === "counter" && thing.variant === "coffee") this.coffee(thing);
+    else this.say(thing.says, thing);
+  }
+
+  private get maxHp(): number {
+    return COMBATANTS[this.responder].hp;
+  }
+
+  /** The coffee machine: its two lines, then a third page that heals to full, and the SysAdmin's Coffee joke. */
+  private coffee(thing: OfficeObject): void {
+    const name = COMBATANTS[this.responder].name.toUpperCase();
+    const full = this.hp >= this.maxHp;
+    const lines = [...(thing.says ?? []), `${name} is ${full ? "already " : ""}fully caffeinated.`];
+    if (this.responder === "sysadmin") lines.push("Coffee goes in, productivity comes out.");
+    this.say(lines, thing, full ? undefined : (thing.says?.length ?? 0));
+  }
+
+  private heal(): void {
+    this.hp = this.maxHp;
+    this.game.audio.effect("restore");
   }
 
   /** Whether the player stands in the Opponent's sight: straight ahead, nothing solid between. */
@@ -471,11 +531,13 @@ export class OverworldScene implements Scene {
     }
   }
 
-  private say(texts: readonly string[], thing?: OfficeObject): void {
-    const pages = texts.flatMap((text) => {
+  private say(texts: readonly string[], thing?: OfficeObject, healText?: number, last = false): void {
+    let heal: number | undefined;
+    const pages = texts.flatMap((text, i) => {
       const wrapped = wrap(text, COLUMNS);
       const chunks: string[][] = [];
-      for (let i = 0; i < wrapped.length; i += 2) chunks.push(wrapped.slice(i, i + 2));
+      for (let j = 0; j < wrapped.length; j += 2) chunks.push(wrapped.slice(j, j + 2));
+      if (i === healText) heal = texts.slice(0, i).reduce((n, t) => n + Math.ceil(wrap(t, COLUMNS).length / 2), 0);
       return chunks;
     });
     this.dialog = {
@@ -483,16 +545,24 @@ export class OverworldScene implements Scene {
       page: 0,
       typed: 0,
       finishedAt: 0,
+      ...(heal !== undefined ? { heal } : {}),
+      ...(last ? { last } : {}),
       ...(thing?.foe ? { foe: thing } : {}),
       ...(thing?.kind === "npc" ? { npc: { thing, dir: OPPOSITE[this.facing] } } : {}),
     };
   }
 
   /** Back from a Battle against the Opponent last met: a fixed or filed one is gone; losing reboots at the start. */
-  afterBattle(foe: OpponentId, outcome: Outcome | null): void {
+  afterBattle(foe: OpponentId, outcome: Outcome | null, hp?: number): void {
     this.standStill();
     this.fadeInAt = this.clock;
+    if (outcome === "lost") {
+      this.hp = this.maxHp;
+      this.reboots += 1;
+    } else if (outcome && hp !== undefined) this.hp = Math.max(1, Math.min(this.maxHp, hp));
+    if (outcome === "fled") this.walkedAway += 1;
     if (outcome === "won" || outcome === "caught") {
+      this.cleared.push({ foe, outcome });
       const index = this.objects.findIndex((o) => o.foe === foe);
       const gone = this.objects[index];
       if (gone) this.motion.delete(gone);
@@ -513,7 +583,9 @@ export class OverworldScene implements Scene {
       this.y = START.y;
       this.facing = "up";
     }
-    if (outcome) this.say([AFTERMATH[outcome].replace("{foe}", COMBATANTS[foe].name.toUpperCase())]);
+    const last = !this.objects.some((o) => o.foe);
+    if (outcome)
+      this.say([AFTERMATH[outcome].replace("{foe}", COMBATANTS[foe].name.toUpperCase())], undefined, undefined, last);
   }
 
   /** Stand still, as if every key had been let go. */
@@ -537,8 +609,10 @@ export class OverworldScene implements Scene {
     } else if (d.page + 1 < d.pages.length) {
       d.page += 1;
       d.typed = 0;
+      if (d.heal === d.page) this.heal();
     } else {
       this.dialog = null;
+      if (d.last) this.leavingAt = this.clock;
       if (d.foe) this.encounter = { foe: d.foe, at: this.clock };
     }
   }
@@ -549,7 +623,7 @@ export class OverworldScene implements Scene {
       return;
     }
     const c: Command = input.command;
-    if (this.encounter || this.spot) return;
+    if (this.encounter || this.spot || this.leavingAt !== null) return;
     if (this.dialog) {
       if (c === "confirm" || c === "back") this.advance();
       return;
@@ -570,7 +644,7 @@ export class OverworldScene implements Scene {
   }
 
   private pointer({ kind, x, y }: Pointer): void {
-    if (kind === "hover" || this.encounter) return;
+    if (kind === "hover" || this.encounter || this.leavingAt !== null) return;
     if (kind === "tap" && tapIcon(this.game, x, y)) return;
     if (this.spot) return;
     if (this.dialog) {
@@ -649,10 +723,31 @@ export class OverworldScene implements Scene {
     tintRect(fb, music.x - 2, music.y - 1, sound.x + sound.w - music.x + 4, music.h + 2, BLACK, 0.55);
     drawMusicNote(fb, ICONS.music.x, ICONS.music.y, this.game.settings.musicLevel);
     drawSpeaker(fb, ICONS.sound.x, ICONS.sound.y, this.game.settings.sound);
+    this.drawStatus(fb);
     if (this.dialog) this.drawDialog(fb, this.dialog);
     if (this.encounter) drawFlashes(fb, this.clock - this.encounter.at);
     const fading = (this.clock - this.fadeInAt) / FADE_IN_SECONDS;
     if (fading < 1) tintRect(fb, 0, 0, fb.width, fb.height, BLACK, 1 - fading);
+    if (this.leavingAt !== null)
+      tintRect(fb, 0, 0, fb.width, fb.height, BLACK, Math.min(1, (this.clock - this.leavingAt) / SHIFT_FADE_SECONDS));
+  }
+
+  /** The Responder's name, HP bar and HP, top left. */
+  private drawStatus(fb: Framebuffer): void {
+    const x = 2;
+    const y = 2;
+    const w = 80;
+    fillRect(fb, x, y, w, 21, BLACK);
+    fillRect(fb, x + 1, y + 1, w - 2, 19, hex("#243040"));
+    drawTiny(fb, COMBATANTS[this.responder].name, x + 4, y + 3, PURE_WHITE);
+    const ratio = this.hp / this.maxHp;
+    const bar = w - 8;
+    fillRect(fb, x + 4, y + 10, bar, 3, hex("#58645a"));
+    const [light, base] = HP_COLORS[hpLevel(ratio)];
+    const filled = Math.max(1, Math.round(ratio * bar));
+    fillRect(fb, x + 4, y + 10, filled, 1, light);
+    fillRect(fb, x + 4, y + 11, filled, 2, base);
+    drawTiny(fb, `HP ${this.hp}/${this.maxHp}`, x + 4, y + 14, hex("#f8b030"));
   }
 
   /** Where a thing's top-left is in map pixels: an Opponent mid-step is still sliding in from the tile it left. */

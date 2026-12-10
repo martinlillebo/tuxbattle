@@ -12,6 +12,7 @@ import { BattleScene } from "./scenes/battle";
 import { ChooserScene } from "./scenes/chooser";
 import { GoodbyeScene } from "./scenes/goodbye";
 import { OverworldScene } from "./scenes/overworld";
+import { type Shift, ShiftEndScene } from "./scenes/shift-end";
 import { TitleScene } from "./scenes/title";
 import {
   DEFAULT_SETTINGS,
@@ -122,8 +123,8 @@ export class Game {
     return new ChooserScene(this);
   }
 
-  private battleScene(responder: ResponderId, opponent: OpponentId | undefined): BattleScene {
-    const scene = new BattleScene(this, new Battle({ rng: this.rng, responder, opponent }));
+  private battleScene(responder: ResponderId, opponent: OpponentId | undefined, responderHp?: number): BattleScene {
+    const scene = new BattleScene(this, new Battle({ rng: this.rng, responder, opponent, responderHp }));
     scene.field.arena = ARENAS[this.arenaShowing] ?? scene.field.arena;
     return scene;
   }
@@ -138,7 +139,7 @@ export class Game {
   startOfficeBattle(office: OverworldScene, foe: OpponentId): void {
     this.office = { scene: office, foe };
     this.arenaShowing = this.pickArena();
-    this.scene = this.battleScene(office.responder, foe);
+    this.scene = this.battleScene(office.responder, foe, office.hp);
     this.audio.track("battle");
   }
 
@@ -147,10 +148,10 @@ export class Game {
     const office = this.office;
     if (!office) return;
     this.click();
-    const outcome = this.scene instanceof BattleScene ? this.scene.battle.outcome : null;
+    const battle = this.scene instanceof BattleScene ? this.scene.battle : null;
     this.office = null;
     this.audio.track("office");
-    office.scene.afterBattle(office.foe, outcome);
+    office.scene.afterBattle(office.foe, battle?.outcome ?? null, battle?.responder.hp);
     this.scene = office.scene;
   }
 
@@ -163,6 +164,7 @@ export class Game {
   /** Leave the Title screen: the first key, click or tap also unlocks audio. */
   start(): void {
     this.audio.unlock();
+    this.audio.track("battle");
     this.applySound();
     this.newBattle();
   }
@@ -182,6 +184,12 @@ export class Game {
     this.click();
     this.audio.music(0);
     this.scene = new GoodbyeScene(this, responder);
+  }
+
+  /** The last Opponent is cleared: the shift card, in silence. */
+  endShift(shift: Shift): void {
+    this.audio.music(0);
+    this.scene = new ShiftEndScene(this, shift);
   }
 
   toTitle(): void {
@@ -269,6 +277,7 @@ export class Game {
   }
 
   update(dt: number): void {
+    if (this.office) this.office.scene.battleSeconds += dt;
     this.scene.update(dt);
     if (this.clickedAt !== undefined && this.audio.effectCount === this.clickedAt) this.audio.effect("cling");
     this.clickedAt = undefined;

@@ -84,7 +84,7 @@ export function drawStatusBox(fb: Framebuffer, x: number, y: number, w: number, 
 const BAR_FRAME = hex("#404a40");
 const BAR_EMPTY = hex("#58645a");
 const HP_LABEL = hex("#f8b030");
-const HP_COLORS = {
+export const HP_COLORS = {
   high: [hex("#9cf8a8"), hex("#38c058")],
   mid: [hex("#fff08a"), hex("#e0b010")],
   low: [hex("#ffb0a0"), hex("#e04828")],

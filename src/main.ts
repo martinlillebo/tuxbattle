@@ -51,6 +51,7 @@ async function main(): Promise<void> {
     opponent: isOpponentId(wanted) ? wanted : undefined,
     responder: isResponderId(responder) ? responder : undefined,
     storage: storage(),
+    overworld: params.has("overworld"),
   });
 
   window.addEventListener("keydown", (event: KeyboardEvent) => {
@@ -58,10 +59,16 @@ async function main(): Promise<void> {
     const command = commandForKey(event.key);
     if (!command) return;
     event.preventDefault();
+    game.held.add(command);
     const arrow = command === "up" || command === "down" || command === "left" || command === "right";
     if (event.repeat && !arrow) return;
     game.input({ command });
   });
+  window.addEventListener("keyup", (event: KeyboardEvent) => {
+    const command = commandForKey(event.key);
+    if (command) game.held.delete(command);
+  });
+  window.addEventListener("blur", () => game.held.clear());
   canvas.addEventListener("pointerdown", (event) => {
     event.preventDefault();
     game.input({

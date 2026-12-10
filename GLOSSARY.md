@@ -66,6 +66,8 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **Menu**: The menu the player can open at any time from the MENU icon or `Esc`, styled after a handheld's START menu: Arena, Weather, music, sound effects, a new Battle and Help. In code, `GameMenu` (`Menu` is the bottom panel).
 
+**Overworld**: The experimental office the player walks around in, Gen 3 style, reached with `?overworld` after choosing the Responder. Tux walks and reads desks, signs and coworkers; there are no Battles in it yet.
+
 **Help**: The screen listing the keys and pointer controls, opened from the Menu or with `?`. While it or the Menu is open, the Battle pauses.
 
 **Prop**: Something a Move or Item animation draws on the field for a moment: git bisect's row of commits, Friday hotfix's calendar page and its flaming arrow, Patch's diff hunk, CIS Hardening's checklist card, Phishing's envelope on a line, the Playbook's recap card. Purely cosmetic; gone by the end of the Turn.

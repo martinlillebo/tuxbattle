@@ -1,6 +1,7 @@
 /** Every sprite sheet's art, by sheet name: `bun tools/sprites.ts` writes them all, and a test checks they match. */
 import type { SheetName } from "../src/sprites";
 import { bug } from "./bug";
+import { coworkers } from "./coworkers";
 import { dns } from "./dns";
 import { expiredCert } from "./expired_cert";
 import { forkBomb } from "./fork_bomb";
@@ -10,6 +11,7 @@ import { productOwner } from "./product_owner";
 import { sysadmin } from "./sysadmin";
 import { tracker } from "./tracker";
 import { tux } from "./tux";
+import { tuxWalk } from "./tux_walk";
 import { unpatchedServer } from "./unpatched_server";
 
 export const ART: Record<SheetName, Art> = {
@@ -23,4 +25,6 @@ export const ART: Record<SheetName, Art> = {
   dns,
   tracker,
   unpatched_server: unpatchedServer,
+  tux_walk: tuxWalk,
+  coworkers,
 };

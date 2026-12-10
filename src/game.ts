@@ -5,12 +5,13 @@ import { Battle } from "./battle";
 import type { CombatantId, OpponentId, ResponderId } from "./content";
 import type { Field } from "./field";
 import type { Framebuffer } from "./framebuffer";
-import type { Input } from "./input";
+import type { Command, Input } from "./input";
 import type { Random } from "./rng";
 import { SeededRandom } from "./rng";
 import { BattleScene } from "./scenes/battle";
 import { ChooserScene } from "./scenes/chooser";
 import { GoodbyeScene } from "./scenes/goodbye";
+import { OverworldScene } from "./scenes/overworld";
 import { TitleScene } from "./scenes/title";
 import {
   DEFAULT_SETTINGS,
@@ -57,6 +58,8 @@ export interface GameOptions {
   storage?: SettingsStorage;
   /** Picks the Arena when the Arena Setting is RANDOM; apart from `rng`, so Battles roll the same either way. */
   arenaRng?: Random;
+  /** The overworld experiment (`?overworld`): after choosing the Responder, walk around the office instead of fighting. */
+  overworld?: boolean;
 }
 
 export class Game {
@@ -65,6 +68,9 @@ export class Game {
   readonly rng: Random;
   readonly opponent: OpponentId | undefined;
   readonly responder: ResponderId | undefined;
+  readonly overworld: boolean;
+  /** The Commands whose keys are held down now (the overworld walks while an arrow is held). */
+  readonly held = new Set<Command>();
   /** The Chooser's cursors (the Opponent's 0 is RANDOM), remembered between Battles. */
   readonly picks = { responder: 0, opponent: 0 };
   instant: boolean;
@@ -83,6 +89,7 @@ export class Game {
     this.rng = options.rng ?? new SeededRandom();
     this.opponent = options.opponent;
     this.responder = options.responder;
+    this.overworld = options.overworld ?? false;
     this.instant = options.instant ?? false;
     this.storage = options.storage;
     this.settings = options.settings ?? (this.storage ? loadSettings(this.storage) : { ...DEFAULT_SETTINGS });
@@ -100,6 +107,7 @@ export class Game {
   /** The Chooser, or straight the Battle when both Combatants are fixed. */
   private nextScene(): Scene {
     this.arenaShowing = this.pickArena();
+    if (this.overworld && this.responder) return this.overworldScene(this.responder);
     if (this.responder && this.opponent) return this.battleScene(this.responder, this.opponent);
     return new ChooserScene(this);
   }
@@ -108,6 +116,17 @@ export class Game {
     const scene = new BattleScene(this, new Battle({ rng: this.rng, responder, opponent }));
     scene.field.arena = ARENAS[this.arenaShowing] ?? scene.field.arena;
     return scene;
+  }
+
+  private overworldScene(responder: ResponderId): OverworldScene {
+    this.audio.music(0);
+    return new OverworldScene(this, responder);
+  }
+
+  /** The Chooser is done, in the overworld experiment: walk around the office. */
+  startOverworld(responder: ResponderId): void {
+    this.click();
+    this.scene = this.overworldScene(responder);
   }
 
   /** Leave the Title screen: the first key, click or tap also unlocks audio. */

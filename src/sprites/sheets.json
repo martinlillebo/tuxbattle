@@ -218,5 +218,40 @@
       24,
       50
     ]
+  },
+  "tux_walk": {
+    "frames": [
+      "down",
+      "down-step1",
+      "down-step2",
+      "up",
+      "up-step1",
+      "up-step2",
+      "left",
+      "left-step1",
+      "left-step2"
+    ],
+    "width": 16,
+    "height": 20,
+    "anchor": [
+      8,
+      21
+    ]
+  },
+  "coworkers": {
+    "frames": [
+      "dev",
+      "dev-type",
+      "sec",
+      "sec-blink",
+      "intern",
+      "intern-sip"
+    ],
+    "width": 16,
+    "height": 21,
+    "anchor": [
+      8,
+      22
+    ]
   }
 }

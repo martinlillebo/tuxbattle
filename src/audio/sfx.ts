@@ -353,6 +353,13 @@ const cling: Recipe = () => {
   return mixdown([tick, 0.1], [bell, 0.14]);
 };
 
+/** The overworld: walking into something, a dull low thud. */
+const bump: Recipe = () => {
+  const thud = silence(0.14);
+  tone(thud, 0, 0.12, sweep(150, 70, 0.1), { volume: decay(1, 28), duty: 0.5 });
+  return mixdown([thud, 0.5]);
+};
+
 export const EFFECTS: Readonly<Record<string, Recipe>> = {
   schwoom,
   shield,
@@ -387,4 +394,5 @@ export const EFFECTS: Readonly<Record<string, Recipe>> = {
   cron,
   cling,
   knock,
+  bump,
 };

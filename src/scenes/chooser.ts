@@ -214,6 +214,10 @@ export class ChooserScene implements Scene {
   private choose(index: number): void {
     if (index >= this.entries.length) return;
     this.cursor = index;
+    if (this.step === "responder" && this.game.overworld) {
+      this.game.startOverworld(this.responder);
+      return;
+    }
     if (this.step === "responder" && !this.game.opponent) {
       this.game.click();
       this.step = "opponent";

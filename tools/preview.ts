@@ -2,16 +2,21 @@
  * Render the game to a PNG without a browser.
  *
  * Usage: bun tools/preview.ts OUT.png [--keys "1 4 wait"] [--opponent ID] [--responder ID] [--seed N] [--zoom N] [--title] [--chooser]
- *        [--sheet NAME=PATH …]
+ *        [--overworld] [--sheet NAME=PATH …]
  *
  * `--sheet tux=art/tux-hand` swaps in a candidate sheet: PATH.png laid out as described by PATH.json (the
  * `sheets.json` format). The Battle's intro plays first (unless --title). `--keys` is a space-separated list of keys to press: key names
  * as the browser reports them or short ones (enter, esc, up, down, left, right, space); "wait" plays on until
- * the player has to choose, letting each message go once typed; "@0.5" plays on for 0.5 s.
+ * the player has to choose, letting each message go once typed; "@0.5" plays on for 0.5 s; "+right" holds a key
+ * down and "-right" lets it go. `--overworld` starts in the overworld experiment's office; `--map` (with it) renders
+ * the whole office instead of the screen.
  */
 import { parseArgs } from "node:util";
 import { isOpponentId, isResponderId } from "../src/content";
+import { Framebuffer } from "../src/framebuffer";
 import { commandForKey } from "../src/input";
+import { MAP_H, MAP_W } from "../src/overworld/office";
+import { TILE } from "../src/overworld/tiles";
 import { SeededRandom } from "../src/rng";
 import { BattleScene } from "../src/scenes/battle";
 import { loadSheet, loadSheets, type SheetInfo, type SheetName } from "../src/sprites";
@@ -39,6 +44,8 @@ const { values, positionals } = parseArgs({
     zoom: { type: "string", default: "3" },
     title: { type: "boolean", default: false },
     chooser: { type: "boolean", default: false },
+    overworld: { type: "boolean", default: false },
+    map: { type: "boolean", default: false },
     sheet: { type: "string", multiple: true, default: [] },
   },
 });
@@ -64,12 +71,21 @@ const game = await headlessGame({
   ...(values.chooser ? { responder: undefined } : { opponent: values.opponent, responder: values.responder }),
   rng: new SeededRandom(Number(values.seed)),
   title: values.title,
+  overworld: values.overworld,
 });
-if (!values.title && !values.chooser) settle(game);
+if (!values.title && !values.chooser && !values.overworld) settle(game);
 for (const key of values.keys.split(" ").filter(Boolean)) {
   if (key === "wait") settle(game);
   else if (key.startsWith("@")) advance(game, Number(key.slice(1)));
-  else {
+  else if (key.startsWith("+") || key.startsWith("-")) {
+    const command = commandForKey(ALIASES[key.slice(1)] ?? key.slice(1));
+    if (!command) throw new Error(`unknown key ${key}`);
+    if (key.startsWith("+")) {
+      game.held.add(command);
+      game.input({ command });
+    } else game.held.delete(command);
+    advance(game, 1 / 60);
+  } else {
     const command = commandForKey(ALIASES[key] ?? key);
     if (!command) throw new Error(`unknown key ${key}`);
     game.input({ command });
@@ -78,5 +94,10 @@ for (const key of values.keys.split(" ").filter(Boolean)) {
     while (game.scene instanceof BattleScene && game.scene.menu.pressed !== null) advance(game, 1 / 60);
   }
 }
-await Bun.write(out, encodePng(render(game), Number(values.zoom)));
+let fb = render(game);
+if (values.map) {
+  fb = new Framebuffer(MAP_W * TILE, MAP_H * TILE);
+  game.draw(fb);
+}
+await Bun.write(out, encodePng(fb, Number(values.zoom)));
 console.log(`wrote ${out}`);

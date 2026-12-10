@@ -6,6 +6,7 @@ import {
   chordMidis,
   DRUMS,
   ECHO,
+  OPEN_PLAN,
   parseLead,
   render,
   renderSteps,
@@ -14,6 +15,7 @@ import {
   stepSeconds,
   BATTLE_IN_PRODUCTION as TRACK,
 } from "../src/audio/music";
+import { SilentAudio } from "../src/audio/output";
 import { EFFECTS } from "../src/audio/sfx";
 import { SAMPLE_RATE } from "../src/audio/synth";
 import { ITEMS, MOVES } from "../src/content";
@@ -55,8 +57,8 @@ test("chord tones stack upwards", () => {
   expect(chordMidis("E7", 2)).toEqual([40, 44, 47, 50]);
 });
 
-test("all 33 effects render audible sound", () => {
-  expect(Object.keys(EFFECTS).length).toBe(34);
+test("all 35 effects render audible sound", () => {
+  expect(Object.keys(EFFECTS).length).toBe(35);
   for (const [name, recipe] of Object.entries(EFFECTS)) {
     const samples = recipe();
     expect(samples.length, name).toBeGreaterThan(0);
@@ -97,4 +99,33 @@ test("renderSteps yields many times and returns the same samples as render", () 
     yields++;
   }
   expect(yields).toBeGreaterThan(10);
+});
+
+const rms = (samples: Float32Array) => Math.sqrt(samples.reduce((n, x) => n + x * x, 0) / samples.length);
+
+test("Open Plan: 16-step bars, 45-70 s, no intro, no louder than Battle in Production", () => {
+  expect(OPEN_PLAN.intro).toHaveLength(0);
+  const length = seconds(OPEN_PLAN, OPEN_PLAN.loop);
+  expect(length).toBeGreaterThanOrEqual(45);
+  expect(length).toBeLessThanOrEqual(70);
+  for (const s of OPEN_PLAN.loop) {
+    expect(s.lead.trim().split("\n").length).toBe(bars(s));
+    parseLead(s.lead);
+    for (const chord of s.chords.split(" ")) chordMidis(chord, 4);
+    expect([...Object.keys(ARPS), ECHO]).toContain(s.arp);
+    expect(Object.keys(BASS)).toContain(s.bass);
+    expect(Object.keys(DRUMS)).toContain(s.drums);
+  }
+  const open = render(OPEN_PLAN, OPEN_PLAN.loop);
+  const battle = render(TRACK, TRACK.loop);
+  expect(peak(open)).toBeGreaterThan(0.1);
+  expect(peak(open)).toBeLessThanOrEqual(peak(battle));
+  expect(rms(open)).toBeLessThanOrEqual(rms(battle));
+});
+
+test("SilentAudio remembers the selected Track", () => {
+  const audio = new SilentAudio();
+  expect(audio.current).toBe("battle");
+  audio.track("office");
+  expect(audio.current).toBe("office");
 });

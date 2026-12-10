@@ -360,7 +360,16 @@ const bump: Recipe = () => {
   return mixdown([thud, 0.5]);
 };
 
+/** The overworld: an Opponent spots you, a quick rising two-note blip. */
+const spotted: Recipe = () => {
+  const blip = silence(0.2);
+  tone(blip, 0, 0.06, note("E6"), { volume: decay(1, 12), duty: 0.25 });
+  tone(blip, 0.07, 0.09, note("B6"), { volume: decay(1, 16), duty: 0.25 });
+  return mixdown([blip, 0.18]);
+};
+
 export const EFFECTS: Readonly<Record<string, Recipe>> = {
+  spotted,
   schwoom,
   shield,
   explosion,

@@ -1,19 +1,21 @@
 /** Sound in the browser, through Web Audio. Nothing plays until `unlock()`, called from the first key or tap. */
-import { BATTLE_IN_PRODUCTION, render, renderSteps, seconds } from "./music";
-import type { AudioOutput } from "./output";
+import { BATTLE_IN_PRODUCTION, OPEN_PLAN, render, renderSteps, seconds, type Track } from "./music";
+import type { AudioOutput, TrackName } from "./output";
 import { EFFECTS } from "./sfx";
 import { SAMPLE_RATE } from "./synth";
 
 const SLICE_MS = 8;
 const EFFECTS_VOLUME = 0.8;
+const TRACKS: Record<TrackName, Track> = { battle: BATTLE_IN_PRODUCTION, office: OPEN_PLAN };
 
 export class WebAudio implements AudioOutput {
   private context: AudioContext | undefined;
   private effectsGain: GainNode | undefined;
   private musicGain: GainNode | undefined;
   private readonly effects = new Map<string, AudioBuffer>();
-  private intro: AudioBuffer | undefined;
-  private loop: Promise<AudioBuffer> | undefined;
+  private readonly intros = new Map<TrackName, AudioBuffer>();
+  private readonly loops = new Map<TrackName, Promise<AudioBuffer>>();
+  private selected: TrackName = "battle";
   private playing: AudioBufferSourceNode[] = [];
   effectsOn = true;
   effectCount = 0;
@@ -71,6 +73,14 @@ export class WebAudio implements AudioOutput {
     if (this.playing.length === 0) this.startMusic();
   }
 
+  track(name: TrackName): void {
+    if (name === this.selected) return;
+    this.selected = name;
+    if (this.playing.length === 0) return;
+    this.stopMusic();
+    this.startMusic();
+  }
+
   restartMusic(): void {
     if (this.playing.length === 0) return;
     this.stopMusic();
@@ -82,22 +92,32 @@ export class WebAudio implements AudioOutput {
     const context = this.context;
     const gain = this.musicGain;
     if (!context || !gain) return;
-    const track = BATTLE_IN_PRODUCTION;
-    this.intro ??= this.buffer(render(track, track.intro));
+    const name = this.selected;
+    const track = TRACKS[name];
     const start = context.currentTime + 0.05;
-    const intro = context.createBufferSource();
-    intro.buffer = this.intro;
-    intro.connect(gain);
-    intro.start(start);
-    this.playing = [intro];
-    void this.renderLoop().then((buffer) => {
-      if (!this.playing.includes(intro)) return;
+    const introSeconds = seconds(track, track.intro);
+    const playing: AudioBufferSourceNode[] = [];
+    this.playing = playing;
+    if (track.intro.length > 0) {
+      let buffer = this.intros.get(name);
+      if (!buffer) {
+        buffer = this.buffer(render(track, track.intro));
+        this.intros.set(name, buffer);
+      }
+      const intro = context.createBufferSource();
+      intro.buffer = buffer;
+      intro.connect(gain);
+      intro.start(start);
+      playing.push(intro);
+    }
+    void this.renderLoop(name).then((buffer) => {
+      if (this.playing !== playing) return;
       const loop = context.createBufferSource();
       loop.buffer = buffer;
       loop.loop = true;
       loop.connect(gain);
-      loop.start(Math.max(start + seconds(track, track.intro), context.currentTime));
-      this.playing.push(loop);
+      loop.start(Math.max(start + introSeconds, context.currentTime));
+      playing.push(loop);
     });
   }
 
@@ -105,9 +125,12 @@ export class WebAudio implements AudioOutput {
    * The loop, rendered once in slices of about 8 ms with a timer between them, so the main thread stays free. Only
    * the AudioBuffer is kept, not the samples.
    */
-  private renderLoop(): Promise<AudioBuffer> {
-    this.loop ??= new Promise((resolve) => {
-      const steps = renderSteps(BATTLE_IN_PRODUCTION, BATTLE_IN_PRODUCTION.loop);
+  private renderLoop(name: TrackName): Promise<AudioBuffer> {
+    const cached = this.loops.get(name);
+    if (cached) return cached;
+    const track = TRACKS[name];
+    const loop = new Promise<AudioBuffer>((resolve) => {
+      const steps = renderSteps(track, track.loop);
       const slice = () => {
         const deadline = performance.now() + SLICE_MS;
         do {
@@ -118,7 +141,8 @@ export class WebAudio implements AudioOutput {
       };
       setTimeout(slice, 0);
     });
-    return this.loop;
+    this.loops.set(name, loop);
+    return loop;
   }
 
   private stopMusic(): void {

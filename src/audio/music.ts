@@ -15,6 +15,7 @@ const CHORD_QUALITIES: Record<string, number[]> = {
   "7": [0, 4, 7, 10],
   m7: [0, 3, 7, 10],
   dim: [0, 3, 6],
+  maj7: [0, 4, 7, 11],
 };
 
 /**
@@ -26,6 +27,8 @@ export const ARPS: Record<string, string> = {
   down: "3210321032103210",
   updown: "0123210123210123",
   stab: "..0...1...2...1.",
+  soft: "0.1.2.1.0.1.2.1.",
+  lilt: "0.12.12.0.12.12.",
   off: "................",
 };
 export const ECHO = "echo";
@@ -38,10 +41,11 @@ export const BASS: Record<string, string> = {
   gallop: "r.rrr.rrr.rrr.rr",
   walk: "r...t...f...o...",
   long: "r.......f.......",
+  bounce: "r.....f.r...t.f.",
   off: "................",
 };
 
-/** k kick, s snare, x both, h hi-hat, t tom, c crash. Longer patterns alternate bar by bar. */
+/** k kick, s snare, r rimshot, x both, h hi-hat, t tom, c crash. Longer patterns alternate bar by bar. */
 export const DRUMS: Record<string, string> = {
   beat: "k.h.s.h.k.hks.h." + "k.h.s.h.k.h.s.hh",
   busy: "k.hhs.hkk.hhs.hh" + "k.hhs.hkk.hhsshh",
@@ -49,6 +53,7 @@ export const DRUMS: Record<string, string> = {
   four: "k.h.x.h.k.h.x.h." + "k.h.x.h.k.h.x.hh",
   march: "k.ssk.s.k.ssk.s." + "k.ssk.s.k.sssss.",
   none: "................",
+  lounge: "k...r...h...r.h." + "k...r...h..kr.h.",
   roll: "k...s...s.s.ssss",
   build: "k.k.k.k.kkkkssss",
   toms: "k.t.t.t.ttttssss",
@@ -123,6 +128,7 @@ const snare: Hit = (buf, t) => noise(buf, t, 0.16, 9000, decay(1, 22));
 const HITS: Record<string, Hit> = {
   k: kick,
   s: snare,
+  r: (buf, t) => noise(buf, t, 0.03, 6000, decay(0.45, 90)),
   h: (buf, t) => noise(buf, t, 0.04, 20000, decay(0.5, 80)),
   t: (buf, t) => tone(buf, t, 0.16, sweep(220, 90, 0.14), { volume: decay(1.1, 16), shape: "wave" }),
   c: (buf, t) => noise(buf, t, 0.9, 14000, decay(0.55, 4.5)),
@@ -324,6 +330,45 @@ G#5:4 F5:4 E5:4 D5:2 B4:2
     C,
     { ...B, arp: "up", bass: "octaves", drums: "busy", fill: "build", duty: 0.25 },
   ],
+};
+
+// ---- Open Plan: F major, a calm office loop ----
+
+const OPEN_A = section(
+  `
+A4:4 C5:4 A4:2 C5:2 F5:4
+D5:4 C5:2 A4:2 F4:4 A4:4
+Bb4:4 D5:4 F5:4 E5:2 D5:2
+C5:6 Bb4:2 G4:4 -:4
+A4:4 C5:4 A5:4 G5:2 F5:2
+E5:4 F5:2 E5:2 C5:4 A4:4
+D5:4 F5:4 D5:2 C5:2 Bb4:4
+C5:4 E5:4 G5:2 E5:2 D5:2 -:2
+`,
+  "F Dm Bbmaj7 C7 F Am Bbmaj7 C7",
+  { arp: "soft", bass: "bounce", drums: "lounge", crash: false, duty: 0.5 },
+);
+
+const OPEN_B = section(
+  `
+F5:6 E5:2 D5:4 F5:4
+E5:4 C5:4 E5:4 G5:4
+D5:6 Bb4:2 D5:4 G5:4
+E5:8 -:4 C5:4
+F5:4 A5:4 G5:4 F5:4
+E5:6 C5:2 A4:4 C5:4
+D5:4 F5:4 A5:4 F5:2 D5:2
+E5:4 D5:2 C5:2 Bb4:4 G4:4
+`,
+  "Bbmaj7 Am7 Gm7 C7 Bbmaj7 Am7 Dm C7",
+  { arp: "lilt", bass: "walk", drums: "lounge", crash: false, duty: 0.5 },
+);
+
+export const OPEN_PLAN: Track = {
+  title: "Open Plan",
+  bpm: 96,
+  intro: [],
+  loop: [OPEN_A, OPEN_B, { ...OPEN_A, arp: ECHO, bass: "walk", duty: 0.25 }],
 };
 
 export { SAMPLE_RATE };

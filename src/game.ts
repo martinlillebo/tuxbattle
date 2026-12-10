@@ -71,6 +71,8 @@ export class Game {
   readonly overworld: boolean;
   /** The Commands whose keys are held down now (the overworld walks while an arrow is held). */
   readonly held = new Set<Command>();
+  /** In a Battle started in the office: the office to go back to and the Opponent met there. */
+  office: { scene: OverworldScene; foe: OpponentId } | null = null;
   /** The Chooser's cursors (the Opponent's 0 is RANDOM), remembered between Battles. */
   readonly picks = { responder: 0, opponent: 0 };
   instant: boolean;
@@ -123,6 +125,27 @@ export class Game {
     return new OverworldScene(this, responder);
   }
 
+  /** Meeting an Opponent in the office: fight it, then come back. */
+  startOfficeBattle(office: OverworldScene, foe: OpponentId): void {
+    this.office = { scene: office, foe };
+    this.arenaShowing = this.pickArena();
+    this.scene = this.battleScene(office.responder, foe);
+    this.audio.music(MUSIC_VOLUMES[this.settings.musicLevel] ?? 0);
+    this.audio.restartMusic();
+  }
+
+  /** The Battle's over (or abandoned with `r` or NEW BATTLE): back to the office, in silence. */
+  backToOffice(): void {
+    const office = this.office;
+    if (!office) return;
+    this.click();
+    const outcome = this.scene instanceof BattleScene ? this.scene.battle.outcome : null;
+    this.office = null;
+    this.audio.music(0);
+    office.scene.afterBattle(office.foe, outcome);
+    this.scene = office.scene;
+  }
+
   /** The Chooser is done, in the overworld experiment: walk around the office. */
   startOverworld(responder: ResponderId): void {
     this.click();
@@ -137,6 +160,10 @@ export class Game {
   }
 
   newBattle(): void {
+    if (this.office) {
+      this.backToOffice();
+      return;
+    }
     this.click();
     this.scene = this.nextScene();
     if (this.scene instanceof BattleScene) this.audio.restartMusic();

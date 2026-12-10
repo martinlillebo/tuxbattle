@@ -1,9 +1,11 @@
 import { expect, test } from "bun:test";
+import { CHOOSER_OPPONENTS } from "../src/content";
 import type { Game } from "../src/game";
 import type { Command } from "../src/input";
 import { OBJECTS, objectAt, PLAN, START, solid } from "../src/overworld/office";
+import { BattleScene } from "../src/scenes/battle";
 import { ChooserScene } from "../src/scenes/chooser";
-import { OverworldScene, TURN_SECONDS, WALK_SECONDS } from "../src/scenes/overworld";
+import { ENCOUNTER_SECONDS, OverworldScene, TURN_SECONDS, WALK_SECONDS } from "../src/scenes/overworld";
 import { advance, FRAME, headlessGame } from "../tools/headless";
 
 function office(game: Game): OverworldScene {
@@ -114,4 +116,56 @@ test("a tap walks to the tapped tile", async () => {
   game.input({ pointer: { kind: "tap", x: to.x * 16 - cam.x + 4, y: to.y * 16 - cam.y + 4 } });
   advance(game, 2);
   expect([o.x, o.y]).toEqual([to.x, to.y]);
+});
+
+/** Read what the player faces and page through it to the end. */
+function readAll(game: Game): void {
+  game.input({ command: "confirm" });
+  for (let i = 0; i < 20 && office(game).dialog; i++) {
+    advance(game, 1);
+    game.input({ command: "confirm" });
+  }
+}
+
+test("Space on an Opponent reads its lines, flashes, and starts its Battle; winning clears it from the office", async () => {
+  const game = await open();
+  const o = office(game);
+  // the Bug stands at (11, 7): walk right to (10, 7), facing it
+  hold(game, "right", TURN_SECONDS + WALK_SECONDS + FRAME);
+  stop(game);
+  expect([o.x, o.y, o.facing]).toEqual([10, 7, "right"]);
+  expect(objectAt(11, 7, o.objects)?.foe).toBe("bug");
+
+  readAll(game);
+  expect(o.encounter?.foe.foe).toBe("bug");
+  advance(game, ENCOUNTER_SECONDS + FRAME);
+  expect(game.scene).toBeInstanceOf(BattleScene);
+  const battle = (game.scene as BattleScene).battle;
+  expect(battle.opponent.id).toBe("bug");
+  expect(game.office?.scene).toBe(o);
+
+  battle.outcome = "won";
+  game.newBattle();
+  expect(game.scene).toBe(o);
+  expect(o.dialog?.pages[0]?.[0]).toContain("BUG is fixed");
+  expect(objectAt(11, 7, o.objects)).toBeUndefined();
+  expect(objectAt(11, 7)?.foe).toBe("bug");
+});
+
+test("losing in the office reboots at the start; the Opponent stays", async () => {
+  const game = await open();
+  const o = office(game);
+  hold(game, "right", TURN_SECONDS + WALK_SECONDS + FRAME);
+  stop(game);
+  readAll(game);
+  advance(game, ENCOUNTER_SECONDS + FRAME);
+  (game.scene as BattleScene).battle.outcome = "lost";
+  game.newBattle();
+  expect([o.x, o.y]).toEqual([START.x, START.y]);
+  expect(objectAt(11, 7, o.objects)?.foe).toBe("bug");
+});
+
+test("every Opponent in play is loose in the office, once", () => {
+  const foes = OBJECTS.flatMap((thing) => (thing.foe ? [thing.foe] : []));
+  expect([...foes].sort()).toEqual([...CHOOSER_OPPONENTS].sort());
 });

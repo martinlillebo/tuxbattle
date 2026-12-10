@@ -442,6 +442,7 @@ export function drawObject(fb: Framebuffer, o: OfficeObject, x: number, y: numbe
       whiteboard(fb, x, y);
       break;
     case "npc":
+    case "opponent":
       break;
   }
 }

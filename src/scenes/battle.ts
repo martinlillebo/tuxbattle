@@ -432,7 +432,9 @@ export class BattleScene implements Scene {
   /** Enter or a tap on battle text: finish the line being typed, or let a finished one go. */
   private acknowledge(): void {
     if (this.menu.typing) this.finishTyping();
-    else if (this.screen === "over") {
+    else if (this.screen === "over" && this.game.office) {
+      this.game.backToOffice();
+    } else if (this.screen === "over") {
       this.game.click();
       this.ask();
     } else if (this.menu.waiting) {
@@ -629,7 +631,12 @@ export class BattleScene implements Scene {
     const { opponent, responder } = this.battle;
     const subtitle = fill(b.subtitle, opponent.name.toUpperCase(), responder.name.toUpperCase());
     this.field.banner = { ...b, subtitle };
-    const restart = outcome === "lost" ? "Press R to reboot." : "Press R for a new battle.";
+    const restart =
+      outcome === "lost"
+        ? "Press R to reboot."
+        : this.game.office
+          ? "Back to the office."
+          : "Press R for a new battle.";
     this.menu.show([{ text: restart, color: WHITE }]);
     this.screen = "over";
     this.alarmHeld = outcome === "fled";

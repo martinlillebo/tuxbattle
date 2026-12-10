@@ -7,6 +7,7 @@ import { expiredCert } from "./expired_cert";
 import { forkBomb } from "./fork_bomb";
 import type { Art } from "./grid";
 import { heisenbug } from "./heisenbug";
+import { officeFoes } from "./office_foes";
 import { productOwner } from "./product_owner";
 import { sysadmin } from "./sysadmin";
 import { tracker } from "./tracker";
@@ -27,4 +28,5 @@ export const ART: Record<SheetName, Art> = {
   unpatched_server: unpatchedServer,
   tux_walk: tuxWalk,
   coworkers,
+  office_foes: officeFoes,
 };

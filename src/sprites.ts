@@ -8,6 +8,7 @@ import dnsUrl from "./sprites/dns.png";
 import expiredCertUrl from "./sprites/expired_cert.png";
 import forkBombUrl from "./sprites/fork_bomb.png";
 import heisenbugUrl from "./sprites/heisenbug.png";
+import officeFoesUrl from "./sprites/office_foes.png";
 import productOwnerUrl from "./sprites/product_owner.png";
 import SHEETS_JSON from "./sprites/sheets.json";
 import sysadminUrl from "./sprites/sysadmin.png";
@@ -16,8 +17,8 @@ import tuxUrl from "./sprites/tux.png";
 import tuxWalkUrl from "./sprites/tux_walk.png";
 import unpatchedServerUrl from "./sprites/unpatched_server.png";
 
-/** One sheet per Combatant, plus the Bug Tracker, and the overworld experiment's walking Tux and coworkers. */
-export type SheetName = CombatantId | "tracker" | "tux_walk" | "coworkers";
+/** One sheet per Combatant, plus the Bug Tracker, and the overworld experiment's walking Tux, coworkers and Opponents. */
+export type SheetName = CombatantId | "tracker" | "tux_walk" | "coworkers" | "office_foes";
 
 export interface Sheet {
   readonly frames: ReadonlyMap<string, Picture>;
@@ -42,6 +43,7 @@ const URLS: Record<SheetName, string> = {
   tracker: trackerUrl,
   tux_walk: tuxWalkUrl,
   coworkers: coworkersUrl,
+  office_foes: officeFoesUrl,
 };
 
 /** Reads a file's bytes: fetch() in the browser, the file system in tools and tests. */

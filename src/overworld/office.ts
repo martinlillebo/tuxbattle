@@ -1,3 +1,5 @@
+import type { OpponentId } from "../content";
+
 /** The office the overworld experiment walks around in: the floor plan, the furniture, and what everything says. */
 
 /**
@@ -50,7 +52,8 @@ export type ObjectKind =
   | "poster"
   | "door"
   | "whiteboard"
-  | "npc";
+  | "npc"
+  | "opponent";
 
 /** Each kind's footprint in tiles. Wall kinds (window and on) hang on the wall face. */
 export const FOOTPRINT: Record<ObjectKind, readonly [w: number, h: number]> = {
@@ -72,6 +75,7 @@ export const FOOTPRINT: Record<ObjectKind, readonly [w: number, h: number]> = {
   door: [1, 2],
   whiteboard: [3, 2],
   npc: [1, 1],
+  opponent: [1, 1],
 };
 
 export interface OfficeObject {
@@ -81,6 +85,8 @@ export interface OfficeObject {
   y: number;
   /** Which look: a desk's screen, a counter's appliance, an NPC's frame. */
   variant?: string;
+  /** An Opponent loose in the office: reading it starts a Battle against it. */
+  foe?: OpponentId;
   /** Mirror it (an NPC facing right). */
   flip?: boolean;
   /** What pressing confirm while facing it says: one entry per page. */
@@ -194,6 +200,37 @@ export const OBJECTS: readonly OfficeObject[] = [
   },
   { kind: "sofa", x: 19, y: 15, says: ["Someone on call slept here.", "The pager is still warm."] },
   { kind: "plant", x: 24, y: 16, says: ["A cactus. Low maintenance. Unlike the cluster."] },
+
+  // trouble in production, loose in the office
+  { kind: "opponent", x: 11, y: 7, foe: "bug", says: ["Something skitters between the desks.", "It's a BUG!"] },
+  {
+    kind: "opponent",
+    x: 23,
+    y: 6,
+    foe: "heisenbug",
+    says: ["Something was here a second ago.", "Look again: a HEISENBUG!"],
+  },
+  {
+    kind: "opponent",
+    x: 23,
+    y: 14,
+    foe: "fork_bomb",
+    says: [":(){ :|:& };: is scrawled on the fridge.", "A FORK BOMB!"],
+  },
+  {
+    kind: "opponent",
+    x: 3,
+    y: 12,
+    foe: "expired_cert",
+    says: ["The printer's web panel throws a warning.", "An EXPIRED CERT!"],
+  },
+  {
+    kind: "opponent",
+    x: 15,
+    y: 3,
+    foe: "unpatched_server",
+    says: ["A beige tower blocks the server room.", "up 3141 days. It hasn't been patched once."],
+  },
 ];
 
 /** Where the player starts, and facing which way. */
@@ -209,20 +246,20 @@ export function covers(o: OfficeObject, x: number, y: number): boolean {
 }
 
 /** The object on a tile, people first (an NPC may sit on furniture). */
-export function objectAt(x: number, y: number): OfficeObject | undefined {
-  return OBJECTS.find((o) => o.kind === "npc" && covers(o, x, y)) ?? OBJECTS.find((o) => covers(o, x, y));
+export function objectAt(x: number, y: number, objects: readonly OfficeObject[] = OBJECTS): OfficeObject | undefined {
+  return objects.find((o) => o.kind === "npc" && covers(o, x, y)) ?? objects.find((o) => covers(o, x, y));
 }
 
-export function solid(x: number, y: number): boolean {
-  return SOLID_TILES.has(tileAt(x, y)) || objectAt(x, y) !== undefined;
+export function solid(x: number, y: number, objects: readonly OfficeObject[] = OBJECTS): boolean {
+  return SOLID_TILES.has(tileAt(x, y)) || objectAt(x, y, objects) !== undefined;
 }
 
 /**
  * What facing (x, y) shows: the object there, or, facing a wall, whatever hangs on it in that column (a clock or
  * a poster hangs above the row the player can reach).
  */
-export function lookAt(x: number, y: number): OfficeObject | undefined {
-  const here = objectAt(x, y);
+export function lookAt(x: number, y: number, objects: readonly OfficeObject[] = OBJECTS): OfficeObject | undefined {
+  const here = objectAt(x, y, objects);
   if (here || tileAt(x, y) !== "W") return here;
-  return OBJECTS.find((o) => tileAt(o.x, o.y) === "W" && x >= o.x && x < o.x + FOOTPRINT[o.kind][0]);
+  return objects.find((o) => tileAt(o.x, o.y) === "W" && x >= o.x && x < o.x + FOOTPRINT[o.kind][0]);
 }

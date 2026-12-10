@@ -5,15 +5,16 @@
  */
 
 import { drawBox, PROMPT_BOX } from "../chrome";
-import type { ResponderId } from "../content";
-import { blit, CHAR_WIDTH, drawText, fillRect, hex, textWidth, wrap } from "../draw";
+import { COMBATANTS, type OpponentId, type ResponderId } from "../content";
+import { blit, CHAR_WIDTH, drawText, fillRect, hex, textWidth, tintRect, wrap } from "../draw";
 import { type Framebuffer, HEIGHT, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
 import type { Command, Input, Pointer } from "../input";
 import { CHARS_PER_SECOND } from "../menu";
+import type { Outcome } from "../model";
 import { lookAt, MAP_H, MAP_W, OBJECTS, type OfficeObject, START, solid, tileAt } from "../overworld/office";
 import { drawObject, drawTile, TILE } from "../overworld/tiles";
-import { BLACK, DARK_TEXT } from "../palette";
+import { BLACK, DARK_TEXT, PURE_WHITE } from "../palette";
 import { frame } from "../sprites";
 
 export type Dir = "up" | "down" | "left" | "right";
@@ -27,6 +28,8 @@ export const RUN_SECONDS = 0.125;
 const BUMP_SECONDS = 0.4;
 /** A short press of a new direction turns on the spot; held this long, it walks. */
 export const TURN_SECONDS = 0.1;
+/** From an Opponent's lines closing to the Battle: two white flashes, then a fade to black. */
+export const ENCOUNTER_SECONDS = 0.7;
 
 /** The player is drawn at this tile of the 15×10-tile screen, unless the map's edge stops the camera. */
 const VIEW_X = 7;
@@ -43,7 +46,17 @@ interface Dialog {
   page: number;
   typed: number;
   finishedAt: number;
+  /** The Opponent whose lines these are: the Battle starts when they close. */
+  foe?: OfficeObject;
 }
+
+/** What the office says when a Battle against an Opponent comes back with an Outcome. */
+const AFTERMATH: Record<Outcome, string> = {
+  won: "{foe} is fixed. Ticket closed.",
+  caught: "{foe} is filed. It's in the backlog now.",
+  lost: "Kernel panic. Rebooted at the start.",
+  fled: "You walked away. {foe} is still out there.",
+};
 
 export class OverworldScene implements Scene {
   clock = 0;
@@ -60,6 +73,10 @@ export class OverworldScene implements Scene {
   /** Seconds left of turning on the spot. */
   turning = 0;
   dialog: Dialog | null = null;
+  /** Furniture, people and the Opponents still loose. */
+  readonly objects: OfficeObject[] = [...OBJECTS];
+  /** An Opponent's Battle about to start, and when the flashes began. */
+  encounter: { foe: OfficeObject; at: number } | null = null;
   /** The tile a tap asked to walk to. */
   target: { x: number; y: number } | null = null;
   /** The direction pressed last, which wins while several are held. */
@@ -74,6 +91,14 @@ export class OverworldScene implements Scene {
 
   update(dt: number): void {
     this.clock += dt;
+    const e = this.encounter;
+    if (e) {
+      if (this.clock - e.at >= ENCOUNTER_SECONDS && e.foe.foe) {
+        this.encounter = null;
+        this.game.startOfficeBattle(this, e.foe.foe);
+      }
+      return;
+    }
     const d = this.dialog;
     if (d) {
       const length = d.pages[d.page]?.join("").length ?? 0;
@@ -122,7 +147,7 @@ export class OverworldScene implements Scene {
     if (!t) return null;
     const dx = t.x - this.x;
     const dy = t.y - this.y;
-    if (Math.abs(dx) + Math.abs(dy) === 1 && solid(t.x, t.y)) {
+    if (Math.abs(dx) + Math.abs(dy) === 1 && solid(t.x, t.y, this.objects)) {
       this.target = null;
       this.facing = dx > 0 ? "right" : dx < 0 ? "left" : dy > 0 ? "down" : "up";
       this.interact();
@@ -138,7 +163,7 @@ export class OverworldScene implements Scene {
 
   private blocked(dir: Dir): boolean {
     const [dx, dy] = DELTA[dir];
-    return solid(this.x + dx, this.y + dy);
+    return solid(this.x + dx, this.y + dy, this.objects);
   }
 
   /** Start the next step if a direction is held (or a tap is being walked to). */
@@ -177,16 +202,44 @@ export class OverworldScene implements Scene {
   /** Read whatever the player faces. */
   interact(): void {
     const [dx, dy] = DELTA[this.facing];
-    const thing = lookAt(this.x + dx, this.y + dy);
+    const thing = lookAt(this.x + dx, this.y + dy, this.objects);
     if (!thing?.says) return;
     this.game.click();
-    const lines = thing.says.flatMap((text) => {
+    this.say(thing.says, thing.foe ? thing : undefined);
+  }
+
+  private say(texts: readonly string[], foe?: OfficeObject): void {
+    const pages = texts.flatMap((text) => {
       const wrapped = wrap(text, COLUMNS);
-      const pages: string[][] = [];
-      for (let i = 0; i < wrapped.length; i += 2) pages.push(wrapped.slice(i, i + 2));
-      return pages;
+      const chunks: string[][] = [];
+      for (let i = 0; i < wrapped.length; i += 2) chunks.push(wrapped.slice(i, i + 2));
+      return chunks;
     });
-    this.dialog = { pages: lines, page: 0, typed: 0, finishedAt: 0 };
+    this.dialog = { pages, page: 0, typed: 0, finishedAt: 0, ...(foe ? { foe } : {}) };
+  }
+
+  /** Back from a Battle against the Opponent last met: a fixed or filed one is gone; losing reboots at the start. */
+  afterBattle(foe: OpponentId, outcome: Outcome | null): void {
+    this.standStill();
+    if (outcome === "won" || outcome === "caught") {
+      const index = this.objects.findIndex((o) => o.foe === foe);
+      if (index >= 0) this.objects.splice(index, 1);
+    }
+    if (outcome === "lost") {
+      this.x = START.x;
+      this.y = START.y;
+      this.facing = "up";
+    }
+    if (outcome) this.say([AFTERMATH[outcome].replace("{foe}", COMBATANTS[foe].name.toUpperCase())]);
+  }
+
+  /** Stand still, as if every key had been let go. */
+  private standStill(): void {
+    this.moving = null;
+    this.progress = 0;
+    this.turning = 0;
+    this.walking = false;
+    this.target = null;
   }
 
   /** Confirm in a dialog: show the rest of the page, or the next page, or close it. */
@@ -201,7 +254,10 @@ export class OverworldScene implements Scene {
     } else if (d.page + 1 < d.pages.length) {
       d.page += 1;
       d.typed = 0;
-    } else this.dialog = null;
+    } else {
+      this.dialog = null;
+      if (d.foe) this.encounter = { foe: d.foe, at: this.clock };
+    }
   }
 
   input(input: Input): void {
@@ -210,6 +266,7 @@ export class OverworldScene implements Scene {
       return;
     }
     const c: Command = input.command;
+    if (this.encounter) return;
     if (this.dialog) {
       if (c === "confirm" || c === "back") this.advance();
       return;
@@ -230,7 +287,7 @@ export class OverworldScene implements Scene {
   }
 
   private pointer({ kind, x, y }: Pointer): void {
-    if (kind === "hover") return;
+    if (kind === "hover" || this.encounter) return;
     if (this.dialog) {
       this.advance();
       return;
@@ -280,8 +337,8 @@ export class OverworldScene implements Scene {
 
     // furniture, people and the player, back to front by the row they stand on
     const p = this.position();
-    const things: { base: number; draw: () => void }[] = OBJECTS.map((o) => ({
-      base: (o.y + 1) * TILE + (o.kind === "npc" ? 0.5 : 0),
+    const things: { base: number; draw: () => void }[] = this.objects.map((o) => ({
+      base: (o.y + 1) * TILE + (o.kind === "npc" || o.kind === "opponent" ? 0.5 : 0),
       draw: () => this.drawThing(fb, o, o.x * TILE - cam.x, o.y * TILE - cam.y, t),
     }));
     things.push({ base: p.y + TILE + 0.25, draw: () => this.drawPlayer(fb, p.x - cam.x, p.y - cam.y) });
@@ -289,9 +346,16 @@ export class OverworldScene implements Scene {
     for (const thing of things) thing.draw();
 
     if (this.dialog) this.drawDialog(fb, this.dialog);
+    if (this.encounter) drawFlashes(fb, this.clock - this.encounter.at);
   }
 
   private drawThing(fb: Framebuffer, o: OfficeObject, x: number, y: number, t: number): void {
+    if (o.kind === "opponent") {
+      const sheet = this.game.sheets.office_foes;
+      const name = Math.floor(t / 0.4) % 2 ? `${o.foe}-2` : (o.foe ?? "");
+      blit(fb, frame(sheet, name), x + 8 - sheet.anchor[0], y + TILE - sheet.anchor[1]);
+      return;
+    }
     if (o.kind !== "npc") {
       drawObject(fb, o, x, y, t);
       return;
@@ -324,6 +388,15 @@ export class OverworldScene implements Scene {
       drawText(fb, "▼", end.x + CHAR_WIDTH / 2, end.y, MORE, TEXT_SHADOW);
     }
   }
+}
+
+/** Gen 3's wild encounter: the screen flashes white twice, then fades to black. */
+function drawFlashes(fb: Framebuffer, s: number): void {
+  if (s < 0.4) {
+    if (Math.floor(s / 0.1) % 2 === 0) tintRect(fb, 0, 0, fb.width, fb.height, PURE_WHITE, 0.8);
+    return;
+  }
+  tintRect(fb, 0, 0, fb.width, fb.height, BLACK, Math.min(1, (s - 0.4) / (ENCOUNTER_SECONDS - 0.45)));
 }
 
 /** An NPC's idle: the dev types in bursts, the security engineer blinks, the intern sips. */

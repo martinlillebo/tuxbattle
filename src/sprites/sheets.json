@@ -253,5 +253,25 @@
       8,
       22
     ]
+  },
+  "office_foes": {
+    "frames": [
+      "bug",
+      "bug-2",
+      "heisenbug",
+      "heisenbug-2",
+      "fork_bomb",
+      "fork_bomb-2",
+      "expired_cert",
+      "expired_cert-2",
+      "unpatched_server",
+      "unpatched_server-2"
+    ],
+    "width": 15,
+    "height": 24,
+    "anchor": [
+      8,
+      25
+    ]
   }
 }

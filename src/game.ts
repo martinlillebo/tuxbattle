@@ -129,7 +129,8 @@ export class Game {
   }
 
   private overworldScene(responder: ResponderId): OverworldScene {
-    this.audio.music(0);
+    this.audio.track("office");
+    this.audio.music(MUSIC_VOLUMES[this.settings.musicLevel] ?? 0);
     return new OverworldScene(this, responder, this.officeRng);
   }
 
@@ -138,18 +139,17 @@ export class Game {
     this.office = { scene: office, foe };
     this.arenaShowing = this.pickArena();
     this.scene = this.battleScene(office.responder, foe);
-    this.audio.music(MUSIC_VOLUMES[this.settings.musicLevel] ?? 0);
-    this.audio.restartMusic();
+    this.audio.track("battle");
   }
 
-  /** The Battle's over (or abandoned with `r` or NEW BATTLE): back to the office, in silence. */
+  /** The Battle's over (or abandoned with `r` or NEW BATTLE): back to the office and its Track. */
   backToOffice(): void {
     const office = this.office;
     if (!office) return;
     this.click();
     const outcome = this.scene instanceof BattleScene ? this.scene.battle.outcome : null;
     this.office = null;
-    this.audio.music(0);
+    this.audio.track("office");
     office.scene.afterBattle(office.foe, outcome);
     this.scene = office.scene;
   }
@@ -299,6 +299,12 @@ export class Game {
         return;
       }
       if (!inBattle && c === "help") return;
+    }
+    if (this.scene instanceof OverworldScene && "command" in input) {
+      const c = input.command;
+      if (c === "music") this.cycleMusic();
+      else if (c === "sound") this.toggleSound();
+      if (c === "music" || c === "sound") return;
     }
     this.scene.input(input);
   }

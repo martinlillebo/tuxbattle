@@ -3,9 +3,10 @@
  * what's there. Tile-based steps, a following camera, and a dialog box.
  */
 
-import { drawBox, PROMPT_BOX } from "../chrome";
+import { drawBox, drawMusicNote, drawSpeaker, PROMPT_BOX } from "../chrome";
 import { COMBATANTS, type OpponentId, type ResponderId } from "../content";
 import { type BlitOptions, blit, CHAR_WIDTH, drawText, fillRect, hex, textWidth, tintRect, wrap } from "../draw";
+import { ICONS } from "../field";
 import { type Framebuffer, HEIGHT, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
 import type { Command, Input, Pointer } from "../input";
@@ -26,6 +27,7 @@ import {
 } from "../overworld/office";
 import { drawObject, drawTile, TILE } from "../overworld/tiles";
 import { BLACK, DARK_TEXT, PURE_WHITE } from "../palette";
+import { tapIcon } from "../picking";
 import type { Random } from "../rng";
 import { HOLD_PAUSE } from "../settings";
 import { frame } from "../sprites";
@@ -568,7 +570,9 @@ export class OverworldScene implements Scene {
   }
 
   private pointer({ kind, x, y }: Pointer): void {
-    if (kind === "hover" || this.encounter || this.spot) return;
+    if (kind === "hover" || this.encounter) return;
+    if (kind === "tap" && tapIcon(this.game, x, y)) return;
+    if (this.spot) return;
     if (this.dialog) {
       this.advance();
       return;
@@ -640,6 +644,11 @@ export class OverworldScene implements Scene {
       const at = this.pixelsOf(this.spot.foe);
       drawBubble(fb, at.x - cam.x + TILE / 2 - 4, at.y - cam.y - 14);
     }
+    // a dark backing, since the icons are drawn for the dark battlefield
+    const { music, sound } = ICONS;
+    tintRect(fb, music.x - 2, music.y - 1, sound.x + sound.w - music.x + 4, music.h + 2, BLACK, 0.55);
+    drawMusicNote(fb, ICONS.music.x, ICONS.music.y, this.game.settings.musicLevel);
+    drawSpeaker(fb, ICONS.sound.x, ICONS.sound.y, this.game.settings.sound);
     if (this.dialog) this.drawDialog(fb, this.dialog);
     if (this.encounter) drawFlashes(fb, this.clock - this.encounter.at);
     const fading = (this.clock - this.fadeInAt) / FADE_IN_SECONDS;

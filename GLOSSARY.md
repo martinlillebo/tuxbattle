@@ -56,7 +56,7 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **Arena**: The backdrop a Battle takes place in (Server room, NOC, 3 AM, Route 404, The Cloud). A Setting: one of the five, or RANDOM (the default), which picks one for each Battle. Purely cosmetic: it never affects the rules.
 
-**Track**: The battle music, Battle in Production: an intro, then a loop of sections. There is only one, and every Battle plays it.
+**Track**: A piece of music: an intro (possibly empty), then a loop of sections. There are two: Battle in Production, which every Battle plays, and Open Plan, which the overworld's office plays.
 
 **Weather**: Conditions the player switches on and off, shown in the Arenas that have any: packet-loss rain on Route 404, outage storms in The Cloud. A Setting. Purely cosmetic.
 

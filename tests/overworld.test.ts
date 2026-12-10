@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { CHOOSER_OPPONENTS, type OpponentId } from "../src/content";
+import { ICONS } from "../src/field";
 import type { Game } from "../src/game";
 import type { Command } from "../src/input";
 import { OBJECTS, objectAt, PLAN, placeFoes, reach, START, solid } from "../src/overworld/office";
@@ -237,4 +238,25 @@ test("an office Battle opens without the blinds, and the office fades back in fr
   const dark = brightness();
   advance(game, FADE_IN_SECONDS + FRAME);
   expect(dark).toBeLessThan(brightness() / 4);
+});
+
+test("the office plays its own Track, the Battle its own, and m and the ♪ icon work in the office", async () => {
+  const game = await headlessGame({ overworld: true, officeRng: new SeededRandom(1) });
+  const o = office(game);
+  expect(game.audio.current).toBe("office");
+  expect(game.audio.volume).toBeGreaterThan(0);
+  game.input({ command: "music" });
+  expect(game.settings.musicLevel).toBe(2);
+  game.input({ pointer: { kind: "tap", x: ICONS.music.x + 2, y: ICONS.music.y + 2 } });
+  expect(game.settings.musicLevel).toBe(3);
+  game.input({ command: "sound" });
+  expect(game.settings.sound).toBe(false);
+
+  faceFoe(o, "bug");
+  readAll(game);
+  advance(game, ENCOUNTER_SECONDS + FRAME);
+  expect(game.audio.current).toBe("battle");
+  (game.scene as BattleScene).battle.outcome = "fled";
+  game.newBattle();
+  expect(game.audio.current).toBe("office");
 });

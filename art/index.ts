@@ -9,7 +9,9 @@ import type { Art } from "./grid";
 import { heisenbug } from "./heisenbug";
 import { officeFoes } from "./office_foes";
 import { productOwner } from "./product_owner";
+import { productOwnerWalk } from "./product_owner_walk";
 import { sysadmin } from "./sysadmin";
+import { sysadminWalk } from "./sysadmin_walk";
 import { tracker } from "./tracker";
 import { tux } from "./tux";
 import { tuxWalk } from "./tux_walk";
@@ -29,4 +31,6 @@ export const ART: Record<SheetName, Art> = {
   tux_walk: tuxWalk,
   coworkers,
   office_foes: officeFoes,
+  sysadmin_walk: sysadminWalk,
+  product_owner_walk: productOwnerWalk,
 };

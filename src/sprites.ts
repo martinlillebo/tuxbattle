@@ -1,5 +1,5 @@
 /** Sprite sheets: one frame per pose and Mood, all frames the same size and anchored alike (ADR 0004). */
-import type { CombatantId } from "./content";
+import type { CombatantId, ResponderId } from "./content";
 import type { Picture } from "./draw";
 import { decodePng } from "./png";
 import bugUrl from "./sprites/bug.png";
@@ -10,15 +10,17 @@ import forkBombUrl from "./sprites/fork_bomb.png";
 import heisenbugUrl from "./sprites/heisenbug.png";
 import officeFoesUrl from "./sprites/office_foes.png";
 import productOwnerUrl from "./sprites/product_owner.png";
+import productOwnerWalkUrl from "./sprites/product_owner_walk.png";
 import SHEETS_JSON from "./sprites/sheets.json";
 import sysadminUrl from "./sprites/sysadmin.png";
+import sysadminWalkUrl from "./sprites/sysadmin_walk.png";
 import trackerUrl from "./sprites/tracker.png";
 import tuxUrl from "./sprites/tux.png";
 import tuxWalkUrl from "./sprites/tux_walk.png";
 import unpatchedServerUrl from "./sprites/unpatched_server.png";
 
-/** One sheet per Combatant, plus the Bug Tracker, and the overworld experiment's walking Tux, coworkers and Opponents. */
-export type SheetName = CombatantId | "tracker" | "tux_walk" | "coworkers" | "office_foes";
+/** One sheet per Combatant, plus the Bug Tracker, and the overworld experiment's walking Responders, coworkers and Opponents. */
+export type SheetName = CombatantId | "tracker" | `${ResponderId}_walk` | "coworkers" | "office_foes";
 
 export interface Sheet {
   readonly frames: ReadonlyMap<string, Picture>;
@@ -44,6 +46,8 @@ const URLS: Record<SheetName, string> = {
   tux_walk: tuxWalkUrl,
   coworkers: coworkersUrl,
   office_foes: officeFoesUrl,
+  sysadmin_walk: sysadminWalkUrl,
+  product_owner_walk: productOwnerWalkUrl,
 };
 
 /** Reads a file's bytes: fetch() in the browser, the file system in tools and tests. */

@@ -1,7 +1,6 @@
 /**
  * The overworld experiment (`?overworld`): the Responder walks around an open office, Gen 3 style, and reads
- * what's there. Tile-based steps, a following camera, and a dialog box. Tux walks for every Responder until the
- * others get walking sprites.
+ * what's there. Tile-based steps, a following camera, and a dialog box.
  */
 
 import { drawBox, PROMPT_BOX } from "../chrome";
@@ -366,7 +365,7 @@ export class OverworldScene implements Scene {
   }
 
   private drawPlayer(fb: Framebuffer, x: number, y: number): void {
-    const sheet = this.game.sheets.tux_walk;
+    const sheet = this.game.sheets[`${this.responder}_walk`];
     blit(fb, frame(sheet, this.playerFrame()), x + 8 - sheet.anchor[0], y + TILE - sheet.anchor[1], {
       flip: this.facing === "right",
     });

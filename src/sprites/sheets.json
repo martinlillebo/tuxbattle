@@ -273,5 +273,43 @@
       8,
       25
     ]
+  },
+  "sysadmin_walk": {
+    "frames": [
+      "down",
+      "down-step1",
+      "down-step2",
+      "up",
+      "up-step1",
+      "up-step2",
+      "left",
+      "left-step1",
+      "left-step2"
+    ],
+    "width": 16,
+    "height": 20,
+    "anchor": [
+      8,
+      21
+    ]
+  },
+  "product_owner_walk": {
+    "frames": [
+      "down",
+      "down-step1",
+      "down-step2",
+      "up",
+      "up-step1",
+      "up-step2",
+      "left",
+      "left-step1",
+      "left-step2"
+    ],
+    "width": 15,
+    "height": 20,
+    "anchor": [
+      8,
+      21
+    ]
   }
 }

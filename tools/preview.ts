@@ -8,7 +8,7 @@
  * `sheets.json` format). The Battle's intro plays first (unless --title). `--keys` is a space-separated list of keys to press: key names
  * as the browser reports them or short ones (enter, esc, up, down, left, right, space); "wait" plays on until
  * the player has to choose, letting each message go once typed; "@0.5" plays on for 0.5 s; "+right" holds a key
- * down and "-right" lets it go. `--overworld` starts in the overworld experiment's office; `--map` (with it) renders
+ * down and "-right" lets it go. `--overworld` starts in the overworld experiment's office; `--seed` also seeds the office's Opponents; `--map` (with it) renders
  * the whole office instead of the screen.
  */
 import { parseArgs } from "node:util";
@@ -72,6 +72,7 @@ const game = await headlessGame({
   rng: new SeededRandom(Number(values.seed)),
   title: values.title,
   overworld: values.overworld,
+  officeRng: new SeededRandom(Number(values.seed)),
 });
 if (!values.title && !values.chooser && !values.overworld) settle(game);
 for (const key of values.keys.split(" ").filter(Boolean)) {

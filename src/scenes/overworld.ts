@@ -5,21 +5,34 @@
 
 import { drawBox, PROMPT_BOX } from "../chrome";
 import { COMBATANTS, type OpponentId, type ResponderId } from "../content";
-import { blit, CHAR_WIDTH, drawText, fillRect, hex, textWidth, tintRect, wrap } from "../draw";
+import { type BlitOptions, blit, CHAR_WIDTH, drawText, fillRect, hex, textWidth, tintRect, wrap } from "../draw";
 import { type Framebuffer, HEIGHT, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
 import type { Command, Input, Pointer } from "../input";
 import type { Outcome } from "../model";
-import { lookAt, MAP_H, MAP_W, type OfficeObject, placeFoes, START, solid, tileAt } from "../overworld/office";
+import {
+  DELTA,
+  DIRS,
+  type Dir,
+  lookAt,
+  MAP_H,
+  MAP_W,
+  type OfficeObject,
+  placeFoes,
+  reach,
+  START,
+  solid,
+  tileAt,
+} from "../overworld/office";
 import { drawObject, drawTile, TILE } from "../overworld/tiles";
 import { BLACK, DARK_TEXT, PURE_WHITE } from "../palette";
 import type { Random } from "../rng";
 import { HOLD_PAUSE } from "../settings";
 import { frame } from "../sprites";
 
-export type Dir = "up" | "down" | "left" | "right";
-const DIRS: readonly Dir[] = ["up", "down", "left", "right"];
-const DELTA: Record<Dir, readonly [number, number]> = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+export type { Dir };
+
+const OPPOSITE: Record<Dir, Dir> = { up: "down", down: "up", left: "right", right: "left" };
 
 /** Seconds per tile walking, and running (back held, like Gen 3's B button). */
 export const WALK_SECONDS = 0.25;
@@ -33,6 +46,27 @@ export const ENCOUNTER_SECONDS = 0.7;
 /** Back from a Battle, the office fades in from black. */
 export const FADE_IN_SECONDS = 0.4;
 
+/** An Opponent sees this many tiles straight ahead, if nothing solid is in the way. */
+export const SIGHT = 4;
+/** The "!" over a spotting Opponent's head. */
+export const BUBBLE_SECONDS = 0.5;
+/** A Fork Bomb's copy lasts this long. */
+export const COPY_SECONDS = 2;
+/** The Heisenbug blinks when the player is this near, at most once in BLINK_GAP seconds; it lands this far away. */
+const BLINK_NEAR = 3;
+export const BLINK_GAP = 8;
+const BLINK_FAR = 5;
+/** A blink: this long fading out, then this long fading in. */
+export const BLINK_HALF = 0.3;
+
+/** How each Opponent wanders: seconds between moves, the chance a move is a step (else a turn), seconds per tile. */
+const WANDER: Partial<Record<OpponentId, { every: readonly [number, number]; step: number; seconds: number }>> = {
+  bug: { every: [1, 2.5], step: 0.7, seconds: WALK_SECONDS },
+  heisenbug: { every: [3, 6], step: 0.15, seconds: WALK_SECONDS },
+  fork_bomb: { every: [2, 4], step: 1, seconds: WALK_SECONDS },
+  expired_cert: { every: [6, 10], step: 1, seconds: 0.5 },
+};
+
 /** The player is drawn at this tile of the 15×10-tile screen, unless the map's edge stops the camera. */
 const VIEW_X = 7;
 const VIEW_Y = 4;
@@ -42,6 +76,7 @@ const COLUMNS = Math.floor((BOX.w - 20) / CHAR_WIDTH);
 const LINE_YS = [124, 140];
 const TEXT_SHADOW = hex("#d0d0c8");
 const MORE = hex("#ff7a6a");
+const BUBBLE_RED = hex("#d02828");
 
 interface Dialog {
   pages: string[][];
@@ -50,6 +85,37 @@ interface Dialog {
   finishedAt: number;
   /** The Opponent whose lines these are: the Battle starts when they close. */
   foe?: OfficeObject;
+  /** The coworker talking, and the way they turned to face the player. */
+  npc?: { thing: OfficeObject; dir: Dir };
+}
+
+/** What an Opponent does between the moments the player sees it. */
+export interface Motion {
+  /** Seconds until its next move. */
+  timer: number;
+  /** The step under way: its object already stands on the destination. */
+  step: { dir: Dir; progress: number; seconds: number } | null;
+  /** Just fought: it doesn't spot the player until they've been out of its sight once. */
+  calm: boolean;
+  /** Seconds into a blink (Heisenbug), or null. */
+  blink: number | null;
+  lastBlink: number;
+}
+
+/** A Fork Bomb's copy, left on the tile it stepped off. */
+export interface Copy {
+  foe: OfficeObject;
+  x: number;
+  y: number;
+  facing: Dir;
+  at: number;
+}
+
+/** An Opponent has spotted the player: the "!", then its walk up to them. */
+export interface Spot {
+  foe: OfficeObject;
+  phase: "bubble" | "walk";
+  t: number;
 }
 
 /** What the office says when a Battle against an Opponent comes back with an Outcome. */
@@ -79,6 +145,9 @@ export class OverworldScene implements Scene {
   readonly objects: OfficeObject[];
   /** An Opponent's Battle about to start, and when the flashes began. */
   encounter: { foe: OfficeObject; at: number } | null = null;
+  readonly motion = new Map<OfficeObject, Motion>();
+  copies: Copy[] = [];
+  spot: Spot | null = null;
   /** The tile a tap asked to walk to. */
   target: { x: number; y: number } | null = null;
   /** When the office last came back from a Battle, for the fade in. */
@@ -91,13 +160,24 @@ export class OverworldScene implements Scene {
   constructor(
     private readonly game: Game,
     readonly responder: ResponderId,
-    rng: Random,
+    private readonly rng: Random,
   ) {
     this.objects = placeFoes(rng);
+    for (const foe of this.objects) {
+      if (!foe.foe) continue;
+      const wander = WANDER[foe.foe];
+      const timer = wander ? rng.uniform(...wander.every) : Number.POSITIVE_INFINITY;
+      this.motion.set(foe, { timer, step: null, calm: false, blink: null, lastBlink: Number.NEGATIVE_INFINITY });
+    }
+  }
+
+  private get fading(): boolean {
+    return this.clock - this.fadeInAt < FADE_IN_SECONDS;
   }
 
   update(dt: number): void {
     this.clock += dt;
+    this.copies = this.copies.filter((c) => this.clock - c.at < COPY_SECONDS);
     const e = this.encounter;
     if (e) {
       if (this.clock - e.at >= ENCOUNTER_SECONDS && e.foe.foe) {
@@ -115,6 +195,13 @@ export class OverworldScene implements Scene {
       } else if (this.game.holdingConfirm && this.clock - d.finishedAt >= HOLD_PAUSE) this.advance(false);
       return;
     }
+    if (this.spot) {
+      this.updateSpot(dt);
+      if (this.spot) this.updateFoes(dt, true);
+      return;
+    }
+    if (!this.fading) this.updateFoes(dt);
+    if (this.spot) return;
     let left = dt;
     while (left > 0) {
       if (this.moving) {
@@ -124,6 +211,8 @@ export class OverworldScene implements Scene {
         left -= used;
         if (this.progress < 1 - 1e-9) return;
         this.finishStep();
+        this.checkSight();
+        if (this.spot) return;
         continue;
       }
       if (this.turning > 0) {
@@ -211,18 +300,190 @@ export class OverworldScene implements Scene {
     const [dx, dy] = DELTA[this.facing];
     const thing = lookAt(this.x + dx, this.y + dy, this.objects);
     if (!thing?.says) return;
+    const m = this.motion.get(thing);
+    if (m && (m.blink !== null || m.step)) return;
     this.game.click();
-    this.say(thing.says, thing.foe ? thing : undefined);
+    if (thing.foe) thing.facing = OPPOSITE[this.facing];
+    this.say(thing.says, thing);
   }
 
-  private say(texts: readonly string[], foe?: OfficeObject): void {
+  /** Whether the player stands in the Opponent's sight: straight ahead, nothing solid between. */
+  private sees(foe: OfficeObject): boolean {
+    const [dx, dy] = DELTA[foe.facing ?? "down"];
+    for (let i = 1; i <= SIGHT; i++) {
+      const x = foe.x + dx * i;
+      const y = foe.y + dy * i;
+      if (x === this.x && y === this.y) return true;
+      if (solid(x, y, this.objects)) return false;
+    }
+    return false;
+  }
+
+  /** Called when something has just ended its step or turn: the first Opponent that sees the player, and isn't calm, spots them. */
+  private checkSight(): void {
+    if (this.spot || this.dialog || this.encounter || this.fading || this.moving) return;
+    const seeing: [OfficeObject, Motion][] = [];
+    for (const [foe, m] of this.motion) {
+      if (this.sees(foe)) seeing.push([foe, m]);
+      else m.calm = false;
+    }
+    for (const [foe, m] of seeing) {
+      if (m.calm || m.step || m.blink !== null) continue;
+      this.standStill();
+      this.spot = { foe, phase: "bubble", t: 0 };
+      this.game.audio.effect("spotted");
+      return;
+    }
+  }
+
+  /** The "!" for half a second, then the Opponent walks up to the tile next to the player, and its lines type in. */
+  private updateSpot(dt: number): void {
+    const s = this.spot;
+    const m = s && this.motion.get(s.foe);
+    if (!s || !m) return;
+    if (s.phase === "bubble") {
+      s.t += dt;
+      if (s.t >= BUBBLE_SECONDS) s.phase = "walk";
+      return;
+    }
+    if (m.step) {
+      if (this.advanceStep(m, dt)) this.updateSpot(0);
+      return;
+    }
+    const dir = s.foe.facing ?? "down";
+    if (Math.abs(s.foe.x - this.x) + Math.abs(s.foe.y - this.y) > 1) {
+      this.beginStep(s.foe, m, dir, WALK_SECONDS);
+      return;
+    }
+    this.spot = null;
+    this.facing = OPPOSITE[dir];
+    this.say(s.foe.says ?? [], s.foe);
+  }
+
+  /** Wandering: each Opponent's timer, steps, turns and blinks. Nothing here runs in a dialog, a spotting or an encounter. */
+  private updateFoes(dt: number, finishOnly = false): void {
+    for (const [foe, m] of this.motion) {
+      if (finishOnly && foe === this.spot?.foe) continue;
+      if (m.blink !== null) {
+        this.updateBlink(foe, m, dt);
+        if (this.spot && !finishOnly) return;
+        continue;
+      }
+      if (m.step) {
+        if (this.advanceStep(m, dt)) this.checkSight();
+        if (this.spot && !finishOnly) return;
+        continue;
+      }
+      if (finishOnly) continue;
+      const near = Math.abs(foe.x - this.x) + Math.abs(foe.y - this.y) <= BLINK_NEAR;
+      if (foe.foe === "heisenbug" && near && this.clock - m.lastBlink >= BLINK_GAP) {
+        m.blink = 0;
+        m.lastBlink = this.clock;
+        continue;
+      }
+      m.timer -= dt;
+      if (m.timer > 0) continue;
+      this.wander(foe, m);
+      this.checkSight();
+      if (this.spot) return;
+    }
+  }
+
+  private wander(foe: OfficeObject, m: Motion): void {
+    const wander = foe.foe && WANDER[foe.foe];
+    if (!wander) return;
+    m.timer = this.rng.uniform(...wander.every);
+    if (this.rng.random() < wander.step) {
+      const dir = this.rng.choice(DIRS);
+      const [dx, dy] = DELTA[dir];
+      if (this.legal(foe, foe.x + dx, foe.y + dy)) {
+        this.beginStep(foe, m, dir, wander.seconds);
+        return;
+      }
+    }
+    foe.facing = this.rng.choice(DIRS.filter((d) => d !== foe.facing));
+  }
+
+  /** Whether the Opponent may stand on a tile: free, clear of the player and START, and the office stays whole. */
+  private legal(foe: OfficeObject, x: number, y: number): boolean {
+    if (solid(x, y, this.objects) || (x === START.x && y === START.y) || (x === this.x && y === this.y)) return false;
+    if (this.moving && !this.bumping) {
+      const [dx, dy] = DELTA[this.moving];
+      if (x === this.x + dx && y === this.y + dy) return false;
+    }
+    const before = reach(this.objects);
+    const moved = { ...foe, x, y };
+    const after = reach(this.objects.map((o) => (o === foe ? moved : o)));
+    return (
+      after.tiles === before.tiles &&
+      after.readable.size === before.readable.size &&
+      [...before.readable].every((thing) => after.readable.has(thing === foe ? moved : thing))
+    );
+  }
+
+  private beginStep(foe: OfficeObject, m: Motion, dir: Dir, seconds: number): void {
+    if (foe.foe === "fork_bomb") {
+      this.copies.push({ foe, x: foe.x, y: foe.y, facing: dir, at: this.clock });
+    }
+    foe.x += DELTA[dir][0];
+    foe.y += DELTA[dir][1];
+    foe.facing = dir;
+    m.step = { dir, progress: 0, seconds };
+  }
+
+  /** Slide the step along; true when it ends. */
+  private advanceStep(m: Motion, dt: number): boolean {
+    const step = m.step;
+    if (!step) return false;
+    step.progress += dt / step.seconds;
+    if (step.progress < 1 - 1e-9) return false;
+    m.step = null;
+    return true;
+  }
+
+  /** A blink: fade out where it is, reappear far from the player, fade in. */
+  private updateBlink(foe: OfficeObject, m: Motion, dt: number): void {
+    const before = m.blink ?? 0;
+    const now = before + dt;
+    m.blink = now;
+    if (before < BLINK_HALF && now >= BLINK_HALF) this.blinkAway(foe);
+    if (now >= 2 * BLINK_HALF) {
+      m.blink = null;
+      this.checkSight();
+    }
+  }
+
+  private blinkAway(foe: OfficeObject): void {
+    const spots: [number, number][] = [];
+    for (let y = 0; y < MAP_H; y++) {
+      for (let x = 0; x < MAP_W; x++) {
+        if (Math.abs(x - this.x) + Math.abs(y - this.y) >= BLINK_FAR && !solid(x, y, this.objects)) spots.push([x, y]);
+      }
+    }
+    while (spots.length) {
+      const [x, y] = spots.splice(this.rng.int(0, spots.length - 1), 1)[0] as [number, number];
+      if (!this.legal(foe, x, y)) continue;
+      foe.x = x;
+      foe.y = y;
+      return;
+    }
+  }
+
+  private say(texts: readonly string[], thing?: OfficeObject): void {
     const pages = texts.flatMap((text) => {
       const wrapped = wrap(text, COLUMNS);
       const chunks: string[][] = [];
       for (let i = 0; i < wrapped.length; i += 2) chunks.push(wrapped.slice(i, i + 2));
       return chunks;
     });
-    this.dialog = { pages, page: 0, typed: 0, finishedAt: 0, ...(foe ? { foe } : {}) };
+    this.dialog = {
+      pages,
+      page: 0,
+      typed: 0,
+      finishedAt: 0,
+      ...(thing?.foe ? { foe: thing } : {}),
+      ...(thing?.kind === "npc" ? { npc: { thing, dir: OPPOSITE[this.facing] } } : {}),
+    };
   }
 
   /** Back from a Battle against the Opponent last met: a fixed or filed one is gone; losing reboots at the start. */
@@ -231,7 +492,19 @@ export class OverworldScene implements Scene {
     this.fadeInAt = this.clock;
     if (outcome === "won" || outcome === "caught") {
       const index = this.objects.findIndex((o) => o.foe === foe);
+      const gone = this.objects[index];
+      if (gone) this.motion.delete(gone);
       if (index >= 0) this.objects.splice(index, 1);
+    } else {
+      const left = this.objects.find((o) => o.foe === foe);
+      const m = left && this.motion.get(left);
+      if (m && left) {
+        m.calm = true;
+        m.step = null;
+        m.blink = null;
+        const wander = foe && WANDER[foe];
+        m.timer = wander ? this.rng.uniform(...wander.every) : Number.POSITIVE_INFINITY;
+      }
     }
     if (outcome === "lost") {
       this.x = START.x;
@@ -274,7 +547,7 @@ export class OverworldScene implements Scene {
       return;
     }
     const c: Command = input.command;
-    if (this.encounter) return;
+    if (this.encounter || this.spot) return;
     if (this.dialog) {
       if (c === "confirm" || c === "back") this.advance();
       return;
@@ -295,7 +568,7 @@ export class OverworldScene implements Scene {
   }
 
   private pointer({ kind, x, y }: Pointer): void {
-    if (kind === "hover" || this.encounter) return;
+    if (kind === "hover" || this.encounter || this.spot) return;
     if (this.dialog) {
       this.advance();
       return;
@@ -345,25 +618,69 @@ export class OverworldScene implements Scene {
 
     // furniture, people and the player, back to front by the row they stand on
     const p = this.position();
-    const things: { base: number; draw: () => void }[] = this.objects.map((o) => ({
-      base: (o.y + 1) * TILE + (o.kind === "npc" || o.kind === "opponent" ? 0.5 : 0),
-      draw: () => this.drawThing(fb, o, o.x * TILE - cam.x, o.y * TILE - cam.y, t),
-    }));
+    const things: { base: number; draw: () => void }[] = this.objects.map((o) => {
+      const at = this.pixelsOf(o);
+      return {
+        base: at.y + TILE + (o.kind === "npc" || o.kind === "opponent" ? 0.5 : 0),
+        draw: () => this.drawThing(fb, o, at.x - cam.x, at.y - cam.y, t),
+      };
+    });
+    for (const c of this.copies) {
+      things.push({
+        base: (c.y + 1) * TILE + 0.4,
+        draw: () =>
+          this.drawFoe(fb, c.foe, c.facing, false, c.x * TILE - cam.x, c.y * TILE - cam.y, t, { checker: true }),
+      });
+    }
     things.push({ base: p.y + TILE + 0.25, draw: () => this.drawPlayer(fb, p.x - cam.x, p.y - cam.y) });
     things.sort((a, b) => a.base - b.base);
     for (const thing of things) thing.draw();
 
+    if (this.spot?.phase === "bubble") {
+      const at = this.pixelsOf(this.spot.foe);
+      drawBubble(fb, at.x - cam.x + TILE / 2 - 4, at.y - cam.y - 14);
+    }
     if (this.dialog) this.drawDialog(fb, this.dialog);
     if (this.encounter) drawFlashes(fb, this.clock - this.encounter.at);
     const fading = (this.clock - this.fadeInAt) / FADE_IN_SECONDS;
     if (fading < 1) tintRect(fb, 0, 0, fb.width, fb.height, BLACK, 1 - fading);
   }
 
+  /** Where a thing's top-left is in map pixels: an Opponent mid-step is still sliding in from the tile it left. */
+  private pixelsOf(o: OfficeObject): { x: number; y: number } {
+    const step = this.motion.get(o)?.step;
+    const back = step ? (1 - step.progress) * TILE : 0;
+    const [dx, dy] = step ? DELTA[step.dir] : [0, 0];
+    return { x: o.x * TILE - dx * back, y: o.y * TILE - dy * back };
+  }
+
+  private drawFoe(
+    fb: Framebuffer,
+    o: OfficeObject,
+    dir: Dir,
+    stepping: boolean,
+    x: number,
+    y: number,
+    t: number,
+    options: BlitOptions = {},
+  ): void {
+    const sheet = this.game.sheets.office_foes;
+    const name = foeFrame(o.foe ?? "", dir, stepping, t);
+    blit(fb, frame(sheet, name), x + 8 - sheet.anchor[0], y + TILE - sheet.anchor[1], {
+      flip: dir === "right",
+      ...options,
+    });
+  }
+
   private drawThing(fb: Framebuffer, o: OfficeObject, x: number, y: number, t: number): void {
     if (o.kind === "opponent") {
-      const sheet = this.game.sheets.office_foes;
-      const name = Math.floor(t / 0.4) % 2 ? `${o.foe}-2` : (o.foe ?? "");
-      blit(fb, frame(sheet, name), x + 8 - sheet.anchor[0], y + TILE - sheet.anchor[1]);
+      const m = this.motion.get(o);
+      const blink = m?.blink ?? null;
+      // a blink: dithered, gone for the last 0.1 s before it moves, dithered again for its first 0.2 s back
+      if (blink !== null && blink >= BLINK_HALF - 0.1 && blink < BLINK_HALF) return;
+      const dither = blink !== null && blink < 2 * BLINK_HALF - 0.1;
+      const stepping = !!m?.step && m.step.progress < 0.5;
+      this.drawFoe(fb, o, o.facing ?? "down", stepping, x, y, t, dither ? { checker: true } : {});
       return;
     }
     if (o.kind !== "npc") {
@@ -372,7 +689,12 @@ export class OverworldScene implements Scene {
     }
     const sheet = this.game.sheets.coworkers;
     const name = o.variant ?? "";
-    blit(fb, frame(sheet, npcFrame(name, t)), x + 8 - sheet.anchor[0], y + TILE - sheet.anchor[1], { flip: o.flip });
+    const dir = this.dialog?.npc?.thing === o ? this.dialog.npc.dir : null;
+    // facing the player overrides the NPC's own mirroring: the talking frames are picked for the exact side
+    const talk = dir && talkFrame(name, dir);
+    blit(fb, frame(sheet, talk ? talk.name : npcFrame(name, t)), x + 8 - sheet.anchor[0], y + TILE - sheet.anchor[1], {
+      flip: talk ? talk.flip : o.flip,
+    });
   }
 
   private drawPlayer(fb: Framebuffer, x: number, y: number): void {
@@ -415,4 +737,36 @@ export function npcFrame(name: string, t: number): string {
   if (name === "sec") return t % 3.5 < 0.15 ? "sec-blink" : "sec";
   if (name === "intern") return t % 4.5 < 0.8 ? "intern-sip" : "intern";
   return name;
+}
+
+/** An Opponent's frame: down is the plain name, right mirrors left; the first half of a step has its own. */
+export function foeFrame(id: string, dir: Dir, stepping: boolean, t: number): string {
+  const side = dir === "right" ? "left" : dir;
+  if (stepping) return `${id}-${side}-step`;
+  const base = side === "down" ? id : `${id}-${side}`;
+  return Math.floor(t / 0.4) % 2 ? `${base}-2` : base;
+}
+
+/** The security engineer and the intern turn to the player while they talk (the developer never looks up). */
+export function talkFrame(name: string, dir: Dir): { name: string; flip: boolean } | null {
+  const flip = dir === "right";
+  if (name === "sec") return { name: dir === "down" ? "sec" : dir === "up" ? "sec-up" : "sec-left", flip };
+  if (name === "intern") return { name: dir === "up" || dir === "down" ? `intern-${dir}` : "intern", flip };
+  return null;
+}
+
+/** A Gen 3 emotion bubble: white with a black rim, a red "!" and a tail. */
+function drawBubble(fb: Framebuffer, x: number, y: number): void {
+  const rx = Math.round(x);
+  const ry = Math.round(y);
+  fillRect(fb, rx + 1, ry, 7, 1, BLACK);
+  fillRect(fb, rx + 1, ry + 8, 7, 1, BLACK);
+  fillRect(fb, rx, ry + 1, 1, 7, BLACK);
+  fillRect(fb, rx + 8, ry + 1, 1, 7, BLACK);
+  fillRect(fb, rx + 1, ry + 1, 7, 7, PURE_WHITE);
+  fillRect(fb, rx + 3, ry + 9, 3, 1, BLACK);
+  fillRect(fb, rx + 4, ry + 9, 1, 1, PURE_WHITE);
+  fillRect(fb, rx + 4, ry + 10, 1, 1, BLACK);
+  fillRect(fb, rx + 4, ry + 2, 1, 3, BUBBLE_RED);
+  fillRect(fb, rx + 4, ry + 6, 1, 1, BUBBLE_RED);
 }

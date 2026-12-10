@@ -3,6 +3,15 @@ import type { Random } from "../rng";
 
 /** The office the overworld experiment walks around in: the floor plan, the furniture, and what everything says. */
 
+export type Dir = "up" | "down" | "left" | "right";
+export const DIRS: readonly Dir[] = ["up", "down", "left", "right"];
+export const DELTA: Record<Dir, readonly [number, number]> = {
+  up: [0, -1],
+  down: [0, 1],
+  left: [-1, 0],
+  right: [1, 0],
+};
+
 /**
  * The floor plan, a tile per character: `#` the dark border, `W` wall face, `.` carpet, `:` meeting-room carpet,
  * `,` kitchen floor, `g` glass partition. Furniture stands on it (OBJECTS).
@@ -90,6 +99,8 @@ export interface OfficeObject {
   foe?: OpponentId;
   /** Mirror it (an NPC facing right). */
   flip?: boolean;
+  /** Which way an Opponent faces, and so looks. */
+  facing?: Dir;
   /** What pressing confirm while facing it says: one entry per page. */
   says?: readonly string[];
 }
@@ -270,11 +281,12 @@ export function placeFoes(rng: Random, base: readonly OfficeObject[] = OBJECTS):
     const spots = floor.filter(([x, y]) => !solid(x, y, placed));
     while (spots.length) {
       const [x, y] = spots.splice(rng.int(0, spots.length - 1), 1)[0] as [number, number];
-      const candidate = [...placed, { ...foe, x, y }];
+      const facing = rng.choice(DIRS);
+      const candidate = [...placed, { ...foe, x, y, facing }];
       const after = reach(candidate);
       const keepsAll = [...before.readable].every((thing) => after.readable.has(thing));
       if (after.tiles === before.tiles - 1 && keepsAll && after.readable.size === before.readable.size + 1) {
-        placed.push({ ...foe, x, y });
+        placed.push({ ...foe, x, y, facing });
         break;
       }
     }

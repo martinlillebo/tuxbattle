@@ -39,6 +39,7 @@ async function open(): Promise<Game> {
   const game = await headlessGame({ overworld: true });
   const o = office(game);
   o.objects.splice(0, o.objects.length, ...o.objects.filter((thing) => !thing.foe));
+  o.motion.clear();
   return game;
 }
 

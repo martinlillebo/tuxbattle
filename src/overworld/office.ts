@@ -1,4 +1,5 @@
 import type { OpponentId } from "../content";
+import type { Random } from "../rng";
 
 /** The office the overworld experiment walks around in: the floor plan, the furniture, and what everything says. */
 
@@ -201,40 +202,111 @@ export const OBJECTS: readonly OfficeObject[] = [
   { kind: "sofa", x: 19, y: 15, says: ["Someone on call slept here.", "The pager is still warm."] },
   { kind: "plant", x: 24, y: 16, says: ["A cactus. Low maintenance. Unlike the cluster."] },
 
-  // trouble in production, loose in the office
-  { kind: "opponent", x: 11, y: 7, foe: "bug", says: ["Something skitters between the desks.", "It's a BUG!"] },
+  // more green
+  { kind: "plant", x: 4, y: 3, variant: "tall", says: ["A snake plant. It survived the last reorg."] },
+  { kind: "plant", x: 7, y: 3, variant: "fern", says: ["A fern. Its SLO is 99.9% green."] },
+  { kind: "plant", x: 11, y: 3, says: ["A monstera. More holes in its leaves than in the firewall."] },
   {
-    kind: "opponent",
-    x: 23,
-    y: 6,
-    foe: "heisenbug",
-    says: ["Something was here a second ago.", "Look again: a HEISENBUG!"],
+    kind: "plant",
+    x: 1,
+    y: 7,
+    variant: "fern",
+    says: ["A spider plant. It has spawned more children than the fork bomb."],
   },
+  { kind: "plant", x: 7, y: 5, variant: "tall", says: ["A yucca. Nobody planted it. Nobody dares remove it."] },
+  { kind: "plant", x: 8, y: 9, says: ["A rubber plant. Not to be confused with the rubber duck."] },
+  { kind: "plant", x: 1, y: 10, variant: "tall", says: ["A bamboo. It grows faster than the backlog."] },
+  { kind: "plant", x: 5, y: 16, variant: "fern", says: ["A peace lily. The only peace on this floor."] },
+  { kind: "plant", x: 10, y: 16, says: ["A fiddle-leaf fig. It dropped three leaves after the last migration."] },
+  { kind: "plant", x: 16, y: 16, variant: "tall", says: ["A succulent. Watered once a quarter, like the DR test."] },
   {
-    kind: "opponent",
-    x: 23,
-    y: 14,
-    foe: "fork_bomb",
-    says: [":(){ :|:& };: is scrawled on the fridge.", "A FORK BOMB!"],
-  },
-  {
-    kind: "opponent",
-    x: 3,
-    y: 12,
-    foe: "expired_cert",
-    says: ["The printer's web panel throws a warning.", "An EXPIRED CERT!"],
-  },
-  {
-    kind: "opponent",
-    x: 15,
+    kind: "plant",
+    x: 18,
     y: 3,
+    variant: "fern",
+    says: ["A fern in the meeting room. It has sat through every standup."],
+  },
+  { kind: "plant", x: 18, y: 7, variant: "tall", says: ["A palm. The meeting room's only fan of the 'quick sync'."] },
+];
+
+/** The Opponents loose in the office; each visit puts them somewhere new (`placeFoes`). */
+export const FOES: readonly Omit<OfficeObject, "x" | "y">[] = [
+  { kind: "opponent", foe: "bug", says: ["Something skitters between your feet.", "It's a BUG!"] },
+  { kind: "opponent", foe: "heisenbug", says: ["Something was here a second ago.", "Look again: a HEISENBUG!"] },
+  { kind: "opponent", foe: "fork_bomb", says: ["One of them. No, two. No, four...", "A FORK BOMB!"] },
+  {
+    kind: "opponent",
+    foe: "expired_cert",
+    says: ["Something waves a yellowed certificate.", "notAfter: yesterday. An EXPIRED CERT!"],
+  },
+  {
+    kind: "opponent",
     foe: "unpatched_server",
-    says: ["A beige tower blocks the server room.", "up 3141 days. It hasn't been patched once."],
+    says: ["A beige tower hums in your way.", "up 3141 days. It hasn't been patched once."],
   },
 ];
 
 /** Where the player starts, and facing which way. */
 export const START = { x: 8, y: 7 } as const;
+
+/** Opponents keep at least this many steps from the start. */
+const START_GAP = 3;
+
+/**
+ * Every object the player can read from somewhere reachable, and how many tiles are reachable: walking from the
+ * start, facing each way.
+ */
+export function reach(objects: readonly OfficeObject[]): { tiles: number; readable: Set<OfficeObject> } {
+  const seen = new Set<number>([START.y * MAP_W + START.x]);
+  const queue: [number, number][] = [[START.x, START.y]];
+  const readable = new Set<OfficeObject>();
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = queue[i] as [number, number];
+    for (const [dx, dy] of [
+      [0, -1],
+      [0, 1],
+      [-1, 0],
+      [1, 0],
+    ] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (solid(nx, ny, objects)) {
+        const thing = lookAt(nx, ny, objects);
+        if (thing) readable.add(thing);
+      } else if (!seen.has(ny * MAP_W + nx)) {
+        seen.add(ny * MAP_W + nx);
+        queue.push([nx, ny]);
+      }
+    }
+  }
+  return { tiles: seen.size, readable };
+}
+
+/** The office with the Opponents put on random free floor, so that nothing gets walled off: every thing stays readable. */
+export function placeFoes(rng: Random, base: readonly OfficeObject[] = OBJECTS): OfficeObject[] {
+  const placed = [...base];
+  const floor: [number, number][] = [];
+  for (let y = 0; y < MAP_H; y++) {
+    for (let x = 0; x < MAP_W; x++) {
+      if (!solid(x, y, base) && Math.abs(x - START.x) + Math.abs(y - START.y) >= START_GAP) floor.push([x, y]);
+    }
+  }
+  for (const foe of FOES) {
+    const before = reach(placed);
+    const spots = floor.filter(([x, y]) => !solid(x, y, placed));
+    while (spots.length) {
+      const [x, y] = spots.splice(rng.int(0, spots.length - 1), 1)[0] as [number, number];
+      const candidate = [...placed, { ...foe, x, y }];
+      const after = reach(candidate);
+      const keepsAll = [...before.readable].every((thing) => after.readable.has(thing));
+      if (after.tiles === before.tiles - 1 && keepsAll && after.readable.size === before.readable.size + 1) {
+        placed.push({ ...foe, x, y });
+        break;
+      }
+    }
+  }
+  return placed;
+}
 
 export function tileAt(x: number, y: number): string {
   return PLAN[y]?.[x] ?? "#";

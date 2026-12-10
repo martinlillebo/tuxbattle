@@ -11,9 +11,10 @@ import type { Game, Scene } from "../game";
 import type { Command, Input, Pointer } from "../input";
 import { CHARS_PER_SECOND } from "../menu";
 import type { Outcome } from "../model";
-import { lookAt, MAP_H, MAP_W, OBJECTS, type OfficeObject, START, solid, tileAt } from "../overworld/office";
+import { lookAt, MAP_H, MAP_W, type OfficeObject, placeFoes, START, solid, tileAt } from "../overworld/office";
 import { drawObject, drawTile, TILE } from "../overworld/tiles";
 import { BLACK, DARK_TEXT, PURE_WHITE } from "../palette";
+import type { Random } from "../rng";
 import { frame } from "../sprites";
 
 export type Dir = "up" | "down" | "left" | "right";
@@ -73,7 +74,7 @@ export class OverworldScene implements Scene {
   turning = 0;
   dialog: Dialog | null = null;
   /** Furniture, people and the Opponents still loose. */
-  readonly objects: OfficeObject[] = [...OBJECTS];
+  readonly objects: OfficeObject[];
   /** An Opponent's Battle about to start, and when the flashes began. */
   encounter: { foe: OfficeObject; at: number } | null = null;
   /** The tile a tap asked to walk to. */
@@ -86,7 +87,10 @@ export class OverworldScene implements Scene {
   constructor(
     private readonly game: Game,
     readonly responder: ResponderId,
-  ) {}
+    rng: Random,
+  ) {
+    this.objects = placeFoes(rng);
+  }
 
   update(dt: number): void {
     this.clock += dt;

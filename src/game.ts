@@ -60,6 +60,8 @@ export interface GameOptions {
   arenaRng?: Random;
   /** The overworld experiment (`?overworld`): after choosing the Responder, walk around the office instead of fighting. */
   overworld?: boolean;
+  /** Where the Opponents stand in the office; apart from `rng`, like `arenaRng`. */
+  officeRng?: Random;
 }
 
 export class Game {
@@ -82,6 +84,7 @@ export class Game {
   arenaShowing = 0;
   private readonly storage: SettingsStorage | undefined;
   private readonly arenaRng: Random;
+  private readonly officeRng: Random;
   /** A press waiting to cling: the effect count when it came, or undefined. */
   private clickedAt: number | undefined;
 
@@ -96,6 +99,7 @@ export class Game {
     this.storage = options.storage;
     this.settings = options.settings ?? (this.storage ? loadSettings(this.storage) : { ...DEFAULT_SETTINGS });
     this.arenaRng = options.arenaRng ?? new SeededRandom();
+    this.officeRng = options.officeRng ?? new SeededRandom();
     this.scene = options.title === false ? this.nextScene() : new TitleScene(this);
   }
 
@@ -122,7 +126,7 @@ export class Game {
 
   private overworldScene(responder: ResponderId): OverworldScene {
     this.audio.music(0);
-    return new OverworldScene(this, responder);
+    return new OverworldScene(this, responder, this.officeRng);
   }
 
   /** Meeting an Opponent in the office: fight it, then come back. */

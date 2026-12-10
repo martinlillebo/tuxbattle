@@ -1,7 +1,9 @@
 /** Furniture and wall things of the office, drawn by code. (x, y) is a footprint's top-left. */
-import { drawTiny, fillEllipse, fillRect, hex, hline, mix, strokeRect, vline } from "../draw";
-import type { Color, Framebuffer } from "../framebuffer";
+import { drawTiny, fillEllipse, fillRect, hex, hline, isOpaque, mix, strokeRect, TRANSPARENT, vline } from "../draw";
+import { type Color, Framebuffer } from "../framebuffer";
 import type { OfficeObject } from "./office";
+
+const TILE = 16;
 
 const c = hex;
 const OUT = c("#2a2236");
@@ -91,20 +93,112 @@ function desk(fb: Framebuffer, o: OfficeObject, x: number, y: number, t: number)
   }
 }
 
-function plant(fb: Framebuffer, x: number, y: number): void {
-  const g1 = c("#2c8c3c");
-  const g2 = c("#58c858");
-  const g3 = c("#1c5c30");
-  fillEllipse(fb, x + 5, y + 2, 3.5, 5, g1);
-  fillEllipse(fb, x + 11, y + 2, 3.5, 5, g1);
-  fillEllipse(fb, x + 8, y - 4, 4, 7, g1);
-  fillEllipse(fb, x + 8, y - 4, 2, 5, g2);
-  fillEllipse(fb, x + 4, y + 3, 2, 2, g2);
-  dot(fb, x + 8, y + 1, g3);
-  dot(fb, x + 11, y + 3, g3);
-  box(fb, x + 4, y + 8, 8, 7, c("#c8683c"));
-  hline(fb, x + 4, y + 8, 8, c("#e08850"));
-  hline(fb, x + 5, y + 9, 6, c("#4c3020"));
+const LEAF = c("#2c9c40");
+const LEAF_LIGHT = c("#68d460");
+const LEAF_DARK = c("#1c6a34");
+const LEAF_EDGE = c("#123a22");
+/** Foliage is drawn here first, its footprint's top at row FOLIAGE_TOP, then sheared into place by the wind. */
+const FOLIAGE_TOP = 16;
+const foliage = new Framebuffer(TILE, FOLIAGE_TOP + TILE);
+const POT_TOP = 8;
+
+/** A round leafy bush: a monstera, a rubber plant. */
+function bush(f: Framebuffer, y: number): void {
+  fillEllipse(f, 5, y + 2, 3.5, 5, LEAF);
+  fillEllipse(f, 11, y + 2, 3.5, 5, LEAF);
+  fillEllipse(f, 8, y - 4, 4, 7, LEAF);
+  fillEllipse(f, 8, y - 5, 2, 4, LEAF_LIGHT);
+  fillEllipse(f, 4, y + 2, 2, 2, LEAF_LIGHT);
+  fillEllipse(f, 11, y + 1, 1.5, 2, LEAF_LIGHT);
+  dot(f, 8, y + 1, LEAF_DARK);
+  dot(f, 11, y + 4, LEAF_DARK);
+  dot(f, 6, y - 1, LEAF_DARK);
+}
+
+/** Upright blades: a snake plant, bamboo, a yucca. */
+function blades(f: Framebuffer, y: number): void {
+  const blade = (bx: number, h: number, lean: number) => {
+    for (let i = 0; i < h; i++) {
+      const px = bx + Math.round((lean * i) / h);
+      const w = i < h - 2 ? 2 : 1;
+      fillRect(f, px, y + POT_TOP - i, w, 1, LEAF);
+      if (w === 2) dot(f, px, y + POT_TOP - i, i % 4 === 1 ? LEAF_DARK : LEAF_LIGHT);
+    }
+  };
+  blade(4, 13, -2);
+  blade(10, 14, 2);
+  blade(6, 19, -1);
+  blade(8, 17, 1);
+  blade(7, 10, 0);
+}
+
+/** Arching fronds: a fern, a spider plant, a palm. */
+function fronds(f: Framebuffer, y: number): void {
+  const frond = (dir: number, reach: number, rise: number) => {
+    for (let i = 0; i <= reach; i++) {
+      const px = 8 + dir * i;
+      const py = Math.round(y + POT_TOP - 1 - rise * Math.sin((Math.PI * i) / (reach * 1.3)));
+      dot(f, px, py, LEAF);
+      if (i % 2 === 0 && i > 1) {
+        dot(f, px, py - 1, LEAF_LIGHT);
+        dot(f, px, py + 1, LEAF_DARK);
+      }
+    }
+  };
+  frond(-1, 7, 9);
+  frond(1, 7, 9);
+  frond(-1, 5, 13);
+  frond(1, 5, 13);
+  for (let i = 0; i < 12; i++)
+    dot(f, 8 + (i % 2 ? 0 : -1 + (i % 4 === 0 ? 2 : 0)), y + POT_TOP - 1 - i, i % 3 ? LEAF : LEAF_LIGHT);
+}
+
+/** How far the wind bends a plant's top this moment: a wave rolling across the room in gusts, -1 to 1. */
+export function windAt(mapX: number, t: number): number {
+  const gust = 0.55 + 0.45 * Math.sin(t * 0.6 - mapX * 0.15);
+  return Math.sin(t * 2.2 - mapX * 0.5) * gust;
+}
+
+/** A potted plant whose leaves sway in the wind, bending more the higher they are; the pot stays put. */
+function plant(fb: Framebuffer, o: OfficeObject, x: number, y: number, t: number): void {
+  foliage.fill(TRANSPARENT);
+  const shape = o.variant === "tall" ? blades : o.variant === "fern" ? fronds : bush;
+  shape(foliage, FOLIAGE_TOP);
+  outline(foliage, LEAF_EDGE);
+  const sway = windAt(o.x, t) * (o.variant === "bush" || !o.variant ? 1.5 : 2.2);
+  const base = FOLIAGE_TOP + POT_TOP;
+  for (let r = 0; r < foliage.height; r++) {
+    const lean = r < base ? Math.round((sway * (base - r)) / base) : 0;
+    for (let px = 0; px < foliage.width; px++) {
+      const color = foliage.get(px, r);
+      if (isOpaque(color)) fb.set(x + px + lean, y - FOLIAGE_TOP + r, color);
+    }
+  }
+  box(fb, x + 4, y + POT_TOP, 8, 7, c("#c8683c"));
+  hline(fb, x + 4, y + POT_TOP, 8, c("#e08850"));
+  hline(fb, x + 5, y + POT_TOP + 1, 6, c("#4c3020"));
+}
+
+/** A dark edge around everything opaque, Gen 3 style. */
+function outline(f: Framebuffer, color: Color): void {
+  const edge: number[] = [];
+  for (let y = 0; y < f.height; y++) {
+    for (let x = 0; x < f.width; x++) {
+      if (isOpaque(f.get(x, y))) continue;
+      const near = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].some(([dx, dy]) => {
+        const nx = x + (dx ?? 0);
+        const ny = y + (dy ?? 0);
+        return nx >= 0 && ny >= 0 && nx < f.width && ny < f.height && isOpaque(f.get(nx, ny));
+      });
+      if (near) edge.push(y * f.width + x);
+    }
+  }
+  for (const i of edge) f.pixels[i] = color;
 }
 
 function rack(fb: Framebuffer, x: number, y: number, t: number): void {
@@ -394,7 +488,7 @@ export function drawObject(fb: Framebuffer, o: OfficeObject, x: number, y: numbe
       desk(fb, o, x, y, t);
       break;
     case "plant":
-      plant(fb, x, y);
+      plant(fb, o, x, y, t);
       break;
     case "rack":
       rack(fb, x, y, t);

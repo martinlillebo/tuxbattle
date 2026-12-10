@@ -1,11 +1,12 @@
 import { expect, test } from "bun:test";
-import { CHOOSER_OPPONENTS } from "../src/content";
+import { CHOOSER_OPPONENTS, type OpponentId } from "../src/content";
 import type { Game } from "../src/game";
 import type { Command } from "../src/input";
-import { OBJECTS, objectAt, PLAN, START, solid } from "../src/overworld/office";
+import { OBJECTS, objectAt, PLAN, placeFoes, reach, START, solid } from "../src/overworld/office";
+import { SeededRandom } from "../src/rng";
 import { BattleScene } from "../src/scenes/battle";
 import { ChooserScene } from "../src/scenes/chooser";
-import { ENCOUNTER_SECONDS, OverworldScene, TURN_SECONDS, WALK_SECONDS } from "../src/scenes/overworld";
+import { type Dir, ENCOUNTER_SECONDS, OverworldScene, TURN_SECONDS, WALK_SECONDS } from "../src/scenes/overworld";
 import { advance, FRAME, headlessGame } from "../tools/headless";
 
 function office(game: Game): OverworldScene {
@@ -26,7 +27,13 @@ function stop(game: Game): void {
   advance(game, 1);
 }
 
-const open = () => headlessGame({ overworld: true });
+/** The office with the Opponents cleared away, so they don't stand in the way of walking tests. */
+async function open(): Promise<Game> {
+  const game = await headlessGame({ overworld: true });
+  const o = office(game);
+  o.objects.splice(0, o.objects.length, ...o.objects.filter((thing) => !thing.foe));
+  return game;
+}
 
 test("?overworld: choosing the Responder walks into the office instead of the Opponent step", async () => {
   const game = await headlessGame({ overworld: true, responder: undefined });
@@ -127,14 +134,30 @@ function readAll(game: Game): void {
   }
 }
 
+/** Put the player on a free tile beside an Opponent, facing it; returns where it stands. */
+function faceFoe(o: OverworldScene, id: OpponentId): { x: number; y: number } {
+  const foe = o.objects.find((thing) => thing.foe === id);
+  if (!foe) throw new Error(`no ${id} in the office`);
+  const sides: [Dir, number, number][] = [
+    ["up", 0, 1],
+    ["down", 0, -1],
+    ["left", 1, 0],
+    ["right", -1, 0],
+  ];
+  const side = sides.find(([, dx, dy]) => !solid(foe.x + dx, foe.y + dy, o.objects));
+  if (!side) throw new Error(`${id} is walled in`);
+  o.x = foe.x + side[1];
+  o.y = foe.y + side[2];
+  o.facing = side[0];
+  return { x: foe.x, y: foe.y };
+}
+
+const seeded = (seed: number) => headlessGame({ overworld: true, officeRng: new SeededRandom(seed) });
+
 test("Space on an Opponent reads its lines, flashes, and starts its Battle; winning clears it from the office", async () => {
-  const game = await open();
+  const game = await seeded(1);
   const o = office(game);
-  // the Bug stands at (11, 7): walk right to (10, 7), facing it
-  hold(game, "right", TURN_SECONDS + WALK_SECONDS + FRAME);
-  stop(game);
-  expect([o.x, o.y, o.facing]).toEqual([10, 7, "right"]);
-  expect(objectAt(11, 7, o.objects)?.foe).toBe("bug");
+  const at = faceFoe(o, "bug");
 
   readAll(game);
   expect(o.encounter?.foe.foe).toBe("bug");
@@ -148,24 +171,39 @@ test("Space on an Opponent reads its lines, flashes, and starts its Battle; winn
   game.newBattle();
   expect(game.scene).toBe(o);
   expect(o.dialog?.pages[0]?.[0]).toContain("BUG is fixed");
-  expect(objectAt(11, 7, o.objects)).toBeUndefined();
-  expect(objectAt(11, 7)?.foe).toBe("bug");
+  expect(objectAt(at.x, at.y, o.objects)).toBeUndefined();
 });
 
 test("losing in the office reboots at the start; the Opponent stays", async () => {
-  const game = await open();
+  const game = await seeded(2);
   const o = office(game);
-  hold(game, "right", TURN_SECONDS + WALK_SECONDS + FRAME);
-  stop(game);
+  const at = faceFoe(o, "fork_bomb");
   readAll(game);
   advance(game, ENCOUNTER_SECONDS + FRAME);
   (game.scene as BattleScene).battle.outcome = "lost";
   game.newBattle();
   expect([o.x, o.y]).toEqual([START.x, START.y]);
-  expect(objectAt(11, 7, o.objects)?.foe).toBe("bug");
+  expect(objectAt(at.x, at.y, o.objects)?.foe).toBe("fork_bomb");
 });
 
-test("every Opponent in play is loose in the office, once", () => {
-  const foes = OBJECTS.flatMap((thing) => (thing.foe ? [thing.foe] : []));
-  expect([...foes].sort()).toEqual([...CHOOSER_OPPONENTS].sort());
+test("the office alone: every tile connected, everything readable", () => {
+  const { readable } = reach(OBJECTS);
+  expect(OBJECTS.filter((thing) => thing.says && !readable.has(thing))).toEqual([]);
+});
+
+test("each visit puts every Opponent somewhere new, once, walling nothing off", () => {
+  const spots = new Set<string>();
+  for (let seed = 0; seed < 40; seed++) {
+    const objects = placeFoes(new SeededRandom(seed));
+    const foes = objects.filter((thing) => thing.foe);
+    expect(foes.map((f) => f.foe).sort()).toEqual([...CHOOSER_OPPONENTS].sort());
+    const { readable, tiles } = reach(objects);
+    expect(objects.filter((thing) => thing.says && !readable.has(thing))).toEqual([]);
+    expect(tiles).toBe(reach(OBJECTS).tiles - foes.length);
+    for (const f of foes) {
+      expect(Math.abs(f.x - START.x) + Math.abs(f.y - START.y)).toBeGreaterThanOrEqual(3);
+      spots.add(`${f.foe}@${f.x},${f.y}`);
+    }
+  }
+  expect(spots.size).toBeGreaterThan(150);
 });

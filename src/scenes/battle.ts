@@ -590,9 +590,12 @@ export class BattleScene implements Scene {
       f.platformDx.RESPONDER = far * k;
     };
     slide(0);
-    yield* tween(0.45, (p) => {
-      f.blinds = 1 - p;
-    });
+    // met in the office, the encounter's fade to black already opened the Battle
+    if (this.game.office) f.blinds = 0;
+    else
+      yield* tween(0.45, (p) => {
+        f.blinds = 1 - p;
+      });
     yield* tween(1.0, slide);
     foe.dx = 0;
     const appeared = shoutNames(this.battle.intro, [this.battle.opponent.name]);

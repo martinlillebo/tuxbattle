@@ -30,6 +30,8 @@ const BUMP_SECONDS = 0.4;
 export const TURN_SECONDS = 0.1;
 /** From an Opponent's lines closing to the Battle: two white flashes, then a fade to black. */
 export const ENCOUNTER_SECONDS = 0.7;
+/** Back from a Battle, the office fades in from black. */
+export const FADE_IN_SECONDS = 0.4;
 
 /** The player is drawn at this tile of the 15×10-tile screen, unless the map's edge stops the camera. */
 const VIEW_X = 7;
@@ -79,6 +81,8 @@ export class OverworldScene implements Scene {
   encounter: { foe: OfficeObject; at: number } | null = null;
   /** The tile a tap asked to walk to. */
   target: { x: number; y: number } | null = null;
+  /** When the office last came back from a Battle, for the fade in. */
+  fadeInAt = Number.NEGATIVE_INFINITY;
   /** The direction pressed last, which wins while several are held. */
   private lastDir: Dir | null = null;
   /** Whether a step just ended, so a new direction walks on without turning first. */
@@ -224,6 +228,7 @@ export class OverworldScene implements Scene {
   /** Back from a Battle against the Opponent last met: a fixed or filed one is gone; losing reboots at the start. */
   afterBattle(foe: OpponentId, outcome: Outcome | null): void {
     this.standStill();
+    this.fadeInAt = this.clock;
     if (outcome === "won" || outcome === "caught") {
       const index = this.objects.findIndex((o) => o.foe === foe);
       if (index >= 0) this.objects.splice(index, 1);
@@ -350,6 +355,8 @@ export class OverworldScene implements Scene {
 
     if (this.dialog) this.drawDialog(fb, this.dialog);
     if (this.encounter) drawFlashes(fb, this.clock - this.encounter.at);
+    const fading = (this.clock - this.fadeInAt) / FADE_IN_SECONDS;
+    if (fading < 1) tintRect(fb, 0, 0, fb.width, fb.height, BLACK, 1 - fading);
   }
 
   private drawThing(fb: Framebuffer, o: OfficeObject, x: number, y: number, t: number): void {

@@ -6,8 +6,15 @@ import { OBJECTS, objectAt, PLAN, placeFoes, reach, START, solid } from "../src/
 import { SeededRandom } from "../src/rng";
 import { BattleScene } from "../src/scenes/battle";
 import { ChooserScene } from "../src/scenes/chooser";
-import { type Dir, ENCOUNTER_SECONDS, OverworldScene, TURN_SECONDS, WALK_SECONDS } from "../src/scenes/overworld";
-import { advance, FRAME, headlessGame } from "../tools/headless";
+import {
+  type Dir,
+  ENCOUNTER_SECONDS,
+  FADE_IN_SECONDS,
+  OverworldScene,
+  TURN_SECONDS,
+  WALK_SECONDS,
+} from "../src/scenes/overworld";
+import { advance, FRAME, headlessGame, render } from "../tools/headless";
 
 function office(game: Game): OverworldScene {
   if (!(game.scene instanceof OverworldScene)) throw new Error("not in the office");
@@ -206,4 +213,27 @@ test("each visit puts every Opponent somewhere new, once, walling nothing off", 
     }
   }
   expect(spots.size).toBeGreaterThan(150);
+});
+
+test("an office Battle opens without the blinds, and the office fades back in from black", async () => {
+  const game = await headlessGame({ overworld: true, officeRng: new SeededRandom(3), instant: false });
+  const o = office(game);
+  faceFoe(o, "heisenbug");
+  readAll(game);
+  advance(game, ENCOUNTER_SECONDS + FRAME);
+  const scene = game.scene as BattleScene;
+  advance(game, FRAME);
+  expect(scene.field.blinds).toBe(0);
+
+  scene.battle.outcome = "fled";
+  game.newBattle();
+  const brightness = () => {
+    const px = render(game).pixels;
+    let sum = 0;
+    for (const c of px) sum += (c & 0xff) + ((c >> 8) & 0xff) + ((c >> 16) & 0xff);
+    return sum;
+  };
+  const dark = brightness();
+  advance(game, FADE_IN_SECONDS + FRAME);
+  expect(dark).toBeLessThan(brightness() / 4);
 });

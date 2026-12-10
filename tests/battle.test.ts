@@ -1,6 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { Battle } from "../src/battle";
-import { BAGS, COMBATANTS, ITEMS, MOVES, type MoveId, OPPONENT_IDS, RUN_MESSAGES } from "../src/content";
+import {
+  BAGS,
+  COMBATANTS,
+  ITEMS,
+  MOVES,
+  type MoveId,
+  OPPONENT_IDS,
+  type OpponentId,
+  RUN_MESSAGES,
+} from "../src/content";
 import { type BattleEvent, MAX_STAGE, type Move } from "../src/model";
 import { SeededRandom } from "../src/rng";
 import { FixedRandom } from "./support";
@@ -160,6 +169,86 @@ describe("rules", () => {
     expect(names()).toEqual(new Set(["Phishing"]));
     b.opponent.stages.attack = 1;
     expect(names().has("Fork")).toBe(true);
+  });
+
+  describe("the weighted pick", () => {
+    const { cannot_reproduce, untrusted, fork, invoice_exe } = MOVES;
+    /** The Move picked for a given draw, against a Battle where the signature's condition holds or not. */
+    const pick = (opponent: OpponentId, draw: number, setup: (b: Battle) => void) => {
+      const b = new Battle({ rng: new FixedRandom(draw), opponent });
+      setup(b);
+      return b.chooseOpponentMove().id;
+    };
+    // Each signature is its Opponent's first Move. With four Moves, uniform draws pick the first below 0.25. Signature first, weight W: it covers W/(W+3).
+    const justAbove = 0.25 + 0.01;
+    const lowHp = (c: { hp: number; maxHp: number }) => {
+      c.hp = Math.floor(c.maxHp * 0.3);
+    };
+
+    test("Heisenbug favours Cannot reproduce at half HP or less", () => {
+      expect(pick("heisenbug", justAbove, () => {})).not.toBe(cannot_reproduce.id);
+      expect(pick("heisenbug", justAbove, (b) => lowHp(b.opponent))).toBe(cannot_reproduce.id);
+    });
+
+    test("Expired Cert favours Untrusted until the Responder's Attack is lowered", () => {
+      expect(pick("expired_cert", justAbove, () => {})).toBe(untrusted.id);
+      expect(pick("expired_cert", justAbove, (b) => (b.responder.stages.attack = -1))).not.toBe(untrusted.id);
+    });
+
+    test("Fork Bomb favours Fork on its first two Moves only", () => {
+      expect(pick("fork_bomb", justAbove, () => {})).toBe(fork.id);
+      expect(
+        pick("fork_bomb", justAbove, (b) => {
+          b.opponentMovesUsed = 2;
+        }),
+      ).not.toBe(fork.id);
+    });
+
+    test("the Opponent's Moves are counted", () => {
+      const b = new Battle({ rng: new FixedRandom(0.5), opponent: "fork_bomb" });
+      b.playTurn(git_bisect);
+      b.playTurn(git_bisect);
+      expect(b.opponentMovesUsed).toBe(2);
+    });
+
+    test("a self-hit while confused and a Move turned down by Out of scope both count", () => {
+      const confused = new Battle({ rng: new FixedRandom(0), opponent: "fork_bomb" });
+      confused.opponent.confusedTurns = 3;
+      confused.act(confused.opponent, confused.responder, fork);
+      expect(confused.opponentMovesUsed).toBe(1);
+
+      const po = new Battle({ rng: new FixedRandom(0.5), responder: "product_owner", opponent: "bug" });
+      po.responder.outOfScope = true;
+      const events = po.act(po.opponent, po.responder, MOVES.phishing);
+      expect(events.some((e) => e.kind === "blocked")).toBe(true);
+      expect(po.opponentMovesUsed).toBe(1);
+    });
+
+    test("Unpatched Server favours Invoice.pdf.exe when the Responder is at 40% HP or less", () => {
+      expect(pick("unpatched_server", justAbove, () => {})).not.toBe(invoice_exe.id);
+      expect(pick("unpatched_server", justAbove, (b) => lowHp(b.responder))).toBe(invoice_exe.id);
+    });
+
+    test("the Bug stays uniform", () => {
+      const rng = new FixedRandom(0);
+      const b = new Battle({ rng, opponent: "bug" });
+      const n = b.opponent.moves.length;
+      const picks = Array.from({ length: n }, (_, i) => {
+        rng.value = (i + 0.5) / n;
+        return b.chooseOpponentMove().id;
+      });
+      expect(picks).toEqual(b.opponent.moves.map((m) => m.id));
+    });
+
+    test("a weighted Move that isn't worth it is never picked", () => {
+      const rng = new FixedRandom(0);
+      const b = new Battle({ rng, opponent: "fork_bomb" });
+      b.opponent.stages.attack = 2;
+      for (const draw of [0, 0.1, 0.5, 0.9, 0.999]) {
+        rng.value = draw;
+        expect(b.chooseOpponentMove().id).not.toBe(fork.id);
+      }
+    });
   });
 
   test("the AI avoids redundant status Moves", () => {

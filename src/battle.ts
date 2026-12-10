@@ -9,6 +9,7 @@ import {
   ITEMS,
   type ItemId,
   isResponderId,
+  type MoveId,
   OPPONENT_IDS,
   type OpponentId,
   type ResponderId,
@@ -37,6 +38,14 @@ export const CATCH_SCALE = 0.85;
 /** The Opponent stops changing a stage once it's this far from 0. */
 export const AI_STAGE_LIMIT = 2;
 
+/** Signature Moves the Opponent favours: a Move with a rule here gets its weight when the rule holds, else 1. */
+export const SIGNATURE_WEIGHTS: Partial<Record<MoveId, { weight: number; when: (battle: Battle) => boolean }>> = {
+  cannot_reproduce: { weight: 2, when: (b) => b.opponent.hp <= b.opponent.maxHp * 0.5 },
+  untrusted: { weight: 3, when: (b) => b.responder.stages.attack >= 0 },
+  fork: { weight: 3, when: (b) => b.opponentMovesUsed < 2 },
+  invoice_exe: { weight: 2, when: (b) => b.responder.hp <= b.responder.maxHp * 0.4 },
+};
+
 type Details = Pick<BattleEvent, "move" | "item" | "crit" | "stat">;
 
 export interface BattleOptions {
@@ -54,6 +63,8 @@ export class Battle {
   /** Items left, by Item id, in menu order: the Responder's Bag. */
   readonly bag: Bag;
   outcome: Outcome | null = null;
+  /** How many Moves the Opponent has used (or tried to) this Battle. */
+  opponentMovesUsed = 0;
 
   constructor({ rng, responder, opponent }: BattleOptions = {}) {
     this.rng = rng ?? new SeededRandom();
@@ -100,10 +111,17 @@ export class Battle {
     return fill(template, this.opponent.name, this.responder.name);
   }
 
-  /** A random Move, skipping ones that would be wasted: confusing a confused Responder, a second Cryptominer, or pushing a stage too far. */
+  /** A weighted random Move (see `SIGNATURE_WEIGHTS`), skipping ones that would be wasted: confusing a confused Responder, a second Cryptominer, or pushing a stage too far. */
   chooseOpponentMove(): Move {
     const worthIt = this.opponent.moves.filter((move) => this.worthIt(move));
-    return this.rng.choice(worthIt.length ? worthIt : this.opponent.moves);
+    const pool = worthIt.length ? worthIt : this.opponent.moves;
+    return this.rng.weighted(
+      pool,
+      pool.map((move) => {
+        const rule = SIGNATURE_WEIGHTS[move.id];
+        return rule?.when(this) ? rule.weight : 1;
+      }),
+    );
   }
 
   private worthIt(move: Move): boolean {
@@ -254,6 +272,7 @@ export class Battle {
   /** One Combatant's Move. Public so tests can play a single Move outside a Turn. */
   act(user: Combatant, target: Combatant, move: Move): BattleEvent[] {
     const events: BattleEvent[] = [];
+    if (user === this.opponent) this.opponentMovesUsed += 1;
     if (user.confusedTurns) {
       user.confusedTurns -= 1;
       if (user.confusedTurns === 0) {

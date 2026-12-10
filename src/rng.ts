@@ -17,6 +17,18 @@ export abstract class Random {
     if (items.length === 0) throw new Error("choice from an empty list");
     return items[this.int(0, items.length - 1)] as T;
   }
+
+  /** One draw picks an item; its chance is its weight's share of the total. */
+  weighted<T>(items: readonly T[], weights: readonly number[]): T {
+    if (items.length === 0) throw new Error("weighted pick from an empty list");
+    if (weights.length !== items.length) throw new Error("a weight for every item");
+    let roll = this.random() * weights.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < items.length; i++) {
+      roll -= weights[i] as number;
+      if (roll < 0) return items[i] as T;
+    }
+    return items[items.length - 1] as T;
+  }
 }
 
 /** sfc32, seeded through splitmix32: fast, small, and the same sequence for the same seed everywhere. */

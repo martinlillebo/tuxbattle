@@ -110,6 +110,57 @@ const MUG_SIP: Patch[] = [
   [1, 6, ["OOOO", "OWWO", "OwwO", "OOOO"]],
 ];
 
+const SEC_UP = SEC.map((row, y) => {
+  if (y >= 4 && y <= 8) return "..OKKKKKKKKKrO..";
+  if (y >= 9 && y <= 13) return row.replace(/[YWB]/g, "K");
+  return row;
+});
+const SEC_LEFT = SEC.map((row, y) => {
+  const r = [...row];
+  if (y === 9) {
+    r[6] = "K";
+    r[9] = "K";
+    return r.join("");
+  }
+  if (y >= 10 && y <= 13) {
+    r[7] = "K";
+    r[8] = "K";
+    if (y <= 11) r[3] = "Y";
+    return r.join("");
+  }
+  return (
+    {
+      4: "..OKKKKKKKKKrO..",
+      5: "..OSSKKKKKKKrO..",
+      6: "..OSOKKKKKKKrO..",
+      7: "..OSSKKKKKKKrO..",
+      8: "..OKOSSKKKKOKrO.",
+    }[y] ?? row
+  );
+});
+const INTERN_UP = INTERN.map((row, y) => {
+  if (y >= 5 && y <= 7) return "...OHHHHHHHHhO..";
+  if (y === 8) return "...OHHHHHHHHO...";
+  return row;
+}).map((r) => r.slice(0, 16));
+const INTERN_DOWN = INTERN.map(
+  (row, y) =>
+    ({
+      5: "...OHSSSSSSHO...",
+      6: "...OSSOSSOSSO...",
+      7: "...OSSSSSSSSO...",
+      8: "....OSSSSSSO....",
+      9: "....OOSSSSOO....",
+    })[y] ?? row,
+);
+const MUG_FRONT: Patch[] = [
+  [6, 12, ["OOOO", "OWWO", "OwwO", "OOOO"]],
+  [5, 13, ["S"]],
+  [5, 14, ["S"]],
+  [10, 13, ["S"]],
+  [10, 14, ["S"]],
+];
+
 export const coworkers: Art = {
   frames: {
     dev: dev(9, 9),
@@ -118,6 +169,10 @@ export const coworkers: Art = {
     "sec-blink": frame(SEC, PALETTE, [0, 5, ["..OKOSSSSSSOrO.."]]),
     intern: frame(INTERN, PALETTE, ...MUG_HELD),
     "intern-sip": frame(INTERN, PALETTE, ...MUG_SIP),
+    "sec-up": frame(SEC_UP, PALETTE),
+    "sec-left": frame(SEC_LEFT, PALETTE),
+    "intern-up": frame(INTERN_UP, PALETTE, ...MUG_HELD),
+    "intern-down": frame(INTERN_DOWN, PALETTE, ...MUG_FRONT),
   },
   anchor: [8, 23],
 };

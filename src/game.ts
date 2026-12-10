@@ -78,6 +78,8 @@ export class Game {
   readonly held = new Set<Command>();
   /** The ids of pointers held down now (a held pointer fast-forwards text like held confirm). */
   readonly pointers = new Set<number>();
+  /** A touch screen is in use: the office shows its on-screen controls. */
+  touch = false;
   /** In a Battle started in the office: the office to go back to and the Opponent met there. */
   office: { scene: OverworldScene; foe: OpponentId } | null = null;
   /** The Chooser's cursors (the Opponent's 0 is RANDOM), remembered between Battles. */
@@ -137,6 +139,8 @@ export class Game {
 
   /** Meeting an Opponent in the office: fight it, then come back. */
   startOfficeBattle(office: OverworldScene, foe: OpponentId): void {
+    // a finger still on the pad lets go: the Battle mustn't see its Command held
+    office.padReleaseAll();
     this.office = { scene: office, foe };
     this.arenaShowing = this.pickArena();
     this.scene = this.battleScene(office.responder, foe, office.hp);
@@ -188,6 +192,7 @@ export class Game {
 
   /** The last Opponent is cleared: the shift card, in silence. */
   endShift(shift: Shift): void {
+    this.officeScene?.padReleaseAll();
     this.audio.music(0);
     this.scene = new ShiftEndScene(this, shift);
   }
@@ -221,6 +226,37 @@ export class Game {
     this.click();
     this.settings.textSpeed = (this.settings.textSpeed + 1) % TEXT_SPEEDS.length;
     this.applySettings();
+  }
+
+  /** The office, whether it is showing or waiting behind a Battle. */
+  private get officeScene(): OverworldScene | undefined {
+    return this.scene instanceof OverworldScene ? this.scene : this.office?.scene;
+  }
+
+  /** A pointer goes down: the office's touch controls may keep it, else it goes on as a pointer Input. */
+  pointerDown(id: number, x: number, y: number, touch: boolean, button = 0): void {
+    if (touch) this.touch = true;
+    if (button === 0) {
+      if (touch && this.scene instanceof OverworldScene && this.scene.padDown(id, x, y)) return;
+      this.pointers.add(id);
+    }
+    this.input({ pointer: { kind: button === 2 ? "secondary" : "tap", touch, x, y } });
+  }
+
+  pointerMove(id: number, x: number, y: number): void {
+    this.officeScene?.padMove(id, x, y);
+  }
+
+  pointerUp(id: number): void {
+    this.pointers.delete(id);
+    this.officeScene?.padUp(id);
+  }
+
+  /** Window blur: let go of every key and pointer. */
+  releaseAll(): void {
+    this.officeScene?.padReleaseAll();
+    this.held.clear();
+    this.pointers.clear();
   }
 
   /** Confirm or a pointer is held down. */

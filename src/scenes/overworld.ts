@@ -37,6 +37,7 @@ import {
   tileAt,
 } from "../overworld/office";
 import { drawObject, drawTile, TILE } from "../overworld/tiles";
+import { commandOf, drawTouchpad, type Part, partAt } from "../overworld/touchpad";
 import { BLACK, DARK_TEXT, PURE_WHITE } from "../palette";
 import { tapIcon } from "../picking";
 import type { Random } from "../rng";
@@ -182,6 +183,8 @@ export class OverworldScene implements Scene {
   walkedAway = 0;
   /** When the last Opponent's aftermath closed: the office is fading out to the shift card. */
   leavingAt: number | null = null;
+  /** The touch controls' parts under a finger, by pointer id. */
+  private readonly pad = new Map<number, Part>();
   /** The direction pressed last, which wins while several are held. */
   private lastDir: Dir | null = null;
   /** Whether a step just ended, so a new direction walks on without turning first. */
@@ -643,6 +646,55 @@ export class OverworldScene implements Scene {
     }
   }
 
+  /** Whether the touch controls show: on a touch device, outside a dialog, the encounter and the fades. */
+  get padShowing(): boolean {
+    return this.game.touch && !this.dialog && !this.encounter && !this.fading && this.leavingAt === null;
+  }
+
+  private press(id: number, part: Part): void {
+    this.pad.set(id, part);
+    this.game.held.add(commandOf(part));
+    this.input({ command: commandOf(part) });
+  }
+
+  private lift(id: number): void {
+    const part = this.pad.get(id);
+    if (!part) return;
+    this.pad.delete(id);
+    if (![...this.pad.values()].includes(part)) this.game.held.delete(commandOf(part));
+  }
+
+  /** A finger lands: true if it landed on the controls, which then keep it. */
+  padDown(id: number, x: number, y: number): boolean {
+    if (!this.padShowing) return false;
+    const part = partAt(x, y);
+    if (!part) return false;
+    this.press(id, part);
+    return true;
+  }
+
+  /** A finger kept by the controls moves: sliding onto another part switches, sliding off lets go. */
+  padMove(id: number, x: number, y: number): void {
+    const now = this.pad.get(id);
+    if (!now) return;
+    if (!this.padShowing) {
+      this.lift(id);
+      return;
+    }
+    const next = partAt(x, y);
+    if (next === now) return;
+    this.lift(id);
+    if (next) this.press(id, next);
+  }
+
+  padUp(id: number): void {
+    this.lift(id);
+  }
+
+  padReleaseAll(): void {
+    for (const id of [...this.pad.keys()]) this.lift(id);
+  }
+
   private pointer({ kind, x, y }: Pointer): void {
     if (kind === "hover" || this.encounter || this.leavingAt !== null) return;
     if (kind === "tap" && tapIcon(this.game, x, y)) return;
@@ -724,6 +776,7 @@ export class OverworldScene implements Scene {
     drawMusicNote(fb, ICONS.music.x, ICONS.music.y, this.game.settings.musicLevel);
     drawSpeaker(fb, ICONS.sound.x, ICONS.sound.y, this.game.settings.sound);
     this.drawStatus(fb);
+    if (this.padShowing) drawTouchpad(fb, new Set(this.pad.values()));
     if (this.dialog) this.drawDialog(fb, this.dialog);
     if (this.encounter) drawFlashes(fb, this.clock - this.encounter.at);
     const fading = (this.clock - this.fadeInAt) / FADE_IN_SECONDS;

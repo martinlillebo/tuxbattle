@@ -2,7 +2,7 @@
  * Render the game to a PNG without a browser.
  *
  * Usage: bun tools/preview.ts OUT.png [--keys "1 4 wait"] [--opponent ID] [--responder ID] [--seed N] [--zoom N] [--title] [--chooser]
- *        [--overworld] [--sheet NAME=PATH …]
+ *        [--overworld] [--touch [--press up|down|left|right|a|b]] [--sheet NAME=PATH …]
  *
  * `--sheet tux=art/tux-hand` swaps in a candidate sheet: PATH.png laid out as described by PATH.json (the
  * `sheets.json` format). The Battle's intro plays first (unless --title). `--keys` is a space-separated list of keys to press: key names
@@ -46,6 +46,8 @@ const { values, positionals } = parseArgs({
     chooser: { type: "boolean", default: false },
     overworld: { type: "boolean", default: false },
     map: { type: "boolean", default: false },
+    touch: { type: "boolean", default: false },
+    press: { type: "string", default: "" },
     sheet: { type: "string", multiple: true, default: [] },
   },
 });
@@ -74,6 +76,20 @@ const game = await headlessGame({
   overworld: values.overworld,
   officeRng: new SeededRandom(Number(values.seed)),
 });
+if (values.touch) {
+  game.touch = true;
+  // a finger on a part of the office's touch controls (right, up, down, left, a, b), kept down for the render
+  const spots: Record<string, [number, number]> = {
+    up: [26, 120],
+    down: [26, 148],
+    left: [12, 134],
+    right: [40, 134],
+    a: [218, 130],
+    b: [196, 142],
+  };
+  const spot = spots[values.press];
+  if (spot) game.pointerDown(1, spot[0], spot[1], true);
+}
 if (!values.title && !values.chooser && !values.overworld) settle(game);
 for (const key of values.keys.split(" ").filter(Boolean)) {
   if (key === "wait") settle(game);

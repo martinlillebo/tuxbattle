@@ -69,28 +69,30 @@ async function main(): Promise<void> {
     if (command) game.held.delete(command);
   });
   window.addEventListener("blur", () => {
-    game.held.clear();
-    game.pointers.clear();
+    game.releaseAll();
   });
-  const release = (event: PointerEvent) => game.pointers.delete(event.pointerId);
+  game.touch = window.matchMedia?.("(pointer: coarse)").matches ?? false;
+  const release = (event: PointerEvent) => game.pointerUp(event.pointerId);
   window.addEventListener("pointerup", release);
   window.addEventListener("pointercancel", release);
   canvas.addEventListener("pointerdown", (event) => {
     event.preventDefault();
-    if (event.button === 0) game.pointers.add(event.pointerId);
-    game.input({
-      pointer: {
-        kind: event.button === 2 ? "secondary" : "tap",
-        touch: event.pointerType === "touch" || event.pointerType === "pen",
-        ...toScreen(event),
-      },
-    });
+    const at = toScreen(event);
+    game.pointerDown(
+      event.pointerId,
+      at.x,
+      at.y,
+      event.pointerType === "touch" || event.pointerType === "pen",
+      event.button,
+    );
   });
   // Touch input counts as a user gesture only when it ends, so audio started by a tap resumes here.
   canvas.addEventListener("pointerup", () => audio.resume());
   canvas.addEventListener("touchend", () => audio.resume());
   canvas.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "mouse") game.input({ pointer: { kind: "hover", ...toScreen(event) } });
+    const at = toScreen(event);
+    if (event.pointerType === "mouse") game.input({ pointer: { kind: "hover", ...at } });
+    else game.pointerMove(event.pointerId, at.x, at.y);
   });
   canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 

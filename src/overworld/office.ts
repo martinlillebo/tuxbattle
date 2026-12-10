@@ -201,32 +201,6 @@ export const OBJECTS: readonly OfficeObject[] = [
   },
   { kind: "sofa", x: 19, y: 15, says: ["Someone on call slept here.", "The pager is still warm."] },
   { kind: "plant", x: 24, y: 16, says: ["A cactus. Low maintenance. Unlike the cluster."] },
-
-  // more green
-  { kind: "plant", x: 4, y: 3, variant: "tall", says: ["A snake plant. It survived the last reorg."] },
-  { kind: "plant", x: 7, y: 3, variant: "fern", says: ["A fern. Its SLO is 99.9% green."] },
-  { kind: "plant", x: 11, y: 3, says: ["A monstera. More holes in its leaves than in the firewall."] },
-  {
-    kind: "plant",
-    x: 1,
-    y: 7,
-    variant: "fern",
-    says: ["A spider plant. It has spawned more children than the fork bomb."],
-  },
-  { kind: "plant", x: 7, y: 5, variant: "tall", says: ["A yucca. Nobody planted it. Nobody dares remove it."] },
-  { kind: "plant", x: 8, y: 9, says: ["A rubber plant. Not to be confused with the rubber duck."] },
-  { kind: "plant", x: 1, y: 10, variant: "tall", says: ["A bamboo. It grows faster than the backlog."] },
-  { kind: "plant", x: 5, y: 16, variant: "fern", says: ["A peace lily. The only peace on this floor."] },
-  { kind: "plant", x: 10, y: 16, says: ["A fiddle-leaf fig. It dropped three leaves after the last migration."] },
-  { kind: "plant", x: 16, y: 16, variant: "tall", says: ["A succulent. Watered once a quarter, like the DR test."] },
-  {
-    kind: "plant",
-    x: 18,
-    y: 3,
-    variant: "fern",
-    says: ["A fern in the meeting room. It has sat through every standup."],
-  },
-  { kind: "plant", x: 18, y: 7, variant: "tall", says: ["A palm. The meeting room's only fan of the 'quick sync'."] },
 ];
 
 /** The Opponents loose in the office; each visit puts them somewhere new (`placeFoes`). */

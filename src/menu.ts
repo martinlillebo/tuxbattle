@@ -171,7 +171,13 @@ export class Menu {
 
   /** Show the rest of the page at once. */
   finishTyping(): void {
+    if (this.typing) this.finishedAt = this.clock;
     this.typed = this.pageLength;
+  }
+
+  /** Seconds since the page finished typing. */
+  get sinceTyped(): number {
+    return this.clock - this.finishedAt;
   }
 
   clear(): void {
@@ -223,10 +229,10 @@ export class Menu {
     return "outside";
   }
 
-  update(dt: number): void {
+  update(dt: number, speed = CHARS_PER_SECOND): void {
     this.clock += dt;
     if (this.typing) {
-      this.typed = Math.min(this.pageLength, this.typed + dt * CHARS_PER_SECOND);
+      this.typed = Math.min(this.pageLength, this.typed + dt * speed);
       if (!this.typing) this.finishedAt = this.clock;
     }
   }

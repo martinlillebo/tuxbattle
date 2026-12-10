@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DEFAULT_SETTINGS, loadSettings, RANDOM_ARENA, type SettingsStorage } from "../src/settings";
+import { DEFAULT_SETTINGS, loadSettings, RANDOM_ARENA, type SettingsStorage, TEXT_SPEEDS } from "../src/settings";
 import { headlessGame } from "../tools/headless";
 
 function memory(initial: Record<string, string> = {}): SettingsStorage & { data: Record<string, string> } {
@@ -21,7 +21,7 @@ test("Settings changed in one visit are restored on the next", async () => {
   first.input({ command: "arena" });
   first.input({ command: "weather" });
   const next = await headlessGame({ storage });
-  expect(next.settings).toEqual({ musicLevel: 2, sound: false, arena: 0, weather: true });
+  expect(next.settings).toEqual({ musicLevel: 2, sound: false, textSpeed: 1, arena: 0, weather: true });
 });
 
 test("missing, broken or out-of-range saved Settings fall back to the defaults", () => {
@@ -59,4 +59,18 @@ test('RANDOM is the default, saved as "random"; old indices still load; junk fal
   expect(load(99)).toBe(RANDOM_ARENA);
   expect(load("nonsense")).toBe(RANDOM_ARENA);
   expect(load(undefined)).toBe(RANDOM_ARENA);
+});
+
+test("the text speed defaults to mid, saves, loads and falls back", async () => {
+  expect(DEFAULT_SETTINGS.textSpeed).toBe(1);
+  expect(TEXT_SPEEDS[DEFAULT_SETTINGS.textSpeed]).toBe(90);
+  const storage = memory();
+  const first = await headlessGame({ storage });
+  first.cycleTextSpeed();
+  expect((await headlessGame({ storage })).settings.textSpeed).toBe(2);
+  const load = (textSpeed: unknown) =>
+    loadSettings(memory({ "tuxbattle.settings": JSON.stringify({ textSpeed }) })).textSpeed;
+  expect(load(0)).toBe(0);
+  expect(load(7)).toBe(1);
+  expect(load("fast")).toBe(1);
 });

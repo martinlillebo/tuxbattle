@@ -7,21 +7,21 @@ import { type Framebuffer, HEIGHT, WIDTH } from "./framebuffer";
 import { contains, type Rect } from "./input";
 import { drawEntryList, drawInfoPanel, type Entry, FLAVOR, INFO, NUDGE_AT, NUDGE_PERIOD, TEXT_SHADOW } from "./menu";
 import { WHITE } from "./palette";
-import { RANDOM_ARENA, type Settings } from "./settings";
+import { RANDOM_ARENA, type Settings, TEXT_SPEED_NAMES } from "./settings";
 
-export type MenuAction = "arena" | "weather" | "music" | "sound" | "newBattle" | "help" | "exit";
-const ACTIONS: readonly MenuAction[] = ["arena", "weather", "music", "sound", "newBattle", "help", "exit"];
-const LABELS = ["ARENA", "WEATHER", "MUSIC", "SOUND", "NEW BATTLE", "HELP", "EXIT"];
+export type MenuAction = "arena" | "weather" | "music" | "sound" | "textSpeed" | "newBattle" | "help" | "exit";
+const ACTIONS: readonly MenuAction[] = ["arena", "weather", "music", "sound", "textSpeed", "newBattle", "help", "exit"];
+const LABELS = ["ARENA", "WEATHER", "MUSIC", "SOUND", "TEXT SPEED", "NEW BATTLE", "HELP", "EXIT"];
 const MUSIC_NAMES = ["off", "quiet", "medium", "loud"];
 
-const ROW = 12;
+const ROW = 11;
 const BOX_W = 8 + 10 + textWidth("NEW BATTLE") + 4;
 const BOX: Rect = { x: WIDTH - 2 - BOX_W, y: 13, w: BOX_W, h: 8 + ACTIONS.length * ROW };
 const ROWS: Rect[] = ACTIONS.map((_, i) => ({ x: BOX.x + 4, y: BOX.y + 4 + i * ROW, w: BOX.w - 8, h: ROW }));
 
 const HELP_ROWS: [string, string][] = [
   ["Arrows hjkl", "Move the selection"],
-  ["Enter Space z", "Choose, continue"],
+  ["Enter Space z", "Choose; hold: faster"],
   ["Esc Bksp x", "Back; Menu"],
   ["1-4", "Choose an entry"],
   ["m  s", "Music, sound effects"],
@@ -108,6 +108,7 @@ export class GameMenu {
       [weather, "» Packet loss on Route 404, storms in The Cloud. Key: w"],
       [`Now: ${MUSIC_NAMES[settings.musicLevel] ?? "off"}`, "» Battle in Production. Key: m"],
       [`Now: ${settings.sound ? "on" : "off"}`, "» Beeps, booms and doom. Key: s"],
+      [`Now: ${TEXT_SPEED_NAMES[settings.textSpeed] ?? "mid"}`, "» Hold Enter, Space or z to fast-forward."],
       ["Start over against a new Opponent.", "» Have you tried turning it off and on again? Key: r"],
       ["List the keys.", "» RTFM. Key: ?"],
       ["Back to the Battle.", "» Key: Esc"],

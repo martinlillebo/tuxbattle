@@ -60,11 +60,11 @@ Tuxbattle: a retro handheld-style battle played in the browser, Tux against trou
 
 **Weather**: Conditions the player switches on and off, shown in the Arenas that have any: packet-loss rain on Route 404, outage storms in The Cloud. A Setting. Purely cosmetic.
 
-**Settings**: Sound effects on or off, music level, Arena and Weather. The player changes them at any time; they outlast the Battle and are remembered on the next visit.
+**Settings**: Sound effects on or off, music level, text speed, Arena and Weather. The player changes them at any time; they outlast the Battle and are remembered on the next visit.
 
 **Toast**: A short note on the field for two seconds naming a Setting the player just changed ("Arena: NOC", "Weather: packet loss"). Purely cosmetic.
 
-**Menu**: The menu the player can open at any time from the MENU icon or `Esc`, styled after a handheld's START menu: Arena, Weather, music, sound effects, a new Battle and Help. In code, `GameMenu` (`Menu` is the bottom panel).
+**Menu**: The menu the player can open at any time from the MENU icon or `Esc`, styled after a handheld's START menu: Arena, Weather, music, sound effects, text speed, a new Battle and Help. In code, `GameMenu` (`Menu` is the bottom panel).
 
 **Overworld**: The experimental office the player walks around in, Gen 3 style, reached with `?overworld` after choosing the Responder, who walks around and reads desks, signs and coworkers; the Opponents stand in it, and meeting one starts its Battle, after which the player is back in the office.
 

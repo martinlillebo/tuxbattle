@@ -127,7 +127,7 @@ test("the Menu opens from its icon at the question, and NEW BATTLE skips it", as
   tap(game, { x: 220, y: 5 });
   const s = game.scene as BattleScene;
   expect(s.gameMenu.open).toBe(true);
-  s.gameMenu.setCursor(4);
+  s.gameMenu.setCursor(5);
   press(game, "confirm");
   expect(game.scene).not.toBe(s);
   expect(screen(game)).toBe("intro");

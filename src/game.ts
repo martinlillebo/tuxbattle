@@ -15,12 +15,14 @@ import { OverworldScene } from "./scenes/overworld";
 import { TitleScene } from "./scenes/title";
 import {
   DEFAULT_SETTINGS,
+  HOLD_FACTOR,
   loadSettings,
   MUSIC_VOLUMES,
   RANDOM_ARENA,
   type Settings,
   type SettingsStorage,
   saveSettings,
+  TEXT_SPEEDS,
 } from "./settings";
 import type { Sheets } from "./sprites";
 
@@ -73,6 +75,8 @@ export class Game {
   readonly overworld: boolean;
   /** The Commands whose keys are held down now (the overworld walks while an arrow is held). */
   readonly held = new Set<Command>();
+  /** The ids of pointers held down now (a held pointer fast-forwards text like held confirm). */
+  readonly pointers = new Set<number>();
   /** In a Battle started in the office: the office to go back to and the Opponent met there. */
   office: { scene: OverworldScene; foe: OpponentId } | null = null;
   /** The Chooser's cursors (the Opponent's 0 is RANDOM), remembered between Battles. */
@@ -203,6 +207,22 @@ export class Game {
     this.click();
     this.settings.musicLevel = (this.settings.musicLevel + 1) % MUSIC_VOLUMES.length;
     this.applySound();
+  }
+
+  cycleTextSpeed(): void {
+    this.click();
+    this.settings.textSpeed = (this.settings.textSpeed + 1) % TEXT_SPEEDS.length;
+    this.applySettings();
+  }
+
+  /** Confirm or a pointer is held down. */
+  get holdingConfirm(): boolean {
+    return this.held.has("confirm") || this.pointers.size > 0;
+  }
+
+  /** Battle text speed now, in characters a second: the Setting, 4× while held. */
+  get textSpeed(): number {
+    return (TEXT_SPEEDS[this.settings.textSpeed] ?? 90) * (this.holdingConfirm ? HOLD_FACTOR : 1);
   }
 
   toggleSound(): void {

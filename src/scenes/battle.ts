@@ -47,6 +47,7 @@ import { moveAnimation, playMove } from "../move-animations";
 import { GOLD, SILHOUETTE, WHITE } from "../palette";
 import { pickIndex, pickRow, tapIcon } from "../picking";
 import { all, easeOut, Runner, type Script, sleep, tween } from "../script";
+import { HOLD_PAUSE } from "../settings";
 import { shoutNames, statusTags } from "../text";
 
 /** How long an Action button stays pushed in before the game acts on it. */
@@ -204,7 +205,7 @@ export class BattleScene implements Scene {
     }
     this.gameMenu.update(dt);
     if (!this.gameMenu.active) {
-      this.menu.update(this.instant ? 0 : dt);
+      this.menu.update(this.instant ? 0 : dt, this.game.textSpeed);
       this.runner.update(this.instant ? Number.POSITIVE_INFINITY : dt);
     }
     const me = this.field.shown.RESPONDER;
@@ -359,6 +360,9 @@ export class BattleScene implements Scene {
         break;
       case "sound":
         this.game.toggleSound();
+        break;
+      case "textSpeed":
+        this.game.cycleTextSpeed();
         break;
       case "newBattle":
         this.game.newBattle();
@@ -556,7 +560,7 @@ export class BattleScene implements Scene {
     if (this.instant) return;
     this.acked = false;
     this.menu.waiting = true;
-    yield () => this.acked;
+    yield () => this.acked || (this.game.holdingConfirm && this.menu.sinceTyped >= HOLD_PAUSE);
     this.menu.waiting = false;
   }
 

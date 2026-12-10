@@ -68,7 +68,7 @@ test("NEW BATTLE in the Menu starts a new Battle scene", async () => {
   const game = await battle();
   const before = game.scene;
   press(game, "back");
-  scene(game).gameMenu.setCursor(4);
+  scene(game).gameMenu.setCursor(5);
   game.input({ command: "confirm" });
   expect(game.scene).not.toBe(before);
   expect(game.scene).toBeInstanceOf(BattleScene);
@@ -77,7 +77,7 @@ test("NEW BATTLE in the Menu starts a new Battle scene", async () => {
 test("HELP returns to the Menu; ? from the Actions returns to the Actions", async () => {
   const game = await battle();
   press(game, "back");
-  scene(game).gameMenu.setCursor(5);
+  scene(game).gameMenu.setCursor(6);
   game.input({ command: "confirm" });
   expect(scene(game).gameMenu.help).toBe(true);
   game.input({ command: "confirm" });
@@ -179,7 +179,7 @@ test("after the Outcome the Menu works without leaking a new Battle", async () =
   game.input({ command: "confirm" });
   expect(game.scene).toBe(before);
   expect(game.settings.arena).toBe(1);
-  scene(game).gameMenu.setCursor(4);
+  scene(game).gameMenu.setCursor(5);
   game.input({ command: "confirm" });
   expect(game.scene).not.toBe(before);
 });
@@ -201,4 +201,19 @@ test("m while Help is open changes the music and Help stays open", async () => {
   game.input({ command: "music" });
   expect(game.settings.musicLevel).not.toBe(level);
   expect(scene(game).gameMenu.help).toBe(true);
+});
+
+test("choosing TEXT SPEED cycles slow, mid, fast, stays open and shows no toast", async () => {
+  const game = await battle();
+  press(game, "back");
+  scene(game).gameMenu.setCursor(4);
+  press(game, "confirm");
+  expect(game.settings.textSpeed).toBe(2);
+  expect(scene(game).gameMenu.open).toBe(true);
+  expect(scene(game).field.toast).toBeNull();
+  press(game, "confirm");
+  expect(game.settings.textSpeed).toBe(0);
+  press(game, "confirm");
+  expect(game.settings.textSpeed).toBe(1);
+  expect(scene(game).gameMenu.entries(game.settings, 0)[4]?.info).toBe("Now: mid");
 });

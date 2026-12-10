@@ -9,12 +9,12 @@ import { blit, CHAR_WIDTH, drawText, fillRect, hex, textWidth, tintRect, wrap } 
 import { type Framebuffer, HEIGHT, WIDTH } from "../framebuffer";
 import type { Game, Scene } from "../game";
 import type { Command, Input, Pointer } from "../input";
-import { CHARS_PER_SECOND } from "../menu";
 import type { Outcome } from "../model";
 import { lookAt, MAP_H, MAP_W, type OfficeObject, placeFoes, START, solid, tileAt } from "../overworld/office";
 import { drawObject, drawTile, TILE } from "../overworld/tiles";
 import { BLACK, DARK_TEXT, PURE_WHITE } from "../palette";
 import type { Random } from "../rng";
+import { HOLD_PAUSE } from "../settings";
 import { frame } from "../sprites";
 
 export type Dir = "up" | "down" | "left" | "right";
@@ -106,9 +106,9 @@ export class OverworldScene implements Scene {
     if (d) {
       const length = d.pages[d.page]?.join("").length ?? 0;
       if (d.typed < length) {
-        d.typed = Math.min(length, d.typed + dt * CHARS_PER_SECOND);
+        d.typed = Math.min(length, d.typed + dt * this.game.textSpeed);
         if (d.typed >= length) d.finishedAt = this.clock;
-      }
+      } else if (this.game.holdingConfirm && this.clock - d.finishedAt >= HOLD_PAUSE) this.advance(false);
       return;
     }
     let left = dt;
@@ -246,10 +246,10 @@ export class OverworldScene implements Scene {
   }
 
   /** Confirm in a dialog: show the rest of the page, or the next page, or close it. */
-  private advance(): void {
+  private advance(click = true): void {
     const d = this.dialog;
     if (!d) return;
-    this.game.click();
+    if (click) this.game.click();
     const length = d.pages[d.page]?.join("").length ?? 0;
     if (d.typed < length) {
       d.typed = length;

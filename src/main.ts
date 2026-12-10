@@ -68,9 +68,16 @@ async function main(): Promise<void> {
     const command = commandForKey(event.key);
     if (command) game.held.delete(command);
   });
-  window.addEventListener("blur", () => game.held.clear());
+  window.addEventListener("blur", () => {
+    game.held.clear();
+    game.pointers.clear();
+  });
+  const release = (event: PointerEvent) => game.pointers.delete(event.pointerId);
+  window.addEventListener("pointerup", release);
+  window.addEventListener("pointercancel", release);
   canvas.addEventListener("pointerdown", (event) => {
     event.preventDefault();
+    if (event.button === 0) game.pointers.add(event.pointerId);
     game.input({
       pointer: {
         kind: event.button === 2 ? "secondary" : "tap",
